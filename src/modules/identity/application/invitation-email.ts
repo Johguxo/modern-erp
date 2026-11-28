@@ -6,6 +6,9 @@ import { INVITATION_TTL_DAYS, invitationPath } from '../domain/invitation';
 
 import type { UserAdminDeps } from './user-admin-ports';
 
+/** Zona de un tenant nuevo (el esquema usa la misma por defecto); la invitación no muestra fechas. */
+const DEFAULT_TIME_ZONE = 'America/Lima';
+
 export interface InvitationEmail {
   readonly invitationId: string;
   readonly email: string;
@@ -15,7 +18,7 @@ export interface InvitationEmail {
 }
 
 export function scheduleInvitationEmail(
-  ctx: Pick<Ctx, 'tenantId' | 'locale'>,
+  ctx: Pick<Ctx, 'tenantId' | 'locale'> & { readonly timezone?: string },
   invitation: InvitationEmail,
   deps: Pick<UserAdminDeps, 'mailer' | 'logger' | 'afterCommit' | 'appUrl'>,
 ): void {
@@ -28,6 +31,7 @@ export function scheduleInvitationEmail(
         data: { tenantName: invitation.tenantName, url, expiresInDays: INVITATION_TTL_DAYS },
         tenantId: ctx.tenantId,
         locale: ctx.locale,
+        timeZone: ctx.timezone ?? DEFAULT_TIME_ZONE,
         // Un reintento con el mismo token no duplica el correo; el hash no revela el token.
         idempotencyKey: `invitation-${invitation.invitationId}-${invitation.tokenHash.slice(0, 16)}`,
       });

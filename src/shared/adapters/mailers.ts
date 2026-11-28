@@ -1,10 +1,11 @@
-// Adaptadores del puerto Mailer (E1-H3): Resend en producción (texto simple), Mailpit en local
-// (API HTTP de Supabase local) y, sin ninguno configurado, uno que registra un error y falla.
-// La plantilla se convierte en asunto y texto con el MailRenderer que recibe la fábrica.
+// Adaptadores del puerto Mailer (E1-H3, E5-H2): Resend en producción (HTML y texto), Mailpit en
+// local (API HTTP de Supabase local) y, sin ninguno configurado, uno que registra un error y falla.
+// La plantilla se convierte en asunto, HTML y texto con el MailRenderer que recibe la fábrica.
+// Los fallos son MailSendError con `retryable` (429, 5xx o sin código → sí; otros 4xx → no).
 import { Resend } from 'resend';
 
 import type { Logger } from '../ports/logger';
-import type { Mailer, MailMessage, MailRenderer } from '../ports/mailer';
+import { MailSendError, type Mailer, type MailMessage, type MailRenderer } from '../ports/mailer';
 
 export interface MailAddress {
   readonly email: string;
@@ -62,13 +63,21 @@ export function createResendMailer(
   const resend = new Resend(config.apiKey);
   return {
     async send(message) {
-      const { subject, text } = deps.render(message);
-      const { data, error } = await resend.emails.send(
-        { from: config.from, to: [...message.to], subject, text },
-        message.idempotencyKey ? { idempotencyKey: message.idempotencyKey } : undefined,
-      );
+      const { subject, html, text } = await deps.render(message);
+      let result: Awaited<ReturnType<typeof resend.emails.send>>;
+      try {
+        result = await resend.emails.send(
+          { from: config.from, to: [...message.to], subject, html, text },
+          message.idempotencyKey ? { idempotencyKey: message.idempotencyKey } : undefined,
+        );
+      } catch (error) {
+        // Sin respuesta de Resend (red, tiempo agotado): se puede reintentar.
+        throw new MailSendError('Resend send failed', { cause: error });
+      }
+      const { data, error } = result;
       if (error || !data) {
-        throw Object.assign(new Error('Resend send failed'), { cause: error });
+        const statusCode = (error as { statusCode?: number | null } | null)?.statusCode ?? null;
+        throw new MailSendError('Resend send failed', { statusCode, cause: error });
       }
       return { messageId: data.id };
     },
@@ -84,18 +93,28 @@ export function createMailpitMailer(
   const endpoint = new URL('/api/v1/send', config.url).toString();
   return {
     async send(message: MailMessage) {
-      const { subject, text } = deps.render(message);
-      const response = await doFetch(endpoint, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          From: { Email: from.email, Name: from.name },
-          To: message.to.map((email) => ({ Email: email })),
-          Subject: subject,
-          Text: text,
-        }),
-      });
-      if (!response.ok) throw new Error(`Mailpit send failed with status ${response.status}`);
+      const { subject, html, text } = await deps.render(message);
+      let response: Response;
+      try {
+        response = await doFetch(endpoint, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            From: { Email: from.email, Name: from.name },
+            To: message.to.map((email) => ({ Email: email })),
+            Subject: subject,
+            HTML: html,
+            Text: text,
+          }),
+        });
+      } catch (error) {
+        throw new MailSendError('Mailpit send failed', { cause: error });
+      }
+      if (!response.ok) {
+        throw new MailSendError(`Mailpit send failed with status ${response.status}`, {
+          statusCode: response.status,
+        });
+      }
       const body = (await response.json().catch(() => ({}))) as { ID?: unknown };
       return { messageId: typeof body.ID === 'string' ? body.ID : 'mailpit' };
     },
@@ -110,7 +129,7 @@ export function createUnconfiguredMailer(deps: Pick<MailerDeps, 'logger'>): Mail
         { template: message.template, tenantId: message.tenantId },
         'mailer not configured: set RESEND_API_KEY or MAILPIT_URL',
       );
-      return Promise.reject(new Error('Mailer not configured'));
+      return Promise.reject(new MailSendError('Mailer not configured', { retryable: false }));
     },
   };
 }

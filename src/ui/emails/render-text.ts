@@ -3,13 +3,20 @@
 import type { MailMessage, MailTemplate, RenderedMail } from '@/shared/ports/mailer';
 import { messages } from '@/ui/messages/es-PE';
 
-const RENDERERS: Record<MailTemplate, (data: MailMessage['data']) => RenderedMail> = {
+const RENDERERS: Record<
+  MailTemplate,
+  (data: Record<string, string | number>) => Pick<RenderedMail, 'subject' | 'text'>
+> = {
   'identity.invitation': (data) => ({
     subject: messages.emails.invitation.subject(data),
     text: messages.emails.invitation.text(data),
   }),
 };
 
-export function renderEmailText(message: MailMessage): RenderedMail {
-  return RENDERERS[message.template](message.data);
+// Transitorio (el HTML real llega con render-email.ts en el siguiente commit).
+export function renderEmailText(message: MailMessage): Promise<RenderedMail> {
+  const mail = RENDERERS[message.template](
+    message.data as unknown as Record<string, string | number>,
+  );
+  return Promise.resolve({ ...mail, html: '' });
 }

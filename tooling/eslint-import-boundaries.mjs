@@ -57,6 +57,13 @@ const PDF_LIBS = {
   message: `@react-pdf/* solo se usa en src/ui/pdf/. Los módulos piden el PDF por un puerto. ${ADR}`,
 };
 
+// Correos HTML (E5-H2): `@react-email/*` solo se usa en src/ui/emails, donde viven las plantillas.
+// Los módulos piden el correo por el puerto Mailer.
+const EMAIL_LIBS = {
+  group: ['@react-email/*'],
+  message: `@react-email/* solo se usa en src/ui/emails/. Los módulos envían correo por el puerto Mailer. ${ADR}`,
+};
+
 // Entradas públicas de un módulo: su index.ts y, para el cliente (formularios), su carpeta
 // contracts/ (solo esquemas Zod, sin base de datos). Nada más profundo.
 const DEEP_MODULE_IMPORT = {
@@ -119,6 +126,7 @@ function moduleRestrictions(mod, { allowSdks }) {
     FRAMEWORK,
     SPREADSHEET_LIBS,
     PDF_LIBS,
+    EMAIL_LIBS,
     DEEP_MODULE_IMPORT,
     {
       regex: `^(\\.\\./)+(${others.join('|')})(/|$)`,
@@ -155,7 +163,7 @@ export const importBoundaries = [
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [FRAMEWORK, SDKS, SPREADSHEET_LIBS, PDF_LIBS, LOWER_LAYER] },
+        { patterns: [FRAMEWORK, SDKS, SPREADSHEET_LIBS, PDF_LIBS, EMAIL_LIBS, LOWER_LAYER] },
       ],
     },
   },
@@ -170,6 +178,7 @@ export const importBoundaries = [
             SDKS,
             SPREADSHEET_LIBS,
             PDF_LIBS,
+            EMAIL_LIBS,
             DEEP_MODULE_IMPORT,
             PG_DRIVER,
             DRIZZLE,
@@ -184,12 +193,20 @@ export const importBoundaries = [
   {
     name: 'import-boundaries/ui',
     files: ['src/ui/**/*.{ts,tsx,mts}'],
-    ignores: ['src/ui/pdf/**'],
+    ignores: ['src/ui/pdf/**', 'src/ui/emails/**'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
-          patterns: [SDKS, SPREADSHEET_LIBS, PDF_LIBS, DEEP_MODULE_IMPORT, DB_ACCESS, DB_RELATIVE],
+          patterns: [
+            SDKS,
+            SPREADSHEET_LIBS,
+            PDF_LIBS,
+            EMAIL_LIBS,
+            DEEP_MODULE_IMPORT,
+            DB_ACCESS,
+            DB_RELATIVE,
+          ],
         },
       ],
     },
@@ -201,7 +218,29 @@ export const importBoundaries = [
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [SDKS, SPREADSHEET_LIBS, DEEP_MODULE_IMPORT, DB_ACCESS, DB_RELATIVE] },
+        {
+          patterns: [
+            SDKS,
+            SPREADSHEET_LIBS,
+            EMAIL_LIBS,
+            DEEP_MODULE_IMPORT,
+            DB_ACCESS,
+            DB_RELATIVE,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Plantillas de correo: único lugar donde se permite @react-email/*.
+    name: 'import-boundaries/ui/emails',
+    files: ['src/ui/emails/**/*.{ts,tsx,mts}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [SDKS, SPREADSHEET_LIBS, PDF_LIBS, DEEP_MODULE_IMPORT, DB_ACCESS, DB_RELATIVE],
+        },
       ],
     },
   },
@@ -214,7 +253,15 @@ export const importBoundaries = [
       'no-restricted-imports': [
         'error',
         {
-          patterns: [SDKS, SPREADSHEET_LIBS, PDF_LIBS, DEEP_MODULE_IMPORT, DB_ACCESS, DB_RELATIVE],
+          patterns: [
+            SDKS,
+            SPREADSHEET_LIBS,
+            PDF_LIBS,
+            EMAIL_LIBS,
+            DEEP_MODULE_IMPORT,
+            DB_ACCESS,
+            DB_RELATIVE,
+          ],
         },
       ],
     },
@@ -234,7 +281,17 @@ export const importBoundaries = [
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [SDKS, SPREADSHEET_LIBS, PDF_LIBS, DEEP_MODULE_IMPORT, PG_DRIVER, APP_LAYER] },
+        {
+          patterns: [
+            SDKS,
+            SPREADSHEET_LIBS,
+            PDF_LIBS,
+            EMAIL_LIBS,
+            DEEP_MODULE_IMPORT,
+            PG_DRIVER,
+            APP_LAYER,
+          ],
+        },
       ],
     },
   },

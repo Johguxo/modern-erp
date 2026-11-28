@@ -70,7 +70,7 @@
 
 | Tabla | Columnas clave | Notas |
 |---|---|---|
-| `files` | `tenant_id`, `entity_type`, `entity_id`, `kind` (`pdf`,`attachment`,`import`), `storage_path`, `mime_type`, `size_bytes`, `created_by` | Ruta en Storage: `{tenant_id}/{entity_type}/{entity_id}/{file}` |
+| `files` | `tenant_id`, `entity_type` (`request`), `entity_id`, `kind` (`pdf`,`attachment`,`import`), `storage_path`, `mime_type`, `size_bytes`, `source_version` int null, `created_by`, `created_at` | E5-H1. Solo insert y select para `app_user` (cada generación es una fila nueva). `storage_path` es la clave dentro de la carpeta del tenant (minúsculas, sin `..`, `//`, `/.` ni `/` al inicio o al final); en Storage queda `{tenant_id}/{storage_path}`. Unique (`tenant_id`,`storage_path`); índice (`tenant_id`,`entity_type`,`entity_id`,`kind`,`created_at desc`). `source_version` es la `version` del SOF de la que salió el PDF: si no es la vigente, la descarga lo genera al vuelo. Bucket privado `documents`, clave `request/{id}/sof-v{version}.pdf` |
 
 ## Jobs
 pg-boss crea su propio esquema (`pgboss`). Colas iniciales: `notifications.send-email`, `approvals.reminders` (programada cada hora), `documents.render-pdf`, `catalog.import`.

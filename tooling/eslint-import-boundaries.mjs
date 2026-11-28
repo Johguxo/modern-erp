@@ -50,6 +50,13 @@ const SPREADSHEET_LIBS = {
   message: `Las librerías de Excel/CSV solo se usan en src/shared/adapters/, detrás de un puerto. ${ADR}`,
 };
 
+// Generación de PDF (E5-H1): `@react-pdf/*` solo se usa en src/ui/pdf, donde viven las plantillas
+// (React fuera del DOM). Los módulos y el resto de la app reciben el PDF por un puerto.
+const PDF_LIBS = {
+  group: ['@react-pdf/*'],
+  message: `@react-pdf/* solo se usa en src/ui/pdf/. Los módulos piden el PDF por un puerto. ${ADR}`,
+};
+
 // Entradas públicas de un módulo: su index.ts y, para el cliente (formularios), su carpeta
 // contracts/ (solo esquemas Zod, sin base de datos). Nada más profundo.
 const DEEP_MODULE_IMPORT = {
@@ -106,6 +113,7 @@ function moduleRestrictions(mod, { allowSdks }) {
   const patterns = [
     FRAMEWORK,
     SPREADSHEET_LIBS,
+    PDF_LIBS,
     DEEP_MODULE_IMPORT,
     {
       regex: `^(\\.\\./)+(${others.join('|')})(/|$)`,
@@ -142,7 +150,7 @@ export const importBoundaries = [
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [FRAMEWORK, SDKS, SPREADSHEET_LIBS, LOWER_LAYER] },
+        { patterns: [FRAMEWORK, SDKS, SPREADSHEET_LIBS, PDF_LIBS, LOWER_LAYER] },
       ],
     },
   },
@@ -156,6 +164,7 @@ export const importBoundaries = [
           patterns: [
             SDKS,
             SPREADSHEET_LIBS,
+            PDF_LIBS,
             DEEP_MODULE_IMPORT,
             PG_DRIVER,
             DRIZZLE,
@@ -170,6 +179,27 @@ export const importBoundaries = [
   {
     name: 'import-boundaries/ui',
     files: ['src/ui/**/*.{ts,tsx,mts}'],
+    ignores: ['src/ui/pdf/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            SDKS,
+            SPREADSHEET_LIBS,
+            PDF_LIBS,
+            DEEP_MODULE_IMPORT,
+            DB_ACCESS,
+            DB_RELATIVE,
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Plantillas PDF: único lugar donde se permite @react-pdf/*.
+    name: 'import-boundaries/ui/pdf',
+    files: ['src/ui/pdf/**/*.{ts,tsx,mts}'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -185,7 +215,16 @@ export const importBoundaries = [
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [SDKS, SPREADSHEET_LIBS, DEEP_MODULE_IMPORT, DB_ACCESS, DB_RELATIVE] },
+        {
+          patterns: [
+            SDKS,
+            SPREADSHEET_LIBS,
+            PDF_LIBS,
+            DEEP_MODULE_IMPORT,
+            DB_ACCESS,
+            DB_RELATIVE,
+          ],
+        },
       ],
     },
   },
@@ -204,7 +243,7 @@ export const importBoundaries = [
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [SDKS, SPREADSHEET_LIBS, DEEP_MODULE_IMPORT, PG_DRIVER] },
+        { patterns: [SDKS, SPREADSHEET_LIBS, PDF_LIBS, DEEP_MODULE_IMPORT, PG_DRIVER] },
       ],
     },
   },

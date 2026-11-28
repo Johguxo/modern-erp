@@ -22,3 +22,10 @@ export {
   type SofSourceTimelineItem,
   type SofStatus,
 } from './domain/sof-pdf';
+export {
+  createGenerateSofPdfDeps,
+  createGetSofPdfDeps,
+  type DocumentsExtras,
+} from './infrastructure/deps';
+export { createRenderPdfJobHandler } from './infrastructure/render-pdf-job-handler';
+export { renderPdfPayloadSchema, type RenderPdfPayload } from './contracts/sof-pdf';

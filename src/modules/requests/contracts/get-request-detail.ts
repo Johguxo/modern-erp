@@ -74,6 +74,9 @@ export const outputSchema = z.object({
   /** Texto con 2 decimales; nunca number. */
   totalAmount: z.string(),
   version: z.number().int(),
+  createdAt: z.iso.datetime(),
+  submittedAt: z.iso.datetime().nullable(),
+  approvedAt: z.iso.datetime().nullable(),
   /** El paso pendiente del usuario; null si no le toca decidir. */
   pendingStepId: z.uuid().nullable(),
   lines: z.array(detailLineSchema),

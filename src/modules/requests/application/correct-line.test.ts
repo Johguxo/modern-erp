@@ -107,6 +107,7 @@ function setup(status: RequestStatus = 'in_approval', engine: Engine = {}) {
   ]);
   const calls: string[] = [];
   const recorded: LineCorrectionRecord[] = [];
+  const scheduled: { requestId: string; version: number }[] = [];
   const audit: Parameters<AuditLog['record']>[0][] = [];
   const deps: CorrectDeps = {
     requests,
@@ -137,6 +138,11 @@ function setup(status: RequestStatus = 'in_approval', engine: Engine = {}) {
         return Promise.resolve({ reconfirmation: engine.reconfirmation ?? false });
       },
     },
+    pdf: {
+      schedule: (_ctx, input) => {
+        scheduled.push(input);
+      },
+    },
     audit: {
       record: (entry) => {
         calls.push('audit');
@@ -146,7 +152,7 @@ function setup(status: RequestStatus = 'in_approval', engine: Engine = {}) {
     },
     client: UNKNOWN_CLIENT,
   };
-  return { requests, deps, calls, recorded, audit };
+  return { requests, deps, calls, recorded, audit, scheduled };
 }
 
 const update = (extra: Record<string, unknown> = {}): CorrectLineInput => ({
@@ -230,6 +236,14 @@ describe('correctLine · rama sin cambio de monto', () => {
     const view = await correctLine(CORRECTOR, update({ equipmentId: EQ }), s.deps);
     expect(view).toMatchObject({ status: 'approved', approvedAt: NOW.toISOString(), version: 4 });
     expect(s.requests.headerPatches[0]).toEqual({});
+    // Sigue aprobado: se regenera el PDF con la versión nueva (E5-H1).
+    expect(s.scheduled).toEqual([{ requestId: REQ, version: 4 }]);
+  });
+
+  it('en aprobación no programa el PDF', async () => {
+    const s = setup('in_approval');
+    await correctLine(CORRECTOR, update({ equipmentId: EQ }), s.deps);
+    expect(s.scheduled).toEqual([]);
   });
 });
 
@@ -285,6 +299,8 @@ describe('correctLine · rama por encima de la tolerancia', () => {
       approvedAt: null,
     });
     expect(s.audit[0]?.data).toMatchObject({ toStatus: 'in_approval', reconfirmation: true });
+    // Vuelve a aprobación: el PDF se programa recién cuando se apruebe la reconfirmación.
+    expect(s.scheduled).toEqual([]);
   });
 
   it('en in_approval con reconfirmación: sigue in_approval y la línea queda marcada', async () => {

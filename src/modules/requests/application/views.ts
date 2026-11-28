@@ -172,6 +172,10 @@ export interface RequestDetail {
   readonly currency: Request['currency'];
   readonly totalAmount: string;
   readonly version: number;
+  /** ISO 8601 (UTC); las usa el PDF (E5-H1). */
+  readonly createdAt: string;
+  readonly submittedAt: string | null;
+  readonly approvedAt: string | null;
   /** El paso pendiente del usuario (es lo que decide); null si no le toca decidir. */
   readonly pendingStepId: string | null;
   /** Solo líneas activas, por número de línea. Mutable para encajar con los contratos Zod. */

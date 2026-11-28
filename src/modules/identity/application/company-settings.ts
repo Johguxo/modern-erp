@@ -12,6 +12,8 @@ export interface CompanyBrandView {
   readonly displayName: string;
   readonly primaryColor: string | null;
   readonly logoUrl: string | null;
+  /** Clave del logo en el Storage de marca (la usa el PDF para leer los bytes); null si no hay. */
+  readonly logoPath: string | null;
   /** Moneda del tenant (la usan las pantallas del catálogo para proponer moneda). */
   readonly currency: Currency;
 }
@@ -40,6 +42,7 @@ function brandView(
     logoUrl: brand.logoPath
       ? deps.storage.publicUrl({ tenantId: ctx.tenantId, key: brand.logoPath })
       : null,
+    logoPath: brand.logoPath ?? null,
     currency: record.currency,
   };
 }

@@ -1,0 +1,2 @@
+ALTER TABLE "files" DROP CONSTRAINT "files_storage_path_check";--> statement-breakpoint
+ALTER TABLE "files" ADD CONSTRAINT "files_storage_path_check" CHECK ("files"."storage_path" ~ '^[a-z0-9][a-z0-9/._-]*$' and position('..' in "files"."storage_path") = 0 and position('//' in "files"."storage_path") = 0 and position('/.' in "files"."storage_path") = 0 and right("files"."storage_path", 1) <> '/');

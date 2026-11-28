@@ -106,6 +106,11 @@ const FORBIDDEN: Case[] = [
   ['src/app/page.tsx', 'papaparse'],
   ['src/shared/ports/x.ts', 'read-excel-file/node'],
   ['src/worker.ts', 'fflate'],
+  // E5-H1: la composición compartida y el worker no importan de src/app
+  ['src/composition/documents.ts', '@/app/_lib/requests'],
+  ['src/composition/documents.ts', '@/app'],
+  ['src/worker.ts', '@/app/_lib/job-queue'],
+  ['src/worker-runtime.ts', '@/app/_lib/job-queue'],
 ];
 
 const ALLOWED: Case[] = [

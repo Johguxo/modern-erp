@@ -9,7 +9,8 @@
 //   6. rama de reaprobación: total igual, dentro de la tolerancia o por encima;
 //   7. escribe: la revisión anterior (solo insert) y la línea con `revision + 1`, o la línea nueva;
 //   8. el motor registra el evento `line_corrected` y, si hay a quién, el paso de reconfirmación;
-//   9. actualiza el documento (total, estado; sube siempre la versión) y audita.
+//   9. actualiza el documento (total, estado; sube siempre la versión), programa el PDF si sigue
+//      aprobado y audita.
 // Si cualquier paso lanza, se revierte todo. Una corrección que llega con la versión vieja recibe
 // `stale_version` y debe recargar (§8, caso 3).
 import { recordAudit } from '@/modules/identity';
@@ -122,6 +123,12 @@ export async function correctLine(
     request.version,
     patch,
   );
+
+  // Sigue aprobado (corrección dentro de la tolerancia): el PDF vigente ya no refleja la línea y
+  // se regenera con la versión nueva (E5-H1).
+  if (updated.status === 'approved') {
+    deps.pdf.schedule(ctx, { requestId: updated.id, version: updated.version });
+  }
 
   await recordAudit(
     ctx,

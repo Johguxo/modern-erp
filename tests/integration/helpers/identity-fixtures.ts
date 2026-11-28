@@ -18,6 +18,7 @@ import {
   costCenters,
   documentSequences,
   equipment,
+  files,
   importJobs,
   invitations,
   memberships,
@@ -227,6 +228,8 @@ export function createIdentityFixtures(): IdentityFixtures {
           .where(inArray(approvalStepAssignees.tenantId, tenantIds));
         await admin.delete(approvalSteps).where(inArray(approvalSteps.tenantId, tenantIds));
         await admin.delete(approvalInstances).where(inArray(approvalInstances.tenantId, tenantIds));
+        // Archivos (E5-H1): apuntan a users (created_by).
+        await admin.delete(files).where(inArray(files.tenantId, tenantIds));
         // Solicitudes (E3-H1): primero, porque apuntan al catálogo y a users.
         await admin
           .delete(requestLineRevisions)
@@ -255,6 +258,7 @@ export function createIdentityFixtures(): IdentityFixtures {
         await admin.delete(platformAdmins).where(inArray(platformAdmins.userId, userIds));
         await admin.delete(memberships).where(inArray(memberships.userId, userIds));
         await admin.delete(invitations).where(inArray(invitations.invitedBy, userIds));
+        await admin.delete(files).where(inArray(files.createdBy, userIds));
         await admin.delete(auditEvents).where(inArray(auditEvents.actorUserId, userIds));
         await admin.delete(users).where(inArray(users.id, userIds));
       }

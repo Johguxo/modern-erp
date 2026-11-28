@@ -94,6 +94,9 @@ export async function getRequestDetail(
     currency: request.currency,
     totalAmount: request.totalAmount,
     version: request.version,
+    createdAt: request.createdAt.toISOString(),
+    submittedAt: request.submittedAt?.toISOString() ?? null,
+    approvedAt: request.approvedAt?.toISOString() ?? null,
     pendingStepId,
     lines: [...activeLines]
       .sort((a, b) => a.lineNo - b.lineNo)

@@ -140,6 +140,14 @@ export interface ApprovalCorrector {
  * (E4-H2). Si las listas crecen mucho, el adaptador pasa a una subconsulta (ver el plan de E3-H3,
  * riesgos).
  */
+/**
+ * Programa el PDF del SOF cuando queda aprobado (E5-H1). `requests` no conoce a `documents`: la
+ * composición lo implementa (con `afterCommit`, después del commit) y encola el job.
+ */
+export interface PdfScheduler {
+  schedule(ctx: Ctx, input: { readonly requestId: string; readonly version: number }): void;
+}
+
 export interface ApprovalAssignments {
   /** Solicitudes donde el usuario del ctx es aprobador asignado (cualquier paso). */
   assignedRequestIds(ctx: Ctx): Promise<readonly string[]>;
@@ -364,6 +372,7 @@ export interface DecideDeps extends AuditDeps {
   readonly requests: RequestRepository;
   readonly assignments: ApprovalAssignments;
   readonly decider: ApprovalDecider;
+  readonly pdf: PdfScheduler;
   readonly clock: Clock;
 }
 
@@ -376,6 +385,7 @@ export interface CorrectDeps extends AuditDeps {
   readonly assignments: ApprovalAssignments;
   readonly catalog: CatalogLookup;
   readonly corrector: ApprovalCorrector;
+  readonly pdf: PdfScheduler;
 }
 
 /** Anular un SOF (E3-H5): bloquea, cambia el estado, cierra la aprobación y audita. */
@@ -415,7 +425,7 @@ export type RequestsDeps = SubmitDeps &
   SequenceDeps &
   Pick<GetRequestDeps, 'assignments'> &
   Pick<CancelDeps, 'canceller'> &
-  Pick<DecideDeps, 'decider'> &
+  Pick<DecideDeps, 'decider' | 'pdf'> &
   Pick<CorrectDeps, 'corrector'>;
 
 // ── Consola de plataforma (conexión dueño, ADR-007) ──────────────────────────────────────────

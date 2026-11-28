@@ -6,7 +6,8 @@
 //   4. el motor de aprobaciones decide el paso (bloquea la instancia, aplica any/all, escribe los
 //      eventos) y dice cómo queda la ronda;
 //   5. el estado que resulta debe ser una transición válida y la versión la vigente (409 si no);
-//   6. actualiza el documento (estado, fechas y versión) y audita.
+//   6. actualiza el documento (estado, fechas y versión), programa el PDF si quedó aprobado
+//      (después del commit) y audita.
 // La versión se revisa después del motor: con la regla `any`, quien llega segundo recibe
 // `step_already_decided` y no un error de versión. Si cualquier paso lanza, se revierte todo.
 import { recordAudit } from '@/modules/identity';
@@ -72,6 +73,11 @@ export async function decideRequest(
     ...(outcome === 'approved' ? { approvedAt: now } : {}),
     ...(outcome === 'rejected' ? { closedAt: now } : {}),
   });
+
+  // Aprobado: el PDF se genera en el worker después del commit (E5-H1).
+  if (decided.status === 'approved') {
+    deps.pdf.schedule(ctx, { requestId: decided.id, version: decided.version });
+  }
 
   await recordAudit(
     ctx,

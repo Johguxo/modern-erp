@@ -84,6 +84,20 @@ describe('adaptador pg-boss (JobQueue y JobConsumer)', () => {
     expect(rows).toHaveLength(1);
   });
 
+  it('aplica la política de reintentos de la cola (E5-H1) y la reaplica si ya existía', async () => {
+    await runtime.ensureQueues(['documents.render-pdf']);
+    await runtime.ensureQueues(['documents.render-pdf']);
+
+    const rows = await getDbAdmin().execute<{
+      retry_limit: number;
+      retry_delay: number;
+      retry_backoff: boolean;
+    }>(
+      sql`select retry_limit, retry_delay, retry_backoff from ${sql.identifier(SCHEMA)}.queue where name = 'documents.render-pdf'`,
+    );
+    expect(rows[0]).toEqual({ retry_limit: 3, retry_delay: 30, retry_backoff: true });
+  });
+
   it(
     'encolar y procesar devuelve el mismo id y el payload intacto (incluido tenantId)',
     async () => {

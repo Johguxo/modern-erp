@@ -4,6 +4,8 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   typedRoutes: true,
+  // PDF del SOF (E5-H1): @react-pdf/renderer corre en Node y no se empaqueta.
+  serverExternalPackages: ['@react-pdf/renderer'],
   // Importación de catálogo (E2-H3): el archivo sube por una server action (límite de la historia: 2 MB).
   experimental: { serverActions: { bodySizeLimit: '3mb' } },
 };

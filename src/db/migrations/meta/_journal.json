@@ -148,6 +148,27 @@
       "when": 1795727431096,
       "tag": "0020_line_corrections",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1795828336641,
+      "tag": "0021_files",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1795828342926,
+      "tag": "0022_files_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1795897256756,
+      "tag": "0023_files_path_no_dot_segments",
+      "breakpoints": true
     }
   ]
 }

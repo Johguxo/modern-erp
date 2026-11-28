@@ -7,13 +7,14 @@
 // diario lo cubre). Encolar dentro de la misma transacción queda como mejora futura.
 import { PgBoss } from 'pg-boss';
 
-import type {
-  EnqueueOptions,
-  JobConsumer,
-  JobHandler,
-  JobPayload,
-  JobQueue,
-  QueueName,
+import {
+  QUEUE_POLICIES,
+  type EnqueueOptions,
+  type JobConsumer,
+  type JobHandler,
+  type JobPayload,
+  type JobQueue,
+  type QueueName,
 } from '../ports/job-queue';
 import type { Logger } from '../ports/logger';
 
@@ -66,7 +67,17 @@ export function createPgBossRuntime(options: JobRuntimeOptions): JobRuntime {
     },
     ensureQueues: async (queues) => {
       for (const name of queues) {
-        if (!(await boss.getQueue(name))) await boss.createQueue(name);
+        const policy = QUEUE_POLICIES[name];
+        const options = policy
+          ? {
+              retryLimit: policy.retryLimit,
+              retryDelay: policy.retryDelaySeconds,
+              retryBackoff: policy.retryBackoff,
+            }
+          : undefined;
+        if (!(await boss.getQueue(name))) await boss.createQueue(name, options);
+        // La política puede cambiar entre despliegues: se vuelve a aplicar a la cola existente.
+        else if (options) await boss.updateQueue(name, options);
       }
     },
     work: async (name: QueueName, handler: JobHandler) => {

@@ -38,6 +38,11 @@ function memoryStorage(): PublicFileStorage & { keys: string[] } {
       keys.push(`${tenantId}/${key}`);
       return Promise.resolve();
     },
+    upsert: ({ tenantId, key }) => {
+      keys.push(`${tenantId}/${key}`);
+      return Promise.resolve();
+    },
+    get: () => Promise.resolve(null),
     remove: () => Promise.resolve(),
     getSignedUrl: () => Promise.resolve('signed'),
     publicUrl: ({ tenantId, key }) => `https://storage.test/${tenantId}/${key}`,

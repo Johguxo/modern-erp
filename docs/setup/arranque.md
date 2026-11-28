@@ -49,14 +49,17 @@ pnpm test:int                   # pruebas de integración (RLS, roles)
 - Usa los puertos 54321–54327: si tienes otro proyecto de Supabase corriendo, detenlo antes (`pnpm exec supabase stop --project-id <otro>`).
 - Las migraciones solo se crean con drizzle-kit (`pnpm db:generate`, o `pnpm db:generate --custom --name=<slug>` para SQL a mano). No uses `supabase migration`.
 
-### Storage (logos)
+### Storage (logos y documentos)
 
 ```bash
-pnpm exec supabase seed buckets   # crea los buckets de supabase/config.toml (hoy: brand-assets)
+pnpm exec supabase seed buckets   # crea los buckets de supabase/config.toml (brand-assets y documents)
 ```
 
 - `brand-assets` guarda los logos de los clientes (E1-H5): **público**, solo PNG/JPEG/WebP, hasta 512 KiB. La ruta es `<tenantId>/brand/logo-<uuid>.<ext>`; la arma el servidor.
 - **Producción:** créalo en el Dashboard de Supabase (Storage → New bucket) con el nombre `brand-assets`, público, límite de 512 KB y tipos `image/png, image/jpeg, image/webp`. La app sube con la service role; no hacen falta políticas de Storage.
+- `documents` guarda los PDF de los SOF (E5-H1): **privado**, solo `application/pdf`, hasta 10 MiB. La clave es `<tenantId>/request/<id>/sof-v<version>.pdf`; se descarga solo por URL firmada de 60 s.
+- **Producción:** créalo en el Dashboard (Storage → New bucket) con el nombre `documents`, **sin marcar «Public bucket»**, límite de 10 MB y tipo `application/pdf`. Si quedara público, los PDF serían legibles por su ruta.
+- Si el bucket local no aparece después de cambiar `config.toml`, corre `pnpm exec supabase seed buckets`.
 - Las pruebas de integración del adaptador de Storage corren solo si exportas `SUPABASE_SERVICE_ROLE_KEY` y el bucket existe; si no, se omiten (en CI solo corre Postgres).
 
 ### Primer SuperAdmin

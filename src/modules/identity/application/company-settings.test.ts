@@ -47,6 +47,8 @@ function fake(initial: { brand?: Brand; currency?: Currency } = {}) {
         calls.push(`put:${key}:${contentType}`);
         return Promise.resolve();
       },
+      upsert: () => Promise.resolve(),
+      get: () => Promise.resolve(null),
       remove: ({ key }) => {
         calls.push(`remove:${key}`);
         return Promise.resolve();
@@ -92,6 +94,7 @@ describe('lecturas', () => {
       displayName: 'Genrent S.A.C.',
       primaryColor: '#0A7C6E',
       logoUrl: `https://storage.test/${TEST_TENANT_ID}/${OLD_LOGO}`,
+      logoPath: OLD_LOGO,
       currency: 'PEN',
     });
   });

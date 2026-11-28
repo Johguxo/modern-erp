@@ -107,7 +107,7 @@ Es el requisito diferencial del producto. Una corrección **nunca borra** firmas
 
 - La tolerancia es configurable por política (`approval_policies.settings.reapproval_tolerance_pct`).
 - La interfaz muestra la línea corregida resaltada y el aviso "Línea N corregida por X. Solo esta línea vuelve a aprobación; las demás conservan sus firmas" (pantalla 3 del prototipo).
-- El PDF muestra la revisión vigente de cada línea y una nota de revisión.
+- El PDF muestra la revisión vigente de cada línea («rev. N» desde la 2) y una nota con las correcciones de todas las rondas (quién, cuándo y motivo). Se regenera en el worker cuando el SOF queda aprobado y cuando una corrección lo deja aprobado (E5-H1, ADR-009).
 
 ### Cómo se aplica (E4-H4)
 - **Quién y cuándo:** quien tiene `requests.correct_line` corrige, agrega o quita **una** línea por vez, en `in_approval` o `approved`. El motivo es obligatorio (≤ 500); el precio solo se edita al corregir.

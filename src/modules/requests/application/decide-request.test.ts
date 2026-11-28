@@ -56,6 +56,7 @@ function setup(initial: Request, engine: { outcome?: DecisionOutcome; error?: Er
   const patches: object[] = [];
   const decided: object[] = [];
   const cleared: string[] = [];
+  const scheduled: { requestId: string; version: number }[] = [];
   const audit: Parameters<AuditLog['record']>[0][] = [];
   const requests = {
     lockById: (tenantId: string, id: string) =>
@@ -88,6 +89,11 @@ function setup(initial: Request, engine: { outcome?: DecisionOutcome; error?: Er
         return Promise.resolve({ outcome: engine.outcome ?? 'approved' });
       },
     },
+    pdf: {
+      schedule: (_ctx, input) => {
+        scheduled.push(input);
+      },
+    },
     audit: {
       record: (entry) => {
         audit.push(entry);
@@ -97,7 +103,7 @@ function setup(initial: Request, engine: { outcome?: DecisionOutcome; error?: Er
     client: UNKNOWN_CLIENT,
     clock: new FixedClock(NOW),
   };
-  return { deps, patches, decided, audit, cleared };
+  return { deps, patches, decided, audit, cleared, scheduled };
 }
 
 interface InputOverrides {
@@ -132,6 +138,8 @@ describe('decideRequest', () => {
     ]);
     // Al aprobar el último paso, ninguna línea queda pendiente de reconfirmar (E4-H4).
     expect(s.cleared).toEqual([REQ]);
+    // Aprobado: se programa el PDF de la versión nueva (E5-H1).
+    expect(s.scheduled).toEqual([{ requestId: REQ, version: 4 }]);
     expect(s.audit).toHaveLength(1);
     expect(s.audit[0]).toMatchObject({
       action: 'request.decided',
@@ -175,6 +183,22 @@ describe('decideRequest', () => {
       closedBy: null,
       closeComment: null,
     });
+    expect(s.scheduled).toEqual([]);
+  });
+
+  it('solo programa el PDF cuando queda aprobado (no en aprobación parcial ni en cambios pedidos)', async () => {
+    for (const outcome of ['advanced', 'partial', 'changes_requested'] as const) {
+      const s = setup(request('in_approval'), { outcome });
+      await decideRequest(
+        APPROVER,
+        input({
+          decision: outcome === 'changes_requested' ? 'request_changes' : 'approve',
+          comment: 'ok',
+        }),
+        s.deps,
+      );
+      expect(s.scheduled).toEqual([]);
+    }
   });
 
   it.each([

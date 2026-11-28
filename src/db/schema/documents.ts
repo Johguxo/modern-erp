@@ -43,7 +43,7 @@ export const files = pgTable(
     check('files_kind_check', sql`${t.kind} in ('pdf','attachment','import')`),
     check(
       'files_storage_path_check',
-      sql`${t.storagePath} ~ '^[a-z0-9][a-z0-9/._-]*$' and position('..' in ${t.storagePath}) = 0 and position('//' in ${t.storagePath}) = 0 and right(${t.storagePath}, 1) <> '/'`,
+      sql`${t.storagePath} ~ '^[a-z0-9][a-z0-9/._-]*$' and position('..' in ${t.storagePath}) = 0 and position('//' in ${t.storagePath}) = 0 and position('/.' in ${t.storagePath}) = 0 and right(${t.storagePath}, 1) <> '/'`,
     ),
     check('files_size_bytes_check', sql`${t.sizeBytes} > 0`),
     check('files_source_version_check', sql`${t.sourceVersion} is null or ${t.sourceVersion} >= 1`),

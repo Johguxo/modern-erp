@@ -119,10 +119,13 @@ describe('files · constraints', () => {
     );
   });
 
-  it('rechaza rutas con "..", "//", mayúsculas o terminadas en "/" y tamaño 0 (23514)', async () => {
+  it('rechaza rutas con "..", "//", "/.", "/" inicial, mayúsculas o terminadas en "/" y tamaño 0 (23514)', async () => {
     for (const overrides of [
       { storagePath: 'request/../x.pdf' },
       { storagePath: 'request//x.pdf' },
+      { storagePath: 'request/./x.pdf' },
+      { storagePath: 'request/.x.pdf' },
+      { storagePath: '/request/x.pdf' },
       { storagePath: 'Request/x.pdf' },
       { storagePath: 'request/x/' },
       { sizeBytes: 0 },

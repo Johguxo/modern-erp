@@ -13,7 +13,19 @@ import { REQUEST_ID_HEADER, resolveRequestId } from '@/shared/request-id';
 import { sessionCtxResolver } from './session';
 import { createSofPdfRoute } from './sof-pdf';
 
-export function productionSofPdfRoute() {
+/**
+ * El handler se arma en la primera petición, no al importar el módulo: `next build` evalúa la ruta al
+ * recolectar los datos de las páginas y `getLogger()` valida el entorno (en CI no hay `.env.local`).
+ */
+export function productionSofPdfRoute(): ReturnType<typeof createSofPdfRoute> {
+  let route: ReturnType<typeof createSofPdfRoute> | undefined;
+  return (request, context) => {
+    route ??= buildRoute();
+    return route(request, context);
+  };
+}
+
+function buildRoute() {
   const logger = getLogger();
   return createSofPdfRoute({
     logger,

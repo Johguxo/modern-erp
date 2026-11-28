@@ -8,6 +8,7 @@ import { getSofPdfInputSchema } from '@/modules/documents/contracts';
 import type { Ctx } from '@/shared/context';
 import { isDomainError } from '@/shared/errors';
 import type { Logger } from '@/shared/ports/logger';
+import { REQUEST_ID_HEADER } from '@/shared/request-id';
 
 const BASE_HEADERS = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } as const;
 
@@ -17,7 +18,11 @@ export interface SofPdfRouteDeps {
   readonly logger: Logger;
 }
 
-const empty = (status: number) => new Response(null, { status, headers: BASE_HEADERS });
+const empty = (status: number, requestId?: string) =>
+  new Response(null, {
+    status,
+    headers: requestId ? { ...BASE_HEADERS, [REQUEST_ID_HEADER]: requestId } : BASE_HEADERS,
+  });
 
 /** Una cabecera `filename` segura: sin comillas, saltos de línea ni caracteres fuera de ASCII. */
 function asciiFileName(name: string): string {
@@ -33,20 +38,21 @@ export function createSofPdfRoute(deps: SofPdfRouteDeps) {
     if (!ctx) return empty(401);
 
     const parsed = getSofPdfInputSchema.safeParse(await context.params);
-    if (!parsed.success) return empty(404);
+    if (!parsed.success) return empty(404, ctx.requestId);
 
     try {
       const output = await deps.getPdf(ctx, parsed.data.id);
       if (output.kind === 'redirect') {
         return new Response(null, {
           status: 302,
-          headers: { ...BASE_HEADERS, Location: output.url },
+          headers: { ...BASE_HEADERS, [REQUEST_ID_HEADER]: ctx.requestId, Location: output.url },
         });
       }
       return new Response(Buffer.from(output.body), {
         status: 200,
         headers: {
           ...BASE_HEADERS,
+          [REQUEST_ID_HEADER]: ctx.requestId,
           'Content-Type': 'application/pdf',
           'Content-Length': String(output.body.byteLength),
           'Content-Disposition': `attachment; filename="${asciiFileName(output.fileName)}"`,
@@ -55,13 +61,13 @@ export function createSofPdfRoute(deps: SofPdfRouteDeps) {
     } catch (error) {
       // Sin permiso de lectura o SOF ajeno: 404, como el detalle.
       if (isDomainError(error) && (error.code === 'NOT_FOUND' || error.code === 'FORBIDDEN')) {
-        return empty(404);
+        return empty(404, ctx.requestId);
       }
       deps.logger.error(
         { err: error, requestId: ctx.requestId, tenantId: ctx.tenantId },
         'sof pdf download failed',
       );
-      return empty(500);
+      return empty(500, ctx.requestId);
     }
   };
 }

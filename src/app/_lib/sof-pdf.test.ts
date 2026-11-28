@@ -98,6 +98,7 @@ describe('GET /solicitudes/[id]/pdf', () => {
     expect(response.status).toBe(500);
     expect(await response.text()).toBe('');
     expectSafeHeaders(response);
+    expect(response.headers.get('x-request-id')).toBeTruthy();
     expect(r.logger.find('sof pdf download failed')?.level).toBe('error');
   });
 });

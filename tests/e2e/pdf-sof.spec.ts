@@ -97,12 +97,12 @@ test('sin sesión la ruta responde 401, un id inválido 404 y el SOF de otra emp
   ]);
   const other = await accounts.create('single');
 
-  // Sin cookies: 401.
+  // Sin cookies: el proxy redirige al login antes de llegar a la ruta (como en todo /solicitudes).
   const baseURL = test.info().project.use.baseURL ?? 'http://localhost:3000';
   const noSession = await playwright.request.newContext({ baseURL });
   const unauthenticated = await noSession.get(`/solicitudes/${sentId}/pdf`, { maxRedirects: 0 });
-  expect(unauthenticated.status()).toBe(401);
-  expect(unauthenticated.headers()['cache-control']).toBe('no-store');
+  expect(unauthenticated.status()).toBe(307);
+  expect(unauthenticated.headers()['location']).toMatch(/\/login/);
   await noSession.dispose();
 
   // Otra empresa: 404 (no revela que existe); un id inválido también.

@@ -121,12 +121,14 @@ describe('createSupabaseFileStorage · E5-H1', () => {
     expect(await ok.get({ tenantId: TENANT, key: 'request/a/x.pdf' })).toEqual(body);
 
     const missing = build({
-      download: () => Promise.resolve({ data: null, error: { status: 400, message: 'Object not found' } }),
+      download: () =>
+        Promise.resolve({ data: null, error: { status: 400, message: 'Object not found' } }),
     });
     expect(await missing.get({ tenantId: TENANT, key: 'request/a/x.pdf' })).toBeNull();
 
     const badRequest = build({
-      download: () => Promise.resolve({ data: null, error: { status: 400, message: 'Bad bucket' } }),
+      download: () =>
+        Promise.resolve({ data: null, error: { status: 400, message: 'Bad bucket' } }),
     });
     await expect(badRequest.get({ tenantId: TENANT, key: 'request/a/x.pdf' })).rejects.toThrow(
       'Storage download failed',

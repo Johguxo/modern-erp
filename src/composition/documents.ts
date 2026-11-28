@@ -39,12 +39,16 @@ let brandStorage: PublicFileStorage | undefined;
 
 /** Perezosos: `next build` y las pruebas compilan sin .env.local. */
 export function getDocumentsStorage(): FileStorage {
-  documentsStorage ??= createSupabaseFileStorage({ bucket: DOCUMENTS_BUCKET });
+  documentsStorage ??= createSupabaseFileStorage({
+    bucket: DOCUMENTS_BUCKET,
+    // Privado y con ruta fija por versión: la caché es corta para no servir un PDF revocado.
+    cacheControlSeconds: 60,
+  });
   return documentsStorage;
 }
 
 function getBrandStorage(): PublicFileStorage {
-  brandStorage ??= createSupabaseFileStorage({ bucket: BRAND_BUCKET });
+  brandStorage ??= createSupabaseFileStorage({ bucket: BRAND_BUCKET, cacheControlSeconds: 31536000 });
   return brandStorage;
 }
 

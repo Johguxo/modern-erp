@@ -121,9 +121,16 @@ describe('createSupabaseFileStorage · E5-H1', () => {
     expect(await ok.get({ tenantId: TENANT, key: 'request/a/x.pdf' })).toEqual(body);
 
     const missing = build({
-      download: () => Promise.resolve({ data: null, error: { status: 400, message: 'x' } }),
+      download: () => Promise.resolve({ data: null, error: { status: 400, message: 'Object not found' } }),
     });
     expect(await missing.get({ tenantId: TENANT, key: 'request/a/x.pdf' })).toBeNull();
+
+    const badRequest = build({
+      download: () => Promise.resolve({ data: null, error: { status: 400, message: 'Bad bucket' } }),
+    });
+    await expect(badRequest.get({ tenantId: TENANT, key: 'request/a/x.pdf' })).rejects.toThrow(
+      'Storage download failed',
+    );
 
     const broken = build({
       download: () => Promise.resolve({ data: null, error: { status: 500, message: 'x' } }),
@@ -131,6 +138,37 @@ describe('createSupabaseFileStorage · E5-H1', () => {
     await expect(broken.get({ tenantId: TENANT, key: 'request/a/x.pdf' })).rejects.toThrow(
       'Storage download failed',
     );
+  });
+
+  it('cacheControlSeconds define la caché de cada subida (privado: 60 s)', async () => {
+    const calls: unknown[][] = [];
+    const storage = createSupabaseFileStorage({
+      bucket: 'documents',
+      cacheControlSeconds: 60,
+      client: {
+        storage: {
+          from: () => ({
+            upload: (...args: unknown[]) => {
+              calls.push(args);
+              return Promise.resolve({ error: null });
+            },
+          }),
+        },
+      } as unknown as Parameters<typeof createSupabaseFileStorage>[0]['client'],
+    });
+    await storage.put({
+      tenantId: TENANT,
+      key: 'request/a/sof-v1.pdf',
+      body,
+      contentType: 'application/pdf',
+    });
+    expect(calls[0]?.[2]).toMatchObject({ cacheControl: '60' });
+  });
+
+  it('rechaza claves con segmentos ocultos ("/.")', () => {
+    expect(() => objectPath(TENANT, 'request/./x.pdf')).toThrow('Invalid storage key');
+    expect(() => objectPath(TENANT, 'request/.x.pdf')).toThrow('Invalid storage key');
+    expect(() => objectPath(TENANT, '/request/x.pdf')).toThrow('Invalid storage key');
   });
 
   it('getSignedUrl pasa el nombre de descarga solo si se pide', async () => {

@@ -332,6 +332,7 @@ export function createAccounts(): Accounts {
           await sql`delete from audit_events where tenant_id in ${sql(tenantIds)}`;
           await sql`delete from invitations where tenant_id in ${sql(tenantIds)}`;
           // Aprobaciones (E4-H2): eventos, asignados, pasos e instancias antes que las solicitudes.
+          await sql`delete from files where tenant_id in ${sql(tenantIds)}`;
           await sql`delete from approval_events where tenant_id in ${sql(tenantIds)}`;
           await sql`delete from approval_step_assignees where tenant_id in ${sql(tenantIds)}`;
           await sql`delete from approval_steps where tenant_id in ${sql(tenantIds)}`;

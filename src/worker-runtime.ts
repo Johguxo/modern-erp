@@ -1,12 +1,15 @@
 // Ciclo de vida del worker (ADR-001 regla 8), separado de src/worker.ts para poder probarlo.
-// Crea las colas y registra los consumidores de cada historia (hoy `catalog.import`, E2-H3; los de
-// E5 llegan con ella). Una cola sin consumidor real no se registra: un consumidor vacío daría por
-// hechos jobs reales.
+// Crea las colas y registra los consumidores de cada historia (hoy `catalog.import`, E2-H3, y
+// `documents.render-pdf`, E5-H1; los demás de E5 llegan con su historia). Una cola sin consumidor
+// real no se registra: un consumidor vacío daría por hechos jobs reales.
+import { generateSofPdfDeps } from './composition/documents';
 import { closeDatabases } from './db/admin';
 import { getEnv } from './env';
 import { createImportJobHandler } from './modules/catalog';
+import { createRenderPdfJobHandler } from './modules/documents';
 import { createPgBossRuntime, type JobRuntime } from './shared/adapters/pg-boss-job-queue';
 import { getLogger } from './shared/adapters/pino-logger';
+import { systemClock } from './shared/adapters/system-clock';
 import { QUEUES } from './shared/ports/job-queue';
 
 export interface RunningWorker {
@@ -30,6 +33,13 @@ export async function startWorker(
   await runtime.start();
   await runtime.ensureQueues(QUEUES);
   await runtime.work('catalog.import', createImportJobHandler({ logger }));
+  await runtime.work(
+    'documents.render-pdf',
+    createRenderPdfJobHandler({
+      logger,
+      deps: (tx) => generateSofPdfDeps(tx, { clock: systemClock, logger }),
+    }),
+  );
   logger.info({ queues: QUEUES }, 'worker started');
 
   let stopping: Promise<void> | undefined;

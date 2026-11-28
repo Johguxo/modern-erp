@@ -8,10 +8,12 @@ import {
   type PlatformSequenceDeps,
   type RequestsExtras,
 } from '@/modules/requests';
+import { createPdfScheduler } from '@/composition/documents';
 import { getLogger } from '@/shared/adapters/pino-logger';
 import { systemClock } from '@/shared/adapters/system-clock';
 import { UNKNOWN_CLIENT } from '@/shared/ports/client-info';
 
+import { getJobQueue } from './job-queue';
 import type { SharedDeps } from './pipeline';
 
 /** Extras de requests con el motor de aprobaciones conectado a la transacción `tx`. */
@@ -28,6 +30,13 @@ export function requestsExtras(
     assignments: engine.assignments,
     decider: engine.decider,
     corrector: engine.corrector,
+    // El PDF del SOF aprobado se genera en el worker (E5-H1); el productor se abre al primer envío.
+    pdf: createPdfScheduler({
+      afterCommit: shared.afterCommit,
+      queue: {
+        enqueue: (queue, payload, options) => getJobQueue().enqueue(queue, payload, options),
+      },
+    }),
     timeline: engine.timeline,
   };
 }

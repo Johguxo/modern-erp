@@ -1,5 +1,5 @@
-// Tarjeta «Documento»: el PDF se genera al aprobarse (E5-H1); hasta entonces el botón está
-// deshabilitado.
+// Tarjeta «Documento» (E5-H1): «Descargar PDF» abre /solicitudes/[id]/pdf. Aprobado entrega el PDF
+// guardado; en cualquier otro estado, una vista previa con marca de agua. Funciona en solo lectura.
 import { FileTextIcon } from 'lucide-react';
 
 import type { RequestDetail } from '@/modules/requests';

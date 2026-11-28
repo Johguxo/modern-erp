@@ -128,11 +128,14 @@ test('el solicitante ve el detalle de su SOF, del borrador y del aprobado, y los
   await expect(items).toContainText(t.items.total);
   await expect(items).toContainText(/35\.00/);
 
-  // Documento: PDF aún no disponible.
+  // Documento: «Descargar PDF» es un enlace a la ruta del PDF (vista previa mientras no se aprueba).
   const doc = page.getByRole('region', { name: t.document.title });
   await expect(doc).toContainText('SOF-0101.pdf');
   await expect(doc).toContainText(t.document.hint);
-  await expect(doc.getByRole('button', { name: t.actions.download_pdf })).toBeDisabled();
+  await expect(doc.getByRole('link', { name: t.actions.download_pdf })).toHaveAttribute(
+    'href',
+    `/solicitudes/${sentId}/pdf`,
+  );
 
   // Línea de tiempo: 4 pasos con su estado en texto y la aprobación pendiente.
   const timeline = page.getByRole('complementary', { name: t.timeline.title });
@@ -152,7 +155,7 @@ test('el solicitante ve el detalle de su SOF, del borrador y del aprobado, y los
   const cancel = button(page, t.actions.cancel);
   await expect(cancel).toBeEnabled();
   expect((await cancel.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-  await expect(page.getByText(t.actions.soon)).toHaveCount(1);
+  await expect(page.getByText(t.actions.soon)).toHaveCount(0);
   for (const absent of [
     'approve',
     'request_changes',
@@ -181,11 +184,12 @@ test('el solicitante ve el detalle de su SOF, del borrador y del aprobado, y los
     t.timeline.steps.approved,
   );
   await expect(page.getByRole('button', { name: t.actions.cancel })).toHaveCount(0);
-  // El PDF aún no está conectado: sigue deshabilitado y apunta a la nota única.
-  const pdf = page.getByRole('button', { name: t.actions.download_pdf });
-  await expect(pdf).toBeDisabled();
-  await expect(pdf).toHaveAttribute('aria-describedby', 'detail-soon-note');
-  await expect(page.getByText(t.actions.soon)).toHaveCount(1);
+  // El PDF está conectado: es un enlace, ya no hay nota «se habilita pronto».
+  await expect(page.getByRole('link', { name: t.actions.download_pdf })).toHaveAttribute(
+    'href',
+    `/solicitudes/${approvedId}/pdf`,
+  );
+  await expect(page.getByText(t.actions.soon)).toHaveCount(0);
 
   // ── Borrador propio: «Editar borrador» funciona y abre el editor ────────────────────────────
   await page.goto(`/solicitudes/${draftId}`);

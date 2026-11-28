@@ -70,6 +70,14 @@ export function ActionButton({
   const size = large ? 'lg' : 'default';
   const classes = cn(style.className, className);
 
+  if (isActionEnabled(action, readOnly) && action === 'download_pdf') {
+    // Un enlace normal (no next/link): la ruta responde con un adjunto o redirige a Storage.
+    return (
+      <Button asChild variant={style.variant} size={size} className={classes}>
+        <a href={`/solicitudes/${requestId}/pdf`}>{t[action]}</a>
+      </Button>
+    );
+  }
   if (isActionEnabled(action, readOnly) && action === 'edit_draft') {
     // Tras pedir cambios, lo principal es reenviar: «Editar solicitud» pasa a secundario.
     const variant = status === 'changes_requested' ? 'outline' : style.variant;

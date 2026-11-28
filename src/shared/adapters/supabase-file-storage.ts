@@ -35,20 +35,37 @@ export function createSupabaseFileStorage(options: {
   client?: Pick<SupabaseClient, 'storage'>;
 }): PublicFileStorage {
   const bucket = () => (options.client ?? client()).storage.from(options.bucket);
+  const upload = async (
+    input: { tenantId: string; key: string; body: Uint8Array; contentType: string },
+    upsert: boolean,
+  ): Promise<void> => {
+    const { error } = await bucket().upload(objectPath(input.tenantId, input.key), input.body, {
+      contentType: input.contentType,
+      // Cada subida tiene nombre nuevo: se puede cachear un año.
+      cacheControl: '31536000',
+      upsert,
+    });
+    if (error) throw Object.assign(new Error('Storage upload failed'), { cause: error });
+  };
   return {
-    async put({ tenantId, key, body, contentType }) {
-      const { error } = await bucket().upload(objectPath(tenantId, key), body, {
-        contentType,
-        // Cada subida tiene nombre nuevo: se puede cachear un año.
-        cacheControl: '31536000',
-        upsert: false,
-      });
-      if (error) throw Object.assign(new Error('Storage upload failed'), { cause: error });
+    put: (input) => upload(input, false),
+    upsert: (input) => upload(input, true),
+    async get({ tenantId, key }) {
+      const { data, error } = await bucket().download(objectPath(tenantId, key));
+      if (error) {
+        // Supabase no distingue bien el "no existe": se trata como ausente si responde 400/404.
+        const status = (error as { status?: number; statusCode?: string | number }).status;
+        const code = (error as { statusCode?: string | number }).statusCode;
+        if (status === 400 || status === 404 || code === '404' || code === 404) return null;
+        throw Object.assign(new Error('Storage download failed'), { cause: error });
+      }
+      return new Uint8Array(await data.arrayBuffer());
     },
-    async getSignedUrl({ tenantId, key, expiresInSeconds }) {
+    async getSignedUrl({ tenantId, key, expiresInSeconds, downloadName }) {
       const { data, error } = await bucket().createSignedUrl(
         objectPath(tenantId, key),
         expiresInSeconds,
+        downloadName ? { download: downloadName } : undefined,
       );
       if (error) throw Object.assign(new Error('Storage signed URL failed'), { cause: error });
       return data.signedUrl;

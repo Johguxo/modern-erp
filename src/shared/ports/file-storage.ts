@@ -7,7 +7,25 @@ export interface FileStorage {
     body: Uint8Array;
     contentType: string;
   }): Promise<void>;
-  getSignedUrl(input: { tenantId: string; key: string; expiresInSeconds: number }): Promise<string>;
+  /** Como `put`, pero reemplaza el archivo si ya existe (reintentos idempotentes de un job). */
+  upsert(input: {
+    tenantId: string;
+    key: string;
+    body: Uint8Array;
+    contentType: string;
+  }): Promise<void>;
+  /** Contenido del archivo, o null si no existe. */
+  get(input: { tenantId: string; key: string }): Promise<Uint8Array | null>;
+  /**
+   * URL firmada de lectura. Con `downloadName`, el navegador la descarga con ese nombre (adjunto)
+   * en vez de mostrarla.
+   */
+  getSignedUrl(input: {
+    tenantId: string;
+    key: string;
+    expiresInSeconds: number;
+    downloadName?: string;
+  }): Promise<string>;
   remove(input: { tenantId: string; key: string }): Promise<void>;
 }
 

@@ -7,6 +7,8 @@ export type { FileStorage } from './file-storage';
 export type { IdGenerator } from './id-generator';
 export {
   QUEUES,
+  QUEUE_POLICIES,
+  type QueuePolicy,
   type EnqueueOptions,
   type Job,
   type JobConsumer,

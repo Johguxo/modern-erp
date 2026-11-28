@@ -47,6 +47,8 @@ function fake(initial: { brand?: Brand; currency?: Currency } = {}) {
         calls.push(`put:${key}:${contentType}`);
         return Promise.resolve();
       },
+      upsert: () => Promise.resolve(),
+      get: () => Promise.resolve(null),
       remove: ({ key }) => {
         calls.push(`remove:${key}`);
         return Promise.resolve();

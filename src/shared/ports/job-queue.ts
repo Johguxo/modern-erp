@@ -7,6 +7,20 @@ export const QUEUES = [
 ] as const;
 export type QueueName = (typeof QUEUES)[number];
 
+/**
+ * Reintentos de una cola (E5-H1). `retryLimit` es cuántas veces más se intenta tras el primer fallo;
+ * el retraso es exponencial desde `retryDelaySeconds`. Una cola sin política usa la de pg-boss.
+ */
+export interface QueuePolicy {
+  readonly retryLimit: number;
+  readonly retryDelaySeconds: number;
+  readonly retryBackoff: boolean;
+}
+
+export const QUEUE_POLICIES: Readonly<Partial<Record<QueueName, QueuePolicy>>> = {
+  'documents.render-pdf': { retryLimit: 3, retryDelaySeconds: 30, retryBackoff: true },
+};
+
 /** Debe ser serializable a JSON. Los jobs llevan su tenant: el consumidor arma el contexto con él. */
 export interface JobPayload {
   readonly tenantId: string | null;

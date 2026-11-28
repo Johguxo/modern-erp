@@ -81,3 +81,70 @@ describe('createSupabaseFileStorage', () => {
     ).rejects.toThrow('Invalid storage key');
   });
 });
+
+describe('createSupabaseFileStorage · E5-H1', () => {
+  const body = new Uint8Array([1, 2, 3]);
+  function build(bucket: Record<string, unknown>) {
+    return createSupabaseFileStorage({
+      bucket: 'documents',
+      client: {
+        storage: { from: () => bucket },
+      } as unknown as Parameters<typeof createSupabaseFileStorage>[0]['client'],
+    });
+  }
+
+  it('upsert sube con upsert: true', async () => {
+    const calls: unknown[][] = [];
+    const storage = build({
+      upload: (...args: unknown[]) => {
+        calls.push(args);
+        return Promise.resolve({ error: null });
+      },
+    });
+    await storage.upsert({
+      tenantId: TENANT,
+      key: 'request/a/sof-v1.pdf',
+      body,
+      contentType: 'application/pdf',
+    });
+    expect(calls[0]).toEqual([
+      `${TENANT}/request/a/sof-v1.pdf`,
+      body,
+      { contentType: 'application/pdf', cacheControl: '31536000', upsert: true },
+    ]);
+  });
+
+  it('get devuelve los bytes, null si no existe y lanza ante otro error', async () => {
+    const ok = build({
+      download: () => Promise.resolve({ data: new Blob([body]), error: null }),
+    });
+    expect(await ok.get({ tenantId: TENANT, key: 'request/a/x.pdf' })).toEqual(body);
+
+    const missing = build({
+      download: () => Promise.resolve({ data: null, error: { status: 400, message: 'x' } }),
+    });
+    expect(await missing.get({ tenantId: TENANT, key: 'request/a/x.pdf' })).toBeNull();
+
+    const broken = build({
+      download: () => Promise.resolve({ data: null, error: { status: 500, message: 'x' } }),
+    });
+    await expect(broken.get({ tenantId: TENANT, key: 'request/a/x.pdf' })).rejects.toThrow(
+      'Storage download failed',
+    );
+  });
+
+  it('getSignedUrl pasa el nombre de descarga solo si se pide', async () => {
+    const calls: unknown[][] = [];
+    const storage = build({
+      createSignedUrl: (...args: unknown[]) => {
+        calls.push(args);
+        return Promise.resolve({ data: { signedUrl: 'signed' }, error: null });
+      },
+    });
+    const base = { tenantId: TENANT, key: 'request/a/x.pdf', expiresInSeconds: 60 };
+    await storage.getSignedUrl(base);
+    await storage.getSignedUrl({ ...base, downloadName: 'SOF-0001.pdf' });
+    expect(calls[0]).toEqual([`${TENANT}/request/a/x.pdf`, 60, undefined]);
+    expect(calls[1]).toEqual([`${TENANT}/request/a/x.pdf`, 60, { download: 'SOF-0001.pdf' }]);
+  });
+});

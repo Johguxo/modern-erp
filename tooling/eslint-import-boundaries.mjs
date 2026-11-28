@@ -79,6 +79,11 @@ const PG_DRIVER = {
   message: `El driver de Postgres solo se usa en src/db; el resto usa @/db. Ver ADR-004.`,
 };
 
+const APP_LAYER = {
+  group: ['@/app', '@/app/*', '../app', '../app/*', './app', './app/*'],
+  message: `La composición compartida (src/composition) y el worker no importan de src/app: la web depende de ellos, no al revés. Ver ADR-009.`,
+};
+
 const DRIZZLE = {
   group: ['drizzle-orm', 'drizzle-orm/*'],
   message: `src/app no consulta la base directamente: llama a un caso de uso. ${ADR}`,
@@ -229,7 +234,7 @@ export const importBoundaries = [
     rules: {
       'no-restricted-imports': [
         'error',
-        { patterns: [SDKS, SPREADSHEET_LIBS, PDF_LIBS, DEEP_MODULE_IMPORT, PG_DRIVER] },
+        { patterns: [SDKS, SPREADSHEET_LIBS, PDF_LIBS, DEEP_MODULE_IMPORT, PG_DRIVER, APP_LAYER] },
       ],
     },
   },

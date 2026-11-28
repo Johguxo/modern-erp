@@ -3,7 +3,6 @@
 // único lugar que une documents con requests (el SOF), approvals (la línea de tiempo), identity (la
 // marca) y la plantilla de src/ui/pdf; `requests` solo ve el puerto PdfScheduler (ADR-008).
 import type { DbExecutor } from '@/db';
-import { createApprovalEngine } from '@/modules/approvals';
 import {
   createGenerateSofPdfDeps,
   type BrandReader,
@@ -20,6 +19,7 @@ import {
   type PdfScheduler,
   type RequestDetail,
 } from '@/modules/requests';
+import { readOnlyRequestsExtras } from '@/composition/requests';
 import { cryptoIdGenerator } from '@/shared/adapters/crypto-id-generator';
 import { createSupabaseFileStorage } from '@/shared/adapters/supabase-file-storage';
 import { UNKNOWN_CLIENT } from '@/shared/ports/client-info';
@@ -48,7 +48,10 @@ export function getDocumentsStorage(): FileStorage {
 }
 
 function getBrandStorage(): PublicFileStorage {
-  brandStorage ??= createSupabaseFileStorage({ bucket: BRAND_BUCKET, cacheControlSeconds: 31536000 });
+  brandStorage ??= createSupabaseFileStorage({
+    bucket: BRAND_BUCKET,
+    cacheControlSeconds: 31536000,
+  });
   return brandStorage;
 }
 
@@ -111,15 +114,10 @@ function sofSourceReader(
 ): SofSourceReader {
   return {
     async load(ctx, requestId) {
-      const engine = createApprovalEngine(tx, shared);
       const detail = await getRequestDetail(
         ctx,
         { id: requestId },
-        createGetRequestDetailDeps(tx, {
-          client: UNKNOWN_CLIENT,
-          assignments: engine.assignments,
-          timeline: engine.timeline,
-        }),
+        createGetRequestDetailDeps(tx, readOnlyRequestsExtras(tx, shared)),
       );
       return toSofSource(detail);
     },

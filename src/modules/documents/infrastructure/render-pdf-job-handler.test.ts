@@ -96,7 +96,7 @@ describe('createRenderPdfJobHandler', () => {
   });
 
   it.each([
-    ['NotFoundError', new NotFoundError('Request')],
+    ['NotFoundError', new NotFoundError()],
     ['otro DomainError', new ForbiddenError()],
   ])('%s termina bien y se registra como warn con su code', async (_name, error) => {
     mocks.generateSofPdf.mockRejectedValue(error);

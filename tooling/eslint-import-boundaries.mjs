@@ -184,14 +184,7 @@ export const importBoundaries = [
       'no-restricted-imports': [
         'error',
         {
-          patterns: [
-            SDKS,
-            SPREADSHEET_LIBS,
-            PDF_LIBS,
-            DEEP_MODULE_IMPORT,
-            DB_ACCESS,
-            DB_RELATIVE,
-          ],
+          patterns: [SDKS, SPREADSHEET_LIBS, PDF_LIBS, DEEP_MODULE_IMPORT, DB_ACCESS, DB_RELATIVE],
         },
       ],
     },
@@ -216,14 +209,7 @@ export const importBoundaries = [
       'no-restricted-imports': [
         'error',
         {
-          patterns: [
-            SDKS,
-            SPREADSHEET_LIBS,
-            PDF_LIBS,
-            DEEP_MODULE_IMPORT,
-            DB_ACCESS,
-            DB_RELATIVE,
-          ],
+          patterns: [SDKS, SPREADSHEET_LIBS, PDF_LIBS, DEEP_MODULE_IMPORT, DB_ACCESS, DB_RELATIVE],
         },
       ],
     },

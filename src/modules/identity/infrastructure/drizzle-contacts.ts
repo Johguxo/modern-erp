@@ -7,6 +7,7 @@ import { z } from 'zod';
 import type { DbExecutor } from '@/db';
 import { memberships, tenantSettings, users } from '@/db/schema';
 import type { Permission } from '@/shared/permissions';
+import type { Logger } from '@/shared/ports/logger';
 
 import { permissionsFor } from '../domain/permissions';
 
@@ -81,6 +82,7 @@ const channelsSchema = z.array(z.string());
 /** `tenant_settings.notification_channels`: un valor desconocido se ignora; vacío = no se avisa. */
 export function createDrizzleNotificationChannels(
   db: DbExecutor,
+  logger?: Logger,
 ): (tenantId: string) => Promise<readonly NotificationChannel[]> {
   return async (tenantId) => {
     const [row] = await db
@@ -89,7 +91,11 @@ export function createDrizzleNotificationChannels(
       .where(eq(tenantSettings.tenantId, tenantId))
       .limit(1);
     const parsed = channelsSchema.safeParse(row?.channels);
-    if (!parsed.success) return [];
+    if (!parsed.success) {
+      // Sin el contenido: solo que la configuración está mal formada y por eso no se avisa.
+      logger?.warn({ tenantId }, 'notification_channels is malformed: no notices will be sent');
+      return [];
+    }
     return NOTIFICATION_CHANNELS.filter((channel) => parsed.data.includes(channel));
   };
 }

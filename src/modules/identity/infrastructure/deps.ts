@@ -2,6 +2,7 @@
 // request (o con getDbAdmin() en casos acotados) y se las pasa a los casos de uso.
 import type { DbExecutor } from '@/db';
 import { getDbAdmin } from '@/db/admin';
+import type { Logger } from '@/shared/ports/logger';
 
 import { createEntitlements, type Entitlements } from '../application/entitlements';
 import type { InvitationAcceptStore } from '../application/invitation-accept-ports';
@@ -177,8 +178,9 @@ export function createContactsFor(db: DbExecutor): ContactDirectory {
 /** Canales de aviso del tenant (`tenant_settings.notification_channels`); vacío = nada se envía. */
 export function createNotificationChannelsFor(
   db: DbExecutor,
+  logger?: Logger,
 ): (tenantId: string) => Promise<readonly NotificationChannel[]> {
-  return createDrizzleNotificationChannels(db);
+  return createDrizzleNotificationChannels(db, logger);
 }
 
 export type { Contact, ContactDirectory, NotificationChannel };

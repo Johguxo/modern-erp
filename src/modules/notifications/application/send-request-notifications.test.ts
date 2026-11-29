@@ -225,6 +225,12 @@ describe('sendRequestNotifications', () => {
 
     await expect(run(['ev-1'], first.deps)).rejects.toBeInstanceOf(MailSendError);
     expect(attempts).toEqual(['step_pending/s-1/u-ana', 'step_pending/s-1/u-rosa']);
+    // El log lleva el nombre y el código del error, no el error completo.
+    const failed = (first.deps.logger as CapturingLogger).entries.find(
+      (entry) => entry.message === 'notification email failed, will retry',
+    );
+    expect(failed?.fields).toMatchObject({ errorName: 'MailSendError', statusCode: 503 });
+    expect(failed?.fields).not.toHaveProperty('err');
 
     const retry = setup({
       events: [pending],

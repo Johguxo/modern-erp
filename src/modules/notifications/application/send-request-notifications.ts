@@ -121,7 +121,13 @@ export async function sendRequestNotifications(
         } else {
           failures.push(error);
           deps.logger.warn(
-            { tenantId, requestId: input.requestId, kind: notice.kind, err: error },
+            {
+              tenantId,
+              requestId: input.requestId,
+              kind: notice.kind,
+              errorName: error instanceof Error ? error.name : 'unknown',
+              statusCode: error instanceof MailSendError ? error.statusCode : undefined,
+            },
             'notification email failed, will retry',
           );
         }

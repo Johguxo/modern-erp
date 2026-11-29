@@ -93,7 +93,7 @@ export function sendNotificationsDeps(
 ): SendRequestNotificationsDeps {
   const engine = createApprovalEngine(tx, { clock: shared.clock, logger: shared.logger });
   return {
-    channels: createNotificationChannelsFor(tx),
+    channels: createNotificationChannelsFor(tx, shared.logger),
     events: engine.events,
     requests: {
       async summaryOf(ctx, requestId) {

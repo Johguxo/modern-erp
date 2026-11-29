@@ -12,6 +12,7 @@ export type {
   SendRequestNotificationsDeps,
 } from './application/ports';
 export type { NotificationEvent } from './domain/plan-notifications';
+export { createSendNotificationsJobHandler } from './infrastructure/send-notifications-job-handler';
 export {
   sendRequestNotificationsPayloadSchema,
   type SendRequestNotificationsPayload,

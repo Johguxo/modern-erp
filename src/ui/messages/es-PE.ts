@@ -506,6 +506,15 @@ export const messages = {
       introReconfirmation: (number: string) =>
         `Se corrigió una línea de la solicitud ${number} y necesitamos que la reconfirmes.`,
       reconfirmationName: 'Reconfirmación',
+      /** Recordatorio de un paso que sigue pendiente (E5-H3). */
+      subjectReminder: (number: string) => `Recordatorio: ${number} espera tu aprobación`,
+      subjectReminderReconfirmation: (number: string) =>
+        `Recordatorio: ${number} necesita tu reconfirmación`,
+      introReminder: (number: string, requester: string) =>
+        `Recordatorio: la solicitud ${number} de ${requester} sigue esperando tu aprobación.`,
+      introReminderReconfirmation: (number: string) =>
+        `Recordatorio: la reconfirmación de la solicitud ${number} sigue esperando tu aprobación.`,
+      pendingSince: (date: string) => `Pendiente desde ${date}`,
       cta: 'Revisar y aprobar',
     },
     noAssignees: {

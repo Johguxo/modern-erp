@@ -225,6 +225,24 @@ describe('renderEmail · approvals.step_pending', () => {
     expect(mail.text).toContain('Reconfirmación');
   });
 
+  it('el recordatorio cambia el asunto y dice desde cuándo espera, en la zona del tenant', async () => {
+    const reminder = { ...data, reminder: true, pendingSince: '2026-11-20T02:30:00.000Z' };
+    const mail = await renderEmail(envelope('approvals.step_pending', reminder));
+
+    expect(mail.subject).toBe('Recordatorio: SOF-000012 espera tu aprobación');
+    expect(mail.text).toContain('Pendiente desde 19 nov. 2026');
+    expect(mail.html).toContain('Revisar y aprobar');
+  });
+
+  it('el recordatorio de una reconfirmación tiene su propio asunto', async () => {
+    const mail = await renderEmail(
+      envelope('approvals.step_pending', { ...data, reminder: true, reconfirmation: true }),
+    );
+
+    expect(mail.subject).toBe('Recordatorio: SOF-000012 necesita tu reconfirmación');
+    expect(mail.text).not.toContain('Pendiente desde');
+  });
+
   it('lleva la marca del cliente', async () => {
     const { html } = await renderEmail(envelope('approvals.step_pending', data));
 

@@ -6,7 +6,7 @@ import { getLogger } from '@/shared/adapters/pino-logger';
 import { systemClock } from '@/shared/adapters/system-clock';
 import { UNKNOWN_CLIENT } from '@/shared/ports/client-info';
 
-import { getBrandStorage } from './file-storage';
+import { getBrandStorage } from '@/composition/brand-storage';
 import { getMailer } from './mailer';
 import type { SharedDeps } from './pipeline';
 

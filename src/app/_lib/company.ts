@@ -14,7 +14,7 @@ import { getLogger } from '@/shared/adapters/pino-logger';
 import type { Ctx } from '@/shared/context';
 import { UNKNOWN_CLIENT } from '@/shared/ports/client-info';
 
-import { getBrandStorage } from './file-storage';
+import { getBrandStorage } from '@/composition/brand-storage';
 import type { SharedDeps } from './pipeline';
 
 export function settingsExtras(shared: SharedDeps): SettingsExtras {

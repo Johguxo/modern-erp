@@ -5,6 +5,7 @@ import type {
   ApprovalInstanceRepository,
   NewApprovalEvent,
   StepWithRequest,
+  StoredApprovalEvent,
 } from '@/modules/approvals/application/ports';
 import type {
   AssigneeRecord,
@@ -169,9 +170,23 @@ export class InMemoryApprovals implements ApprovalInstanceRepository, ApprovalEv
     return Promise.resolve(true);
   }
 
-  append(_tenantId: string, event: NewApprovalEvent): Promise<void> {
+  append(_tenantId: string, event: NewApprovalEvent): Promise<{ id: string }> {
     this.events.push(event);
-    return Promise.resolve();
+    return Promise.resolve({ id: `event-${this.events.length}` });
+  }
+
+  eventsOf(
+    _tenantId: string,
+    requestId: string,
+    ids: readonly string[],
+  ): Promise<readonly StoredApprovalEvent[]> {
+    return Promise.resolve(
+      this.events.flatMap((event, index): StoredApprovalEvent[] =>
+        event.requestId === requestId && ids.includes(`event-${index + 1}`)
+          ? [{ ...event, id: `event-${index + 1}`, createdAt: new Date(index) }]
+          : [],
+      ),
+    );
   }
 
   private toRecord(instance: StoredInstance): InstanceRecord {

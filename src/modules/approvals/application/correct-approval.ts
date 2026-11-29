@@ -69,6 +69,8 @@ export interface RecordCorrectionInput {
 export interface RecordCorrectionOutput {
   /** Se creó un paso de reconfirmación (y, si estaba aprobada, la ronda volvió a `in_progress`). */
   readonly reconfirmation: boolean;
+  /** Ids de los eventos escritos, en orden: los avisos (E5-H2) se piden con ellos. */
+  readonly eventIds: readonly string[];
 }
 
 export async function recordCorrection(
@@ -113,7 +115,8 @@ export async function recordCorrection(
     }
   }
 
-  await deps.events.append(tenantId, {
+  const eventIds: string[] = [];
+  const corrected = await deps.events.append(tenantId, {
     requestId: input.requestId,
     instanceId: instance.id,
     stepId: null,
@@ -137,18 +140,20 @@ export async function recordCorrection(
     },
   });
 
+  eventIds.push(corrected.id);
+
   if (input.branch === 'above_tolerance' && !reconfirmationStep) {
     // §4: sin nadie a quien pedírselo, las firmas se mantienen; queda en el evento y en el log.
     deps.logger.warn(
       { tenantId, requestId: input.requestId, lineId: input.lineId },
       'reconfirmation needed but no earlier approver can reconfirm: signatures kept',
     );
-    return { reconfirmation: false };
+    return { reconfirmation: false, eventIds };
   }
-  if (!reconfirmationStep) return { reconfirmation: false };
+  if (!reconfirmationStep) return { reconfirmation: false, eventIds };
 
   const { created, planned } = reconfirmationStep;
-  await deps.events.append(tenantId, {
+  const requested = await deps.events.append(tenantId, {
     requestId: input.requestId,
     instanceId: instance.id,
     stepId: created.id,
@@ -164,8 +169,9 @@ export async function recordCorrection(
       assigneeIds: [...planned.assigneeIds],
     },
   });
+  eventIds.push(requested.id);
   if (created.status === 'pending') {
-    await deps.events.append(tenantId, {
+    const stepPending = await deps.events.append(tenantId, {
       requestId: input.requestId,
       instanceId: instance.id,
       stepId: created.id,
@@ -180,6 +186,7 @@ export async function recordCorrection(
         noAssignees: false,
       },
     });
+    eventIds.push(stepPending.id);
   }
-  return { reconfirmation: true };
+  return { reconfirmation: true, eventIds };
 }

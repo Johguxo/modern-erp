@@ -164,7 +164,7 @@ describe('recordCorrection', () => {
 
     await expect(
       record(ctx.deps, correction({ branch: 'within_tolerance', newTotal: '90.00' })),
-    ).resolves.toEqual({ reconfirmation: false });
+    ).resolves.toMatchObject({ reconfirmation: false });
 
     expect(ctx.store.events.slice(eventsBefore).map((e) => e.type)).toEqual(['line_corrected']);
     expect(ctx.store.events.at(-1)).toMatchObject({
@@ -190,7 +190,7 @@ describe('recordCorrection', () => {
     const ctx = await approvedRound(setup());
     const eventsBefore = ctx.store.events.length;
 
-    await expect(record(ctx.deps, correction())).resolves.toEqual({ reconfirmation: true });
+    await expect(record(ctx.deps, correction())).resolves.toMatchObject({ reconfirmation: true });
 
     expect(ctx.store.instances[0]?.status).toBe('in_progress');
     const created = ctx.store.steps[2];
@@ -213,6 +213,7 @@ describe('recordCorrection', () => {
       data: { lineIds: [LINE], lineNos: [3], assigneeIds: [LUIS] },
     });
     expect(ctx.store.events.at(-3)?.data).toMatchObject({ reconfirmation: true });
+    expect(ctx.store.events.at(-1)?.data).toMatchObject({ stepKind: 'reconfirmation' });
   });
 
   it('aprobar el paso de reconfirmación cierra la ronda de nuevo', async () => {
@@ -220,7 +221,7 @@ describe('recordCorrection', () => {
     await record(ctx.deps, correction());
     const reconfirm = ctx.store.steps[2];
 
-    await expect(approve(ctx.deps, LUIS, reconfirm?.id ?? '')).resolves.toEqual({
+    await expect(approve(ctx.deps, LUIS, reconfirm?.id ?? '')).resolves.toMatchObject({
       outcome: 'approved',
     });
     expect(ctx.store.instances[0]?.status).toBe('approved');
@@ -232,7 +233,7 @@ describe('recordCorrection', () => {
     await approve(ctx.deps, ANA, ctx.store.steps[0]?.id ?? '');
     // Gerencia sigue pendiente: nadie firmó después de almacén todavía.
     const eventsBefore = ctx.store.events.length;
-    await expect(record(ctx.deps, correction())).resolves.toEqual({ reconfirmation: false });
+    await expect(record(ctx.deps, correction())).resolves.toMatchObject({ reconfirmation: false });
     expect(ctx.store.steps).toHaveLength(2);
     expect(ctx.store.events.slice(eventsBefore).map((e) => e.type)).toEqual(['line_corrected']);
     expect(
@@ -265,7 +266,7 @@ describe('recordCorrection', () => {
     await approve(deps, ANA, ctx.store.steps[0]?.id ?? '');
     await approve(deps, LUIS, ctx.store.steps[1]?.id ?? '');
 
-    await expect(record(deps, correction())).resolves.toEqual({ reconfirmation: true });
+    await expect(record(deps, correction())).resolves.toMatchObject({ reconfirmation: true });
 
     expect(ctx.store.steps.map((s) => [s.order, s.status])).toEqual([
       [1, 'approved'],

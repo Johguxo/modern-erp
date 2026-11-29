@@ -19,6 +19,8 @@ export interface DecideApprovalInput {
 
 export interface DecideApprovalOutput {
   readonly outcome: DecisionOutcome;
+  /** Ids de los eventos escritos, en orden: los avisos (E5-H2) se piden con ellos. */
+  readonly eventIds: readonly string[];
 }
 
 const EVENT_OF = {
@@ -88,7 +90,8 @@ export async function decideApproval(
   );
   const outcome = outcomeAfter(decision, next !== undefined);
 
-  await deps.events.append(tenantId, {
+  const eventIds: string[] = [];
+  const decided = await deps.events.append(tenantId, {
     requestId: input.requestId,
     instanceId: instance.id,
     stepId: step.id,
@@ -103,6 +106,8 @@ export async function decideApproval(
       stepClosed: decision.closesStep,
     },
   });
+
+  eventIds.push(decided.id);
 
   switch (outcome) {
     case 'partial':
@@ -119,7 +124,7 @@ export async function decideApproval(
           'approval step has no assignees',
         );
       }
-      await deps.events.append(tenantId, {
+      const stepPending = await deps.events.append(tenantId, {
         requestId: input.requestId,
         instanceId: instance.id,
         stepId: next.id,
@@ -130,23 +135,29 @@ export async function decideApproval(
           round: instance.round,
           stepOrder: next.order,
           stepName: next.name,
+          stepKind: next.kind,
           assigneeIds,
           noAssignees: assigneeIds.length === 0,
         },
       });
+      eventIds.push(stepPending.id);
       break;
     }
     case 'approved':
       await deps.instances.closeInstance(tenantId, instance.id, 'approved', now);
-      await deps.events.append(tenantId, {
-        requestId: input.requestId,
-        instanceId: instance.id,
-        stepId: null,
-        type: 'approved',
-        actorUserId: null,
-        comment: null,
-        data: { round: instance.round },
-      });
+      eventIds.push(
+        (
+          await deps.events.append(tenantId, {
+            requestId: input.requestId,
+            instanceId: instance.id,
+            stepId: null,
+            type: 'approved',
+            actorUserId: null,
+            comment: null,
+            data: { round: instance.round },
+          })
+        ).id,
+      );
       break;
     case 'rejected':
     case 'changes_requested':
@@ -155,5 +166,5 @@ export async function decideApproval(
       await deps.instances.closeInstance(tenantId, instance.id, outcome, now);
       break;
   }
-  return { outcome };
+  return { outcome, eventIds };
 }

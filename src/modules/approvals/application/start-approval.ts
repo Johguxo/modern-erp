@@ -18,11 +18,17 @@ export interface StartApprovalInput {
   readonly requesterId: string;
 }
 
+export interface StartApprovalOutput {
+  readonly round: number;
+  /** Ids de los eventos escritos, en orden: los avisos (E5-H2) se piden con ellos. */
+  readonly eventIds: readonly string[];
+}
+
 export async function startApproval(
   ctx: Ctx,
   input: StartApprovalInput,
   deps: ApprovalEngineDeps,
-): Promise<{ readonly round: number }> {
+): Promise<StartApprovalOutput> {
   const { tenantId } = ctx;
   const latest = await deps.instances.lockLatest(tenantId, input.requestId);
   // Solo se reenvía una ronda cerrada con cambios pedidos; cualquier otra ya corrió.
@@ -57,7 +63,8 @@ export async function startApproval(
   });
   const steps = await deps.instances.insertSteps(tenantId, instance, plan.steps, deps.clock.now());
 
-  await deps.events.append(tenantId, {
+  const eventIds: string[] = [];
+  const submitted = await deps.events.append(tenantId, {
     requestId: input.requestId,
     instanceId: instance.id,
     stepId: null,
@@ -66,6 +73,8 @@ export async function startApproval(
     comment: null,
     data: { round, policyId: policy.id, policyName: policy.name, policyVersion: policy.version },
   });
+
+  eventIds.push(submitted.id);
 
   const pending = steps.find((step) => step.status === 'pending');
   if (pending) {
@@ -77,7 +86,7 @@ export async function startApproval(
         'approval step has no assignees',
       );
     }
-    await deps.events.append(tenantId, {
+    const stepPending = await deps.events.append(tenantId, {
       requestId: input.requestId,
       instanceId: instance.id,
       stepId: pending.id,
@@ -88,10 +97,12 @@ export async function startApproval(
         round,
         stepOrder: pending.order,
         stepName: pending.name,
+        stepKind: pending.kind,
         assigneeIds,
         noAssignees: assigneeIds.length === 0,
       },
     });
+    eventIds.push(stepPending.id);
   }
-  return { round };
+  return { round, eventIds };
 }

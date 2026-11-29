@@ -27,8 +27,12 @@ import {
   type DecideApprovalInput,
   type DecideApprovalOutput,
 } from '../application/decide-approval-step';
-import type { ApprovalEngineDeps } from '../application/ports';
-import { startApproval, type StartApprovalInput } from '../application/start-approval';
+import type { ApprovalEngineDeps, ApprovalEventLog } from '../application/ports';
+import {
+  startApproval,
+  type StartApprovalInput,
+  type StartApprovalOutput,
+} from '../application/start-approval';
 
 import { createApproverDirectory } from './approver-directory';
 import { createDrizzleApprovalQueries } from './drizzle-approval-queries';
@@ -38,7 +42,7 @@ import { createDrizzlePolicyRepository } from './drizzle-policy-repository';
 
 export interface ApprovalEngine {
   readonly starter: {
-    start(ctx: Ctx, input: StartApprovalInput): Promise<{ readonly round: number }>;
+    start(ctx: Ctx, input: StartApprovalInput): Promise<StartApprovalOutput>;
   };
   readonly canceller: { cancel(ctx: Ctx, input: CancelApprovalInput): Promise<void> };
   readonly decider: {
@@ -54,6 +58,8 @@ export interface ApprovalEngine {
   };
   readonly assignments: ApprovalAssignmentsView;
   readonly timeline: ApprovalTimelineView;
+  /** Lector de eventos por id (E5-H2): el worker arma los avisos con ellos. */
+  readonly events: Pick<ApprovalEventLog, 'eventsOf'>;
 }
 
 export interface ApprovalEngineExtras {
@@ -81,5 +87,8 @@ export function createApprovalEngine(db: DbExecutor, extras: ApprovalEngineExtra
     },
     assignments: createApprovalAssignments(queries),
     timeline: createApprovalTimeline(queries),
+    events: {
+      eventsOf: (tenantId, requestId, ids) => deps.events.eventsOf(tenantId, requestId, ids),
+    },
   };
 }

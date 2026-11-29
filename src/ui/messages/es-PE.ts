@@ -471,6 +471,8 @@ export const messages = {
   },
   /** Correos HTML y texto plano (E1-H3, E5-H2): plantillas React Email en src/ui/emails. */
   emails: {
+    greeting: (name: string) => `Hola, ${name}:`,
+    linkHint: 'Si el botón no abre, copia este enlace en tu navegador:',
     footer: (tenantName: string) =>
       `Enviado por LinkUs en nombre de ${tenantName}. Si no esperabas este correo, puedes ignorarlo.`,
     invitation: {
@@ -481,6 +483,78 @@ export const messages = {
       instructions: 'Para aceptar la invitación, usa el botón o abre este enlace:',
       cta: 'Aceptar invitación',
       expires: (days: number) => `El enlace vence en ${days} ${days === 1 ? 'día' : 'días'}.`,
+    },
+    /** Datos del SOF que repiten los correos de aprobación (E5-H2). */
+    summary: {
+      number: 'Solicitud',
+      requester: 'Solicitante',
+      costCenter: 'Centro de costo',
+      reason: 'Motivo',
+      total: 'Total',
+      step: 'Paso',
+      submittedAt: 'Enviada',
+      /** Cuando no se pudo leer el nombre de quien envió la solicitud. */
+      requesterFallback: 'Alguien de tu equipo',
+    },
+    stepPending: {
+      subject: (number: string) => `${number} espera tu aprobación`,
+      subjectReconfirmation: (number: string) => `${number} necesita tu reconfirmación`,
+      preview: (number: string, requester: string) =>
+        `${requester} envió ${number} para tu revisión.`,
+      intro: (number: string, requester: string) =>
+        `${requester} envió la solicitud ${number} y espera tu aprobación.`,
+      introReconfirmation: (number: string) =>
+        `Se corrigió una línea de la solicitud ${number} y necesitamos que la reconfirmes.`,
+      reconfirmationName: 'Reconfirmación',
+      cta: 'Revisar y aprobar',
+    },
+    noAssignees: {
+      subject: (number: string) => `${number} no tiene aprobadores asignados`,
+      preview: (number: string) => `La solicitud ${number} quedó detenida sin aprobadores.`,
+      intro: (number: string, step: string) =>
+        `La solicitud ${number} llegó al paso «${step}», pero ese paso no tiene a nadie que pueda aprobarlo. Quedó detenida hasta que se corrija la política.`,
+      instructions: 'Revisa la política de aprobación y asigna a las personas de ese paso.',
+      cta: 'Revisar la política',
+    },
+    decided: {
+      approved: {
+        subject: (number: string) => `${number} fue aprobada`,
+        preview: (number: string) => `Tu solicitud ${number} fue aprobada.`,
+        intro: (number: string) => `Tu solicitud ${number} fue aprobada.`,
+      },
+      rejected: {
+        subject: (number: string) => `${number} fue rechazada`,
+        preview: (number: string) => `Tu solicitud ${number} fue rechazada.`,
+        intro: (number: string) => `Tu solicitud ${number} fue rechazada.`,
+      },
+      changesRequested: {
+        subject: (number: string) => `${number} necesita cambios`,
+        preview: (number: string) => `Te pidieron cambios en tu solicitud ${number}.`,
+        intro: (number: string) => `Te pidieron cambios en tu solicitud ${number}.`,
+        instructions: 'Corrige lo que se indica y vuelve a enviarla.',
+      },
+      decidedBy: (name: string, at: string) => `Decidió ${name} el ${at}.`,
+      commentLabel: 'Comentario',
+      cta: 'Ver la solicitud',
+    },
+    lineCorrected: {
+      subject: (number: string, lineNo: number) => `Se corrigió la línea ${lineNo} de ${number}`,
+      preview: (number: string, lineNo: number) =>
+        `Se corrigió la línea ${lineNo} de la solicitud ${number}.`,
+      intro: (number: string, lineNo: number, by: string) =>
+        `${by} corrigió la línea ${lineNo} de la solicitud ${number}.`,
+      introAdded: (number: string, lineNo: number, by: string) =>
+        `${by} agregó la línea ${lineNo} a la solicitud ${number}.`,
+      introRemoved: (number: string, lineNo: number, by: string) =>
+        `${by} quitó la línea ${lineNo} de la solicitud ${number}.`,
+      reason: 'Motivo',
+      line: 'Línea',
+      totalBefore: 'Total antes',
+      totalAfter: 'Total ahora',
+      someone: 'Alguien del equipo',
+      at: (when: string) => `Corregida el ${when}.`,
+      reconfirmationNote: 'El cambio supera la tolerancia: se pidió una reconfirmación.',
+      cta: 'Ver la solicitud',
     },
   },
   readOnly: {

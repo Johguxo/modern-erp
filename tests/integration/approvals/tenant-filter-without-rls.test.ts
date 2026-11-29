@@ -6,12 +6,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { closeDatabases, getDbAdmin } from '@/db/admin';
 import { approvalInstances } from '@/db/schema';
+import { createDrizzleEventLog } from '@/modules/approvals/infrastructure/drizzle-event-log';
 import { createDrizzleInstanceRepository } from '@/modules/approvals/infrastructure/drizzle-instance-repository';
 
 import {
   decideAs,
   seedApprovalWorld,
   sendRequest,
+  storedEvents,
   storedInstances,
   storedSteps,
   type ApprovalWorld,
@@ -22,6 +24,8 @@ const fx = createIdentityFixtures();
 let A: ApprovalWorld;
 let B: ApprovalWorld;
 let instanceB = '';
+let requestB = '';
+let eventIdsB: string[] = [];
 
 const repo = () => createDrizzleInstanceRepository(getDbAdmin());
 
@@ -46,6 +50,9 @@ beforeAll(async () => {
   const instance = (await storedInstances(view.id))[0];
   if (!instance || instance.status !== 'approved') throw new Error('instancia no aprobada');
   instanceB = instance.id;
+  requestB = view.id;
+  eventIdsB = (await storedEvents(view.id)).map((event) => event.id);
+  if (eventIdsB.length === 0) throw new Error('sin eventos');
 });
 
 afterAll(async () => {
@@ -70,5 +77,12 @@ describe('el repositorio de instancias filtra por tenantId sin RLS', () => {
   it('settingsOf no devuelve la política de otro tenant', async () => {
     expect(await repo().settingsOf(A.world.tenantId, instanceB)).toBeNull();
     expect(await repo().settingsOf(B.world.tenantId, instanceB)).not.toBeNull();
+  });
+
+  it('eventsOf con el tenant de A no devuelve los eventos de B', async () => {
+    const log = createDrizzleEventLog(getDbAdmin());
+    expect(await log.eventsOf(A.world.tenantId, requestB, eventIdsB)).toEqual([]);
+    const own = await log.eventsOf(B.world.tenantId, requestB, eventIdsB);
+    expect(own.map((event) => event.id).sort()).toEqual([...eventIdsB].sort());
   });
 });

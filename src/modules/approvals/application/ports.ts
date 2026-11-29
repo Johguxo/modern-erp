@@ -167,9 +167,22 @@ export interface NewApprovalEvent {
   readonly data: Readonly<Record<string, unknown>>;
 }
 
+/** Un evento ya guardado (lo que el worker lee para armar los avisos, E5-H2). */
+export interface StoredApprovalEvent extends NewApprovalEvent {
+  readonly id: string;
+  readonly createdAt: Date;
+}
+
 /** Solo insert (CLAUDE.md regla 7). */
 export interface ApprovalEventLog {
-  append(tenantId: string, event: NewApprovalEvent): Promise<void>;
+  /** Devuelve el id del evento: los avisos (E5-H2) se piden por id. */
+  append(tenantId: string, event: NewApprovalEvent): Promise<{ readonly id: string }>;
+  /** Los eventos de la solicitud con esos ids, por orden de creación; ignora los de otro tenant o solicitud. */
+  eventsOf(
+    tenantId: string,
+    requestId: string,
+    ids: readonly string[],
+  ): Promise<readonly StoredApprovalEvent[]>;
 }
 
 /** Consultas de la bandeja y la visibilidad; cuentan como pendientes los pasos `pending` sin decidir. */

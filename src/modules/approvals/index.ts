@@ -15,7 +15,7 @@ export type { ApprovalAssignmentsView } from './application/approval-queries';
 export type { ApprovalTimelineView } from './application/approval-timeline';
 export type { ApprovalTimelineEntry, TimelineEntryKind } from './domain/timeline';
 export type { DecideApprovalInput, DecideApprovalOutput } from './application/decide-approval-step';
-export type { StartApprovalInput } from './application/start-approval';
+export type { StartApprovalInput, StartApprovalOutput } from './application/start-approval';
 export type { CancelApprovalInput } from './application/cancel-approval';
 export type { RecordCorrectionInput, RecordCorrectionOutput } from './application/correct-approval';
 export type {
@@ -27,6 +27,8 @@ export type {
 } from './domain/approval-instance';
 export { standardPolicySetupStep } from './infrastructure/standard-policy-step';
 export type {
+  ApprovalEventLog,
+  StoredApprovalEvent,
   ApproverDirectory,
   DirectoryMember,
   GetPolicyDeps,

@@ -8,6 +8,7 @@ import {
   type RequestsExtras,
 } from '@/modules/requests';
 import { createPdfScheduler } from '@/composition/documents';
+import { createRequestNotifier } from '@/composition/notifications';
 import {
   approvalsExtras,
   readOnlyRequestsExtras as composedReadOnlyExtras,
@@ -15,6 +16,7 @@ import {
 import { getLogger } from '@/shared/adapters/pino-logger';
 import { systemClock } from '@/shared/adapters/system-clock';
 import { UNKNOWN_CLIENT } from '@/shared/ports/client-info';
+import type { JobQueue } from '@/shared/ports/job-queue';
 
 import { getJobQueue } from './job-queue';
 import type { SharedDeps } from './pipeline';
@@ -24,15 +26,24 @@ export function requestsExtras(
   shared: SharedDeps,
   tx: DbExecutor,
 ): RequestsExtras & Required<Pick<RequestsExtras, 'assignments' | 'timeline'>> {
+  // El productor se abre al primer envío: `next build` no necesita entorno.
+  const queue: JobQueue = {
+    enqueue: (name, payload, options) => getJobQueue().enqueue(name, payload, options),
+  };
   return {
     ...approvalsExtras(tx, { clock: shared.clock, logger: shared.logger }),
     client: shared.client,
     // El PDF del SOF aprobado se genera en el worker (E5-H1); el productor se abre al primer envío.
     pdf: createPdfScheduler({
       afterCommit: shared.afterCommit,
-      queue: {
-        enqueue: (queue, payload, options) => getJobQueue().enqueue(queue, payload, options),
-      },
+      queue,
+    }),
+    // Los correos de aprobación (E5-H2) se encolan igual, solo con ids; un fallo al encolar se
+    // registra y nunca hace fallar la acción.
+    notifier: createRequestNotifier({
+      afterCommit: shared.afterCommit,
+      queue,
+      logger: shared.logger,
     }),
   };
 }

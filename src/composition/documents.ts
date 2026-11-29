@@ -19,6 +19,7 @@ import {
   type PdfScheduler,
   type RequestDetail,
 } from '@/modules/requests';
+import { getBrandStorage } from '@/composition/brand-storage';
 import { readOnlyRequestsExtras } from '@/composition/requests';
 import { cryptoIdGenerator } from '@/shared/adapters/crypto-id-generator';
 import { createSupabaseFileStorage } from '@/shared/adapters/supabase-file-storage';
@@ -31,11 +32,7 @@ import type { Logger } from '@/shared/ports/logger';
 
 /** Bucket privado de los PDF (supabase/config.toml; en producción se crea desde el Dashboard). */
 export const DOCUMENTS_BUCKET = 'documents';
-/** Bucket público de los logos (E1-H5): de ahí se leen los bytes del logo para el PDF. */
-const BRAND_BUCKET = 'brand-assets';
-
 let documentsStorage: FileStorage | undefined;
-let brandStorage: PublicFileStorage | undefined;
 
 /** Perezosos: `next build` y las pruebas compilan sin .env.local. */
 export function getDocumentsStorage(): FileStorage {
@@ -45,14 +42,6 @@ export function getDocumentsStorage(): FileStorage {
     cacheControlSeconds: 60,
   });
   return documentsStorage;
-}
-
-function getBrandStorage(): PublicFileStorage {
-  brandStorage ??= createSupabaseFileStorage({
-    bucket: BRAND_BUCKET,
-    cacheControlSeconds: 31536000,
-  });
-  return brandStorage;
 }
 
 /**

@@ -54,9 +54,10 @@ export async function inviteUser(
   );
 
   const tenantName = await deps.tenants.tenantName(ctx.tenantId);
+  const brand = await deps.tenants.tenantBrand(ctx.tenantId);
   scheduleInvitationEmail(
     ctx,
-    { invitationId, email: input.email, token, tokenHash, tenantName },
+    { invitationId, email: input.email, token, tokenHash, tenantName, brand },
     deps,
   );
   return { invitationId, emailSent: false };

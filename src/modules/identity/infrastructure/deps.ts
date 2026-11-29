@@ -2,6 +2,7 @@
 // request (o con getDbAdmin() en casos acotados) y se las pasa a los casos de uso.
 import type { DbExecutor } from '@/db';
 import { getDbAdmin } from '@/db/admin';
+import type { Logger } from '@/shared/ports/logger';
 
 import { createEntitlements, type Entitlements } from '../application/entitlements';
 import type { InvitationAcceptStore } from '../application/invitation-accept-ports';
@@ -11,6 +12,13 @@ import type { SettingsDeps } from '../application/settings-ports';
 import type { AuditLog, UserAdminDeps } from '../application/user-admin-ports';
 
 import { createDrizzleActiveMembers, type ActiveMember } from './drizzle-active-members';
+import {
+  createDrizzleContactDirectory,
+  createDrizzleNotificationChannels,
+  type Contact,
+  type ContactDirectory,
+  type NotificationChannel,
+} from './drizzle-contacts';
 import { createDrizzleAuditLog } from './drizzle-audit-log';
 import { createDrizzleEntitlementsRepository } from './drizzle-entitlements-repository';
 import { createDrizzleInvitationAcceptStore } from './drizzle-invitation-accept-store';
@@ -51,21 +59,25 @@ export function createSessionServices(db: DbExecutor = getDbAdmin()): {
 export type UserAdminExtras = Pick<
   UserAdminDeps,
   'clock' | 'logger' | 'client' | 'afterCommit' | 'mailer' | 'appUrl'
->;
+> & {
+  /** URL pública del logo de un tenant (bucket `brand-assets`), para la marca de los correos. */
+  readonly brandLogoUrl?: (tenantId: string, key: string) => string;
+};
 
 /**
  * Dependencias de la gestión de usuarios (E1-H3) sobre la transacción de withTenant: todos los
  * repositorios usan esa transacción (RLS del tenant activo) y filtran por tenantId.
  */
 export function createUserAdminDeps(tx: DbExecutor, extras: UserAdminExtras): UserAdminDeps {
+  const { brandLogoUrl, ...rest } = extras;
   return {
     members: createDrizzleMemberRepository(tx),
     invitations: createDrizzleInvitationRepository(tx),
     locks: createDrizzleTenantLocks(tx),
-    tenants: createDrizzleTenantDirectory(tx),
+    tenants: createDrizzleTenantDirectory(tx, brandLogoUrl),
     audit: createDrizzleAuditLog(tx),
     entitlements: createEntitlementsFor(tx),
-    ...extras,
+    ...rest,
   };
 }
 
@@ -154,3 +166,21 @@ export function createActiveMembersFor(
 ): (tenantId: string) => Promise<readonly ActiveMember[]> {
   return createDrizzleActiveMembers(db);
 }
+
+/**
+ * Contactos de aviso (E5-H2): `contactsOf` y `contactsWithPermission`, solo miembros activos del
+ * tenant. Los usa `notifications` para resolver destinatarios al enviar.
+ */
+export function createContactsFor(db: DbExecutor): ContactDirectory {
+  return createDrizzleContactDirectory(db);
+}
+
+/** Canales de aviso del tenant (`tenant_settings.notification_channels`); vacío = nada se envía. */
+export function createNotificationChannelsFor(
+  db: DbExecutor,
+  logger?: Logger,
+): (tenantId: string) => Promise<readonly NotificationChannel[]> {
+  return createDrizzleNotificationChannels(db, logger);
+}
+
+export type { Contact, ContactDirectory, NotificationChannel };

@@ -92,7 +92,7 @@ export async function correctLine(
     );
   }
 
-  const { reconfirmation } = await deps.corrector.record(ctx, {
+  const { reconfirmation, eventIds } = await deps.corrector.record(ctx, {
     requestId: request.id,
     requesterId: request.requesterId,
     lineId: written.id,
@@ -129,6 +129,9 @@ export async function correctLine(
   if (updated.status === 'approved') {
     deps.pdf.schedule(ctx, { requestId: updated.id, version: updated.version });
   }
+
+  // Aviso informativo de la corrección y, si hubo reconfirmación, al aprobador (E5-H2).
+  deps.notifier.notify(ctx, { requestId: updated.id, eventIds });
 
   await recordAudit(
     ctx,

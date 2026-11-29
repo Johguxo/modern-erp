@@ -53,7 +53,7 @@ export async function decideRequest(
     });
   }
 
-  const { outcome } = await deps.decider.decide(ctx, {
+  const { outcome, eventIds } = await deps.decider.decide(ctx, {
     requestId: request.id,
     stepId: input.stepId,
     kind: input.decision,
@@ -78,6 +78,10 @@ export async function decideRequest(
   if (decided.status === 'approved') {
     deps.pdf.schedule(ctx, { requestId: decided.id, version: decided.version });
   }
+
+  // Aviso al siguiente aprobador o al solicitante (E5-H2), después del commit.
+  // `partial` (aprobó uno de varios) no genera ningún aviso: no se encola nada.
+  if (outcome !== 'partial') deps.notifier.notify(ctx, { requestId: decided.id, eventIds });
 
   await recordAudit(
     ctx,

@@ -13,6 +13,7 @@ function step(overrides: Partial<StepRecord> = {}): StepRecord {
     instanceId: 'i1',
     order: 1,
     name: 'Almacén',
+    kind: 'normal',
     rule: 'any',
     status: 'pending',
     assignees: [

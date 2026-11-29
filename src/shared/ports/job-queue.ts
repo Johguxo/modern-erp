@@ -19,6 +19,8 @@ export interface QueuePolicy {
 
 export const QUEUE_POLICIES: Readonly<Partial<Record<QueueName, QueuePolicy>>> = {
   'documents.render-pdf': { retryLimit: 3, retryDelaySeconds: 30, retryBackoff: true },
+  // Resend tiene límite por segundo y por día (429): se reintenta con espera creciente (E5-H2).
+  'notifications.send-email': { retryLimit: 5, retryDelaySeconds: 60, retryBackoff: true },
 };
 
 /** Debe ser serializable a JSON. Los jobs llevan su tenant: el consumidor arma el contexto con él. */

@@ -316,6 +316,22 @@ describe('resendInvitation y cancelInvitation', () => {
     expect(await fake.runAfterCommit()).toEqual({ emailSent: true });
   });
 
+  it('reenviar lleva la marca del cliente (logo y color) al mensaje', async () => {
+    const brand = {
+      displayName: 'Genrent Perú',
+      primaryColor: '#0F766E',
+      logoUrl: 'https://public.test/t1/brand/logo.png',
+    };
+    const fake = createInMemoryUserAdmin({ brand });
+    fake.addMember(TEST_TENANT_ID, { userId: TEST_USER_ID, roles: ['admin'] });
+    const invitation = fake.addInvitation(TEST_TENANT_ID, { email: 'ana@genrent.pe' });
+
+    await resendInvitation(admin, { invitationId: invitation.id }, fake.deps);
+    await fake.runAfterCommit();
+
+    expect(fake.sent[0]?.data).toMatchObject(brand);
+  });
+
   it('reenviar una vencida sin cupo → max_users', async () => {
     const { fake } = setup();
     const invitation = fake.addInvitation(TEST_TENANT_ID, {

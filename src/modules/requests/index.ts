@@ -29,6 +29,7 @@ export type {
   CorrectDeps,
   LineCorrectionRecord,
   PdfScheduler,
+  RequestNotifier,
   GetRequestDeps,
   GetRequestDetailDeps,
   ListRequestsDeps,

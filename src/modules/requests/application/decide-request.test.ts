@@ -57,6 +57,7 @@ function setup(initial: Request, engine: { outcome?: DecisionOutcome; error?: Er
   const decided: object[] = [];
   const cleared: string[] = [];
   const scheduled: { requestId: string; version: number }[] = [];
+  const notified: { requestId: string; eventIds: readonly string[] }[] = [];
   const audit: Parameters<AuditLog['record']>[0][] = [];
   const requests = {
     lockById: (tenantId: string, id: string) =>
@@ -86,12 +87,20 @@ function setup(initial: Request, engine: { outcome?: DecisionOutcome; error?: Er
       decide: (_ctx, input) => {
         decided.push(input);
         if (engine.error) return Promise.reject(engine.error);
-        return Promise.resolve({ outcome: engine.outcome ?? 'approved' });
+        return Promise.resolve({
+          outcome: engine.outcome ?? 'approved',
+          eventIds: ['ev-1', 'ev-2'],
+        });
       },
     },
     pdf: {
       schedule: (_ctx, input) => {
         scheduled.push(input);
+      },
+    },
+    notifier: {
+      notify: (_ctx, input) => {
+        notified.push(input);
       },
     },
     audit: {
@@ -103,7 +112,7 @@ function setup(initial: Request, engine: { outcome?: DecisionOutcome; error?: Er
     client: UNKNOWN_CLIENT,
     clock: new FixedClock(NOW),
   };
-  return { deps, patches, decided, audit, cleared, scheduled };
+  return { deps, patches, decided, audit, cleared, scheduled, notified };
 }
 
 interface InputOverrides {
@@ -140,6 +149,7 @@ describe('decideRequest', () => {
     expect(s.cleared).toEqual([REQ]);
     // Aprobado: se programa el PDF de la versión nueva (E5-H1).
     expect(s.scheduled).toEqual([{ requestId: REQ, version: 4 }]);
+    expect(s.notified).toEqual([{ requestId: REQ, eventIds: ['ev-1', 'ev-2'] }]);
     expect(s.audit).toHaveLength(1);
     expect(s.audit[0]).toMatchObject({
       action: 'request.decided',
@@ -164,6 +174,16 @@ describe('decideRequest', () => {
       expect(s.cleared).toEqual([]);
     },
   );
+
+  it('una aprobación parcial no pide avisos; el avance sí', async () => {
+    const partial = setup(request('in_approval'), { outcome: 'partial' });
+    await decideRequest(APPROVER, input(), partial.deps);
+    expect(partial.notified).toEqual([]);
+
+    const advanced = setup(request('in_approval'), { outcome: 'advanced' });
+    await decideRequest(APPROVER, input(), advanced.deps);
+    expect(advanced.notified).toHaveLength(1);
+  });
 
   it('rechazar cierra con closed_at (sin closed_by) y exige comentario', async () => {
     const s = setup(request('in_approval'), { outcome: 'rejected' });

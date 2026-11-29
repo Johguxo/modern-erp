@@ -46,6 +46,7 @@ function toStep(row: StepRow, assignees: readonly AssigneeRow[]): StepWithReques
     requestId: row.requestId,
     order: row.stepOrder,
     name: row.name,
+    kind: row.kind === 'reconfirmation' ? 'reconfirmation' : 'normal',
     rule: row.rule as StepRule,
     status: row.status as StepStatus,
     assignees: assignees.filter((a) => a.stepId === row.id).map(toAssignee),

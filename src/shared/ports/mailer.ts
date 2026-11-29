@@ -19,13 +19,80 @@ export interface InvitationMailData extends MailBrand {
   readonly expiresInDays: number;
 }
 
+/** Resumen del SOF que repiten los correos de aprobación (E5-H2). Las fechas son ISO 8601 (UTC). */
+export interface RequestMailSummary extends MailBrand {
+  readonly number: string;
+  readonly requesterName: string;
+  readonly costCenterLabel: string | null;
+  readonly reason: string | null;
+  /** Texto decimal (ADR-005): se formatea con la moneda al renderizar. */
+  readonly totalAmount: string;
+  readonly currency: 'PEN' | 'USD';
+  /** Enlace absoluto a `/solicitudes/{id}`. */
+  readonly url: string;
+}
+
+/** Paso pendiente: al aprobador asignado (`approvals.step_pending`). */
+export interface StepPendingMailData extends RequestMailSummary {
+  readonly recipientName: string;
+  readonly stepName: string;
+  /** Paso «Reconfirmación» creado por una corrección que subió el total (E4-H4). */
+  readonly reconfirmation: boolean;
+  readonly submittedAt: string | null;
+}
+
+/** Paso sin aprobadores: a quien administra la política (`approvals.no_assignees`). */
+export interface NoAssigneesMailData extends RequestMailSummary {
+  readonly recipientName: string;
+  readonly stepName: string;
+  /** Enlace absoluto a la pantalla de la política de aprobación. */
+  readonly policyUrl: string;
+}
+
+/** Resultado de la ronda: al solicitante (`requests.approved`, `rejected`, `changes_requested`). */
+export interface RequestDecidedMailData extends RequestMailSummary {
+  readonly recipientName: string;
+  readonly decidedByName: string | null;
+  readonly stepName: string | null;
+  readonly decidedAt: string;
+  /** Comentario del aprobador (obligatorio al rechazar y al pedir cambios). */
+  readonly comment: string | null;
+}
+
+/** Línea corregida: informativo al solicitante y a quienes ya firmaron (`requests.line_corrected`). */
+export interface LineCorrectedMailData extends RequestMailSummary {
+  readonly recipientName: string;
+  readonly lineNo: number;
+  readonly changeType: 'update' | 'add' | 'remove';
+  readonly reason: string;
+  readonly correctedByName: string | null;
+  readonly correctedAt: string;
+  readonly previousTotal: string;
+  readonly newTotal: string;
+  readonly reconfirmation: boolean;
+}
+
 /** Plantillas y los datos que cada una necesita. */
 export interface MailTemplateData {
   readonly 'identity.invitation': InvitationMailData;
+  readonly 'approvals.step_pending': StepPendingMailData;
+  readonly 'approvals.no_assignees': NoAssigneesMailData;
+  readonly 'requests.approved': RequestDecidedMailData;
+  readonly 'requests.rejected': RequestDecidedMailData;
+  readonly 'requests.changes_requested': RequestDecidedMailData;
+  readonly 'requests.line_corrected': LineCorrectedMailData;
 }
 
 export type MailTemplate = keyof MailTemplateData;
-const MAIL_TEMPLATE_SET: Record<MailTemplate, true> = { 'identity.invitation': true };
+const MAIL_TEMPLATE_SET: Record<MailTemplate, true> = {
+  'identity.invitation': true,
+  'approvals.step_pending': true,
+  'approvals.no_assignees': true,
+  'requests.approved': true,
+  'requests.rejected': true,
+  'requests.changes_requested': true,
+  'requests.line_corrected': true,
+};
 /** Todas las plantillas; el `Record` obliga a registrar cada una nueva. */
 export const MAIL_TEMPLATES = Object.keys(MAIL_TEMPLATE_SET) as readonly MailTemplate[];
 

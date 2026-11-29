@@ -303,7 +303,7 @@ describe('approvals.reminders · destinatarios', () => {
     expect(recipientsOfEvent(event?.data)).toEqual([world.rosa.userId]);
   });
 
-  it('un paso sin asignados activos no recibe recordatorio y queda un info en el log', async () => {
+  it('un paso sin asignados activos no recibe recordatorio y queda un debug en el log', async () => {
     const { world, request } = await worldWithPendingStep(25);
     await getDbAdmin()
       .update(memberships)
@@ -320,7 +320,7 @@ describe('approvals.reminders · destinatarios', () => {
 
     expect(await remindersOf(request.id)).toHaveLength(0);
     expect(jobs).toEqual([]);
-    expect(logger.find('reminders skipped: steps without active assignees')?.level).toBe('info');
+    expect(logger.find('reminders skipped: steps without active assignees')?.level).toBe('debug');
   });
 });
 

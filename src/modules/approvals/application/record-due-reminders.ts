@@ -53,6 +53,8 @@ export async function recordDueReminders(
 
   const now = deps.clock.now();
   const candidates = await deps.store.candidates(tenantId, {
+    now,
+    defaultHours: input.defaultHours,
     // Ningún paso puede vencer antes de la hora mínima de la política.
     olderThan: new Date(now.getTime() - MIN_REMINDER_HOURS * HOUR_MS),
     limit: REMINDER_BATCH_LIMIT,
@@ -62,7 +64,7 @@ export async function recordDueReminders(
     defaultHours: input.defaultHours,
   });
   if (withoutRecipients.length > 0) {
-    log.info(
+    log.debug(
       { stepIds: withoutRecipients.map((step) => step.stepId) },
       'reminders skipped: steps without active assignees',
     );

@@ -45,7 +45,7 @@ function setup(
   } = {},
 ) {
   const appended: NewApprovalEvent[] = [];
-  const candidatesCalls: { olderThan: Date; limit: number }[] = [];
+  const candidatesCalls: Parameters<RecordRemindersDeps['store']['candidates']>[1][] = [];
   const deps: RecordRemindersDeps = {
     channels: () => Promise.resolve(options.channels ?? ['email']),
     store: {
@@ -95,7 +95,12 @@ describe('recordDueReminders', () => {
       },
     ]);
     expect(candidatesCalls).toEqual([
-      { olderThan: new Date('2026-03-02T09:30:00.000Z'), limit: REMINDER_BATCH_LIMIT },
+      {
+        now: NOW,
+        defaultHours: 24,
+        olderThan: new Date('2026-03-02T09:30:00.000Z'),
+        limit: REMINDER_BATCH_LIMIT,
+      },
     ]);
   });
 

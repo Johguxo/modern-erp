@@ -221,13 +221,21 @@ export interface ReminderStore {
    */
   tryLock(tenantId: string): Promise<boolean>;
   /**
-   * Pasos `pending` de rondas `in_progress` con `pending_since <= olderThan`, los más antiguos
-   * primero y hasta `limit`: con el `settings` de su política, el último `reminder_sent` del paso y
-   * los asignados que aún no deciden y siguen activos (membresía y usuario).
+   * Pasos `pending` de rondas `in_progress` con `pending_since <= olderThan` a los que ya les toca
+   * recordatorio en `now` (con `defaultHours` si la política no define `reminder_hours`) y con al
+   * menos un asignado pendiente. El filtro va antes del `limit`, así que un paso nuevo vencido no
+   * queda detrás de pasos antiguos ya recordados. Los más antiguos primero y hasta `limit`: con el
+   * `settings` de su política, la franja del último `reminder_sent` del paso y los asignados que
+   * aún no deciden y siguen activos (membresía y usuario).
    */
   candidates(
     tenantId: string,
-    options: { readonly olderThan: Date; readonly limit: number },
+    options: {
+      readonly now: Date;
+      readonly defaultHours: number;
+      readonly olderThan: Date;
+      readonly limit: number;
+    },
   ): Promise<readonly ReminderCandidate[]>;
 }
 

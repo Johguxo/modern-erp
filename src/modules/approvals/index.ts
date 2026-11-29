@@ -15,6 +15,11 @@ export {
 } from './application/record-due-reminders';
 export type { RecordRemindersDeps, ReminderStore } from './application/ports';
 export {
+  createRemindersJobHandler,
+  type RemindersJobOptions,
+} from './infrastructure/reminders-job-handler';
+export { remindersJobPayloadSchema, type RemindersJobPayload } from './contracts/reminders-job';
+export {
   createReminderTenantLister,
   type ReminderTenantLister,
 } from './infrastructure/drizzle-reminder-tenants';

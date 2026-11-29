@@ -33,6 +33,12 @@ export interface JobRuntime extends JobConsumer {
   start(): Promise<void>;
   /** Crea las colas si no existen (sin consumidores). */
   ensureQueues(queues: readonly QueueName[]): Promise<void>;
+  /**
+   * Programa un job periódico (cron en UTC) de una cola que ya existe. Idempotente: volver a
+   * llamarlo con el mismo nombre actualiza el horario en lugar de duplicarlo, y con varios workers
+   * pg-boss encola un solo job por disparo.
+   */
+  schedule(name: QueueName, cron: string, payload: JobPayload): Promise<void>;
   /** Apaga ordenadamente: espera los jobs en curso (hasta 25 s) y cierra sus conexiones. */
   stop(): Promise<void>;
 }
@@ -80,6 +86,7 @@ export function createPgBossRuntime(options: JobRuntimeOptions): JobRuntime {
         else if (options) await boss.updateQueue(name, options);
       }
     },
+    schedule: (name, cron, payload) => boss.schedule(name, cron, payload, { tz: 'UTC' }),
     work: async (name: QueueName, handler: JobHandler) => {
       await boss.work<JobPayload>(name, { batchSize: 1, pollingIntervalSeconds }, async (jobs) => {
         for (const job of jobs) {

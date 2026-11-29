@@ -162,6 +162,7 @@ export function runRequests<T>(
     canceller: RequestsDeps['canceller'];
     assignments: RequestsDeps['assignments'];
     decider: RequestsDeps['decider'];
+    notifier: RequestsDeps['notifier'];
   }> = {},
 ): Promise<T> {
   return withTenant(ctx, (tx) => {
@@ -173,6 +174,7 @@ export function runRequests<T>(
         ...(extras.canceller ? { canceller: extras.canceller } : {}),
         ...(extras.assignments ? { assignments: extras.assignments } : {}),
         ...(extras.decider ? { decider: extras.decider } : {}),
+        ...(extras.notifier ? { notifier: extras.notifier } : {}),
       }),
     );
   });

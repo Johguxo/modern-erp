@@ -33,7 +33,9 @@ import { UNKNOWN_CLIENT } from '@/shared/ports/client-info';
 import type { AfterCommit } from '@/shared/ports/after-commit';
 import type { Clock } from '@/shared/ports/clock';
 import type { JobQueue } from '@/shared/ports/job-queue';
+import type { PublicFileStorage } from '@/shared/ports/file-storage';
 import type { Logger } from '@/shared/ports/logger';
+import type { Mailer } from '@/shared/ports/mailer';
 
 type Shared = { readonly clock: Clock; readonly logger: Logger };
 
@@ -55,13 +57,14 @@ export function toRequestSummary(detail: RequestDetail): RequestSummary {
 function brandReader(
   tx: DbExecutor,
   shared: Shared,
+  storage?: PublicFileStorage,
 ): { load(ctx: Ctx): Promise<NotificationBrand> } {
   return {
     async load(ctx) {
       const brand = await getCompanyBrand(
         ctx,
         createSettingsDeps(tx, {
-          storage: getBrandStorage(),
+          storage: storage ?? getBrandStorage(),
           ids: cryptoIdGenerator,
           logger: shared.logger,
           client: UNKNOWN_CLIENT,
@@ -81,6 +84,12 @@ function brandReader(
 export function sendNotificationsDeps(
   tx: DbExecutor,
   shared: Shared,
+  /** Solo para pruebas: reemplaza el correo, la URL base o el Storage de los logos. */
+  overrides: {
+    readonly mailer?: Mailer;
+    readonly appUrl?: string;
+    readonly brandStorage?: PublicFileStorage;
+  } = {},
 ): SendRequestNotificationsDeps {
   const engine = createApprovalEngine(tx, { clock: shared.clock, logger: shared.logger });
   return {
@@ -98,9 +107,9 @@ export function sendNotificationsDeps(
     },
     contacts: createContactsFor(tx),
     names: createUserNamesFor(tx),
-    brand: brandReader(tx, shared),
-    mailer: getMailer(),
-    appUrl: getEnv().APP_URL,
+    brand: brandReader(tx, shared, overrides.brandStorage),
+    mailer: overrides.mailer ?? getMailer(),
+    appUrl: overrides.appUrl ?? getEnv().APP_URL,
     logger: shared.logger,
   };
 }

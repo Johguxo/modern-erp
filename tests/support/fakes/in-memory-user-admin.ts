@@ -164,6 +164,8 @@ export function createInMemoryUserAdmin(
     },
     tenants: {
       tenantName: () => Promise.resolve('Genrent'),
+      tenantBrand: () =>
+        Promise.resolve({ displayName: 'Genrent', primaryColor: '#C2410C', logoUrl: null }),
       tenantTimezone: () => Promise.resolve('America/Lima'),
     },
     audit: {

@@ -146,3 +146,160 @@ describe('singleLine', () => {
     expect(singleLine('a\r\nb\n\nc  d')).toBe('a b c d');
   });
 });
+
+// ── Correos de aprobación (E5-H2) ────────────────────────────────────────────────────────────
+
+const requestUrl = 'https://app.linkus.pe/solicitudes/6f8d0a52-0000-4000-8000-000000000001';
+
+const summary = {
+  displayName: 'Genrent',
+  logoUrl: 'https://cdn.linkus.pe/brand/genrent.png',
+  primaryColor: '#C2410C',
+  number: 'SOF-000012',
+  requesterName: 'Rosa Quispe',
+  costCenterLabel: 'CC-100 · Mantenimiento',
+  reason: 'Cambio de filtros <b>urgente</b>',
+  totalAmount: '1234.50',
+  currency: 'PEN' as const,
+  url: requestUrl,
+};
+
+function envelope<T extends MailMessage['template']>(template: T, data: unknown): MailMessage {
+  return {
+    to: ['x@genrent.pe'],
+    template,
+    data,
+    tenantId: '11111111-1111-4111-8111-111111111111',
+    locale: 'es-PE',
+    timezone: 'America/Lima',
+  } as MailMessage;
+}
+
+describe('renderEmail · approvals.step_pending', () => {
+  const data = {
+    ...summary,
+    recipientName: 'Ana',
+    stepName: 'Almacén',
+    reconfirmation: false,
+    submittedAt: '2026-11-20T02:30:00.000Z',
+  };
+
+  it('asunto, botón «Revisar y aprobar» con el enlace absoluto y monto con formatMoney', async () => {
+    const mail = await renderEmail(envelope('approvals.step_pending', data));
+
+    expect(mail.subject).toBe('SOF-000012 espera tu aprobación');
+    expect(mail.html).toContain('Revisar y aprobar');
+    expect(mail.html).toContain(`href="${requestUrl}"`);
+    expect(mail.text).toContain('S/');
+    expect(mail.text).toContain('1,234.50');
+    expect(mail.text.split('\n').map((line) => line.trim())).toContain(requestUrl);
+  });
+
+  it('muestra la fecha en la zona del tenant (Lima es UTC-5)', async () => {
+    const { text } = await renderEmail(envelope('approvals.step_pending', data));
+
+    expect(text).toContain('19 nov. 2026');
+  });
+
+  it('escapa el motivo del usuario', async () => {
+    const { html } = await renderEmail(envelope('approvals.step_pending', data));
+
+    expect(html).not.toContain('<b>urgente');
+    expect(html).toContain('&lt;b&gt;urgente&lt;/b&gt;');
+  });
+
+  it('la reconfirmación cambia el asunto y nombra el paso «Reconfirmación»', async () => {
+    const mail = await renderEmail(
+      envelope('approvals.step_pending', { ...data, reconfirmation: true }),
+    );
+
+    expect(mail.subject).toBe('SOF-000012 necesita tu reconfirmación');
+    expect(mail.text).toContain('Reconfirmación');
+  });
+
+  it('lleva la marca del cliente', async () => {
+    const { html } = await renderEmail(envelope('approvals.step_pending', data));
+
+    expect(html).toContain('src="https://cdn.linkus.pe/brand/genrent.png"');
+    expect(html).toContain('background-color:#C2410C');
+  });
+});
+
+describe('renderEmail · approvals.no_assignees', () => {
+  it('lleva el botón «Revisar la política» al enlace de la política', async () => {
+    const policyUrl = 'https://app.linkus.pe/configuracion/aprobaciones';
+    const mail = await renderEmail(
+      envelope('approvals.no_assignees', {
+        ...summary,
+        recipientName: 'Admin',
+        stepName: 'Gerencia',
+        policyUrl,
+      }),
+    );
+
+    expect(mail.subject).toBe('SOF-000012 no tiene aprobadores asignados');
+    expect(mail.html).toContain('Revisar la política');
+    expect(mail.html).toContain(`href="${policyUrl}"`);
+    expect(mail.text).toContain('Gerencia');
+  });
+});
+
+describe('renderEmail · resultado del SOF', () => {
+  const decided = {
+    ...summary,
+    recipientName: 'Rosa',
+    decidedByName: 'Ana Pérez',
+    stepName: 'Almacén',
+    decidedAt: '2026-11-21T15:00:00.000Z',
+    comment: null,
+  };
+
+  it('aprobado', async () => {
+    const mail = await renderEmail(envelope('requests.approved', decided));
+
+    expect(mail.subject).toBe('SOF-000012 fue aprobado');
+    expect(mail.text).toContain('Ana Pérez');
+  });
+
+  it('rechazado y cambios pedidos llevan el comentario del aprobador, escapado', async () => {
+    const comment = 'Falta el <i>presupuesto</i>';
+    const rejected = await renderEmail(envelope('requests.rejected', { ...decided, comment }));
+    const changes = await renderEmail(
+      envelope('requests.changes_requested', { ...decided, comment }),
+    );
+
+    expect(rejected.subject).toBe('SOF-000012 fue rechazado');
+    expect(changes.subject).toBe('SOF-000012 necesita cambios');
+    for (const mail of [rejected, changes]) {
+      expect(mail.html).toContain('Falta el &lt;i&gt;presupuesto&lt;/i&gt;');
+      expect(mail.html).not.toContain('<i>presupuesto');
+      expect(mail.text).toContain('Comentario');
+    }
+  });
+});
+
+describe('renderEmail · requests.line_corrected', () => {
+  it('línea, motivo, quién corrigió y total antes y después', async () => {
+    const mail = await renderEmail(
+      envelope('requests.line_corrected', {
+        ...summary,
+        recipientName: 'Rosa',
+        lineNo: 2,
+        changeType: 'update',
+        reason: 'Precio mal digitado',
+        correctedByName: 'Luis Rojas',
+        correctedAt: '2026-11-22T16:00:00.000Z',
+        previousTotal: '1000.00',
+        newTotal: '1234.50',
+        reconfirmation: true,
+      }),
+    );
+
+    expect(mail.subject).toBe('Se corrigió la línea 2 de SOF-000012');
+    expect(mail.text).toContain('Luis Rojas');
+    expect(mail.text).toContain('Precio mal digitado');
+    expect(mail.text).toContain('1,000.00');
+    expect(mail.text).toContain('1,234.50');
+    expect(mail.text).toContain('reconfirmación');
+  });
+});

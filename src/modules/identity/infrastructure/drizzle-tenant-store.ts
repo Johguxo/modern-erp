@@ -8,6 +8,7 @@ import { tenants, tenantSettings } from '@/db/schema';
 import { NotFoundError } from '@/shared/errors';
 
 import type { TenantDirectory, TenantLocks } from '../application/user-admin-ports';
+import { parseBrand } from '../domain/company-brand';
 
 export function createDrizzleTenantLocks(db: DbExecutor): TenantLocks {
   return {
@@ -20,8 +21,27 @@ export function createDrizzleTenantLocks(db: DbExecutor): TenantLocks {
   };
 }
 
-export function createDrizzleTenantDirectory(db: DbExecutor): TenantDirectory {
+/** `logoUrlOf` arma la URL pública del logo (bucket `brand-assets`); sin él, los correos no llevan logo. */
+export function createDrizzleTenantDirectory(
+  db: DbExecutor,
+  logoUrlOf?: (tenantId: string, key: string) => string,
+): TenantDirectory {
   return {
+    async tenantBrand(tenantId) {
+      const [row] = await db
+        .select({ name: tenants.name, brand: tenantSettings.brand })
+        .from(tenants)
+        .leftJoin(tenantSettings, eq(tenantSettings.tenantId, tenants.id))
+        .where(eq(tenants.id, tenantId))
+        .limit(1);
+      if (!row) throw new NotFoundError({ message: 'Tenant not found' });
+      const brand = parseBrand(row.brand);
+      return {
+        displayName: brand.displayName ?? row.name,
+        primaryColor: brand.primaryColor ?? null,
+        logoUrl: brand.logoPath && logoUrlOf ? logoUrlOf(tenantId, brand.logoPath) : null,
+      };
+    },
     async tenantName(tenantId) {
       const [row] = await db
         .select({ name: tenants.name })

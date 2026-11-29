@@ -4,7 +4,7 @@ import type { Ctx } from '@/shared/context';
 
 import { INVITATION_TTL_DAYS, invitationPath } from '../domain/invitation';
 
-import type { UserAdminDeps } from './user-admin-ports';
+import type { TenantMailBrand, UserAdminDeps } from './user-admin-ports';
 
 export interface InvitationEmail {
   readonly invitationId: string;
@@ -12,6 +12,8 @@ export interface InvitationEmail {
   readonly token: string;
   readonly tokenHash: string;
   readonly tenantName: string;
+  /** Marca del cliente (logo y color) para el correo; sin ella, solo el nombre. */
+  readonly brand?: TenantMailBrand;
 }
 
 export function scheduleInvitationEmail(
@@ -25,7 +27,13 @@ export function scheduleInvitationEmail(
       await deps.mailer.send({
         to: [invitation.email],
         template: 'identity.invitation',
-        data: { displayName: invitation.tenantName, url, expiresInDays: INVITATION_TTL_DAYS },
+        data: {
+          displayName: invitation.brand?.displayName ?? invitation.tenantName,
+          logoUrl: invitation.brand?.logoUrl ?? null,
+          primaryColor: invitation.brand?.primaryColor ?? null,
+          url,
+          expiresInDays: INVITATION_TTL_DAYS,
+        },
         tenantId: ctx.tenantId,
         locale: ctx.locale,
         timezone: ctx.timezone,

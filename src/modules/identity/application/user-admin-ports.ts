@@ -78,8 +78,17 @@ export interface TenantLocks {
   admins(tenantId: string): Promise<void>;
 }
 
+/** Marca del cliente para sus correos (E5-H2): nombre visible, color y URL pública del logo. */
+export interface TenantMailBrand {
+  readonly displayName: string;
+  readonly primaryColor: string | null;
+  readonly logoUrl: string | null;
+}
+
 export interface TenantDirectory {
   tenantName(tenantId: string): Promise<string>;
+  /** Marca del tenant (`tenant_settings.brand`); sin marca, el nombre legal y nada más. */
+  tenantBrand(tenantId: string): Promise<TenantMailBrand>;
   /** Zona IANA de `tenant_settings`, para mostrar fechas en los correos del tenant. */
   tenantTimezone(tenantId: string): Promise<string>;
 }

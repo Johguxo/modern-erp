@@ -6,8 +6,13 @@ import { getLogger } from '@/shared/adapters/pino-logger';
 import { systemClock } from '@/shared/adapters/system-clock';
 import { UNKNOWN_CLIENT } from '@/shared/ports/client-info';
 
+import { getBrandStorage } from './file-storage';
 import { getMailer } from './mailer';
 import type { SharedDeps } from './pipeline';
+
+/** URL pública del logo del tenant para la marca de los correos (E5-H2). */
+const brandLogoUrl = (tenantId: string, key: string): string =>
+  getBrandStorage().publicUrl({ tenantId, key });
 
 export function userAdminExtras(shared: SharedDeps): UserAdminExtras {
   return {
@@ -17,6 +22,7 @@ export function userAdminExtras(shared: SharedDeps): UserAdminExtras {
     afterCommit: shared.afterCommit,
     mailer: getMailer(),
     appUrl: getEnv().APP_URL,
+    brandLogoUrl,
   };
 }
 
@@ -29,5 +35,6 @@ export function readOnlyUserAdminExtras(): UserAdminExtras {
     afterCommit: () => undefined,
     mailer: getMailer(),
     appUrl: getEnv().APP_URL,
+    brandLogoUrl,
   };
 }

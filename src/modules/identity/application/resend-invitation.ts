@@ -48,9 +48,10 @@ export async function resendInvitation(
   );
 
   const tenantName = await deps.tenants.tenantName(ctx.tenantId);
+  const brand = await deps.tenants.tenantBrand(ctx.tenantId);
   scheduleInvitationEmail(
     ctx,
-    { invitationId: invitation.id, email: invitation.email, token, tokenHash, tenantName },
+    { invitationId: invitation.id, email: invitation.email, token, tokenHash, tenantName, brand },
     deps,
   );
   return { emailSent: false };

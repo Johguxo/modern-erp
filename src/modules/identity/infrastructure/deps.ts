@@ -58,21 +58,25 @@ export function createSessionServices(db: DbExecutor = getDbAdmin()): {
 export type UserAdminExtras = Pick<
   UserAdminDeps,
   'clock' | 'logger' | 'client' | 'afterCommit' | 'mailer' | 'appUrl'
->;
+> & {
+  /** URL pública del logo de un tenant (bucket `brand-assets`), para la marca de los correos. */
+  readonly brandLogoUrl?: (tenantId: string, key: string) => string;
+};
 
 /**
  * Dependencias de la gestión de usuarios (E1-H3) sobre la transacción de withTenant: todos los
  * repositorios usan esa transacción (RLS del tenant activo) y filtran por tenantId.
  */
 export function createUserAdminDeps(tx: DbExecutor, extras: UserAdminExtras): UserAdminDeps {
+  const { brandLogoUrl, ...rest } = extras;
   return {
     members: createDrizzleMemberRepository(tx),
     invitations: createDrizzleInvitationRepository(tx),
     locks: createDrizzleTenantLocks(tx),
-    tenants: createDrizzleTenantDirectory(tx),
+    tenants: createDrizzleTenantDirectory(tx, brandLogoUrl),
     audit: createDrizzleAuditLog(tx),
     entitlements: createEntitlementsFor(tx),
-    ...extras,
+    ...rest,
   };
 }
 

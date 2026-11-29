@@ -4,7 +4,7 @@
 import { eq, sql } from 'drizzle-orm';
 
 import type { DbExecutor } from '@/db';
-import { tenants } from '@/db/schema';
+import { tenants, tenantSettings } from '@/db/schema';
 import { NotFoundError } from '@/shared/errors';
 
 import type { TenantDirectory, TenantLocks } from '../application/user-admin-ports';
@@ -30,6 +30,15 @@ export function createDrizzleTenantDirectory(db: DbExecutor): TenantDirectory {
         .limit(1);
       if (!row) throw new NotFoundError({ message: 'Tenant not found' });
       return row.name;
+    },
+    async tenantTimezone(tenantId) {
+      const [row] = await db
+        .select({ timezone: tenantSettings.timezone })
+        .from(tenantSettings)
+        .where(eq(tenantSettings.tenantId, tenantId))
+        .limit(1);
+      if (!row) throw new NotFoundError({ message: 'Tenant settings not found' });
+      return row.timezone;
     },
   };
 }

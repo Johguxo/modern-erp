@@ -19,6 +19,7 @@ import type {
   ListRequestsDeps,
   PdfScheduler,
   PlatformSequenceDeps,
+  RequestNotifier,
   RequestsDeps,
   SequenceDeps,
 } from '../application/ports';
@@ -35,6 +36,7 @@ import { unavailableApprovalCorrector } from './unavailable-approval-corrector';
 import { unavailableApprovalDecider } from './unavailable-approval-decider';
 import { createRequestLabels } from './request-labels';
 import { unavailablePdfScheduler } from './unavailable-pdf-scheduler';
+import { unavailableRequestNotifier } from './unavailable-request-notifier';
 
 /** Lo que la entrega aporta a requests (además de la transacción). */
 export interface RequestsExtras {
@@ -51,6 +53,8 @@ export interface RequestsExtras {
   readonly corrector?: ApprovalCorrector;
   /** Programa el PDF al aprobar (E5-H1); por omisión falla, para no olvidarlo. */
   readonly pdf?: PdfScheduler;
+  /** Encola los correos de aprobación (E5-H2); por omisión falla, para no olvidarlo. */
+  readonly notifier?: RequestNotifier;
   readonly timeline?: ApprovalTimeline;
 }
 
@@ -68,6 +72,7 @@ export function createRequestsDeps(tx: DbExecutor, extras: RequestsExtras): Requ
     decider: extras.decider ?? unavailableApprovalDecider,
     corrector: extras.corrector ?? unavailableApprovalCorrector,
     pdf: extras.pdf ?? unavailablePdfScheduler,
+    notifier: extras.notifier ?? unavailableRequestNotifier,
     audit: createAuditLogFor(tx),
     client: extras.client,
     clock: extras.clock,

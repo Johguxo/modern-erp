@@ -95,12 +95,15 @@ export async function submitRequest(
     });
   }
 
-  const { round } = await deps.approvals.start(ctx, {
+  const { round, eventIds } = await deps.approvals.start(ctx, {
     requestId: submitted.id,
     docType: submitted.docType,
     totalAmount: submitted.totalAmount,
     requesterId: submitted.requesterId,
   });
+
+  // Los avisos salen después del commit (E5-H2): al aprobador del primer paso, o al admin si no hay.
+  deps.notifier.notify(ctx, { requestId: submitted.id, eventIds });
 
   await recordAudit(
     ctx,

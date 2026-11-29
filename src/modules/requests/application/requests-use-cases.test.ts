@@ -235,6 +235,7 @@ function setup(
     defaultWarehouseId: () => Promise.resolve(WAREHOUSE),
   };
   const started: string[] = [];
+  const notified: { requestId: string; eventIds: readonly string[] }[] = [];
   const assignments: ApprovalAssignments = {
     assignedRequestIds: () => Promise.resolve(options.assigned ?? []),
     isAssigned: (_ctx, requestId) => Promise.resolve((options.assigned ?? []).includes(requestId)),
@@ -250,7 +251,12 @@ function setup(
     approvals: options.approvals ?? {
       start: (_ctx, input) => {
         started.push(input.requestId);
-        return Promise.resolve({ round: 1 });
+        return Promise.resolve({ round: 1, eventIds: ['ev-1', 'ev-2'] });
+      },
+    },
+    notifier: {
+      notify: (_ctx, input) => {
+        notified.push(input);
       },
     },
     audit: {
@@ -262,7 +268,7 @@ function setup(
     client: UNKNOWN_CLIENT,
     clock: new FixedClock(new Date('2026-11-25T15:00:00.000Z')),
   };
-  return { deps, requests, sequences, audit, started };
+  return { deps, requests, sequences, audit, started, notified };
 }
 
 const DRAFT = {
@@ -472,6 +478,7 @@ describe('submitRequest', () => {
     });
     expect(s.sequences.state).toMatchObject({ nextNumber: 144, lastIssuedNumber: 143 });
     expect(s.started).toEqual([draft.id]);
+    expect(s.notified).toEqual([{ requestId: draft.id, eventIds: ['ev-1', 'ev-2'] }]);
     expect(s.audit.map((a) => a.action)).toEqual(['request.created', 'request.submitted']);
   });
 
@@ -585,7 +592,7 @@ describe('submitRequest', () => {
       approvals: {
         start: (_ctx, input) => {
           starts.push({ requestId: input.requestId, requesterId: input.requesterId });
-          return Promise.resolve({ round: starts.length });
+          return Promise.resolve({ round: starts.length, eventIds: [] });
         },
       },
     });

@@ -4,5 +4,5 @@
 import type { ApprovalStarter } from '../application/ports';
 
 export const noopApprovalStarter: ApprovalStarter = {
-  start: () => Promise.resolve({ round: 1 }),
+  start: () => Promise.resolve({ round: 1, eventIds: [] }),
 };

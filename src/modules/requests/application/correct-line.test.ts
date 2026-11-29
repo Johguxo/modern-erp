@@ -108,6 +108,7 @@ function setup(status: RequestStatus = 'in_approval', engine: Engine = {}) {
   const calls: string[] = [];
   const recorded: LineCorrectionRecord[] = [];
   const scheduled: { requestId: string; version: number }[] = [];
+  const notified: { requestId: string; eventIds: readonly string[] }[] = [];
   const audit: Parameters<AuditLog['record']>[0][] = [];
   const deps: CorrectDeps = {
     requests,
@@ -135,12 +136,20 @@ function setup(status: RequestStatus = 'in_approval', engine: Engine = {}) {
       record: (_ctx, input) => {
         calls.push('record');
         recorded.push(input);
-        return Promise.resolve({ reconfirmation: engine.reconfirmation ?? false });
+        return Promise.resolve({
+          reconfirmation: engine.reconfirmation ?? false,
+          eventIds: ['ev-1'],
+        });
       },
     },
     pdf: {
       schedule: (_ctx, input) => {
         scheduled.push(input);
+      },
+    },
+    notifier: {
+      notify: (_ctx, input) => {
+        notified.push(input);
       },
     },
     audit: {
@@ -152,7 +161,7 @@ function setup(status: RequestStatus = 'in_approval', engine: Engine = {}) {
     },
     client: UNKNOWN_CLIENT,
   };
-  return { requests, deps, calls, recorded, audit, scheduled };
+  return { requests, deps, calls, recorded, audit, scheduled, notified };
 }
 
 const update = (extra: Record<string, unknown> = {}): CorrectLineInput => ({
@@ -238,6 +247,7 @@ describe('correctLine · rama sin cambio de monto', () => {
     expect(s.requests.headerPatches[0]).toEqual({});
     // Sigue aprobado: se regenera el PDF con la versión nueva (E5-H1).
     expect(s.scheduled).toEqual([{ requestId: REQ, version: 4 }]);
+    expect(s.notified).toEqual([{ requestId: REQ, eventIds: ['ev-1'] }]);
   });
 
   it('en aprobación no programa el PDF', async () => {

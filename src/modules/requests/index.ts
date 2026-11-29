@@ -17,6 +17,7 @@ export { noopApprovalAssignments } from './infrastructure/noop-approval-assignme
 export { noopApprovalCanceller } from './infrastructure/noop-approval-canceller';
 export { noopApprovalTimeline } from './infrastructure/noop-approval-timeline';
 export { noopApprovalStarter } from './infrastructure/noop-approval-starter';
+export { noopRequestNotifier } from './infrastructure/noop-request-notifier';
 export type {
   ApprovalAssignments,
   ApprovalCanceller,
@@ -29,6 +30,7 @@ export type {
   CorrectDeps,
   LineCorrectionRecord,
   PdfScheduler,
+  RequestNotifier,
   GetRequestDeps,
   GetRequestDetailDeps,
   ListRequestsDeps,

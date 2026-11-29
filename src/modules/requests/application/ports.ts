@@ -69,7 +69,7 @@ export interface ApprovalStarter {
       /** Quien envía: nunca queda como aprobador de su propia solicitud. */
       readonly requesterId: string;
     },
-  ): Promise<{ readonly round: number }>;
+  ): Promise<{ readonly round: number; readonly eventIds: readonly string[] }>;
 }
 
 /**
@@ -97,7 +97,7 @@ export interface ApprovalDecider {
       readonly kind: DecisionKind;
       readonly comment: string | null;
     },
-  ): Promise<{ readonly outcome: DecisionOutcome }>;
+  ): Promise<{ readonly outcome: DecisionOutcome; readonly eventIds: readonly string[] }>;
 }
 
 /** Lo que requests le cuenta al motor de una corrección ya resuelta (E4-H4). */
@@ -132,7 +132,10 @@ export interface ApprovalCorrector {
     ctx: Ctx,
     input: { readonly requestId: string },
   ): Promise<{ readonly tolerancePct: string }>;
-  record(ctx: Ctx, input: LineCorrectionRecord): Promise<{ readonly reconfirmation: boolean }>;
+  record(
+    ctx: Ctx,
+    input: LineCorrectionRecord,
+  ): Promise<{ readonly reconfirmation: boolean; readonly eventIds: readonly string[] }>;
 }
 
 /**
@@ -146,6 +149,18 @@ export interface ApprovalCorrector {
  */
 export interface PdfScheduler {
   schedule(ctx: Ctx, input: { readonly requestId: string; readonly version: number }): void;
+}
+
+/**
+ * Avisos por correo de lo que pasó en el motor (E5-H2). Recibe los ids de los eventos que escribió
+ * el motor (`eventIds`, en orden) y la composición encola el envío después del commit: el worker
+ * resuelve destinatarios, marca y textos. Nunca debe hacer fallar la acción del usuario.
+ */
+export interface RequestNotifier {
+  notify(
+    ctx: Ctx,
+    input: { readonly requestId: string; readonly eventIds: readonly string[] },
+  ): void;
 }
 
 export interface ApprovalAssignments {
@@ -364,6 +379,7 @@ export interface DraftDeps extends AuditDeps {
 export interface SubmitDeps extends DraftDeps {
   readonly sequences: SequenceRepository;
   readonly approvals: ApprovalStarter;
+  readonly notifier: RequestNotifier;
   readonly clock: Clock;
 }
 
@@ -373,6 +389,7 @@ export interface DecideDeps extends AuditDeps {
   readonly assignments: ApprovalAssignments;
   readonly decider: ApprovalDecider;
   readonly pdf: PdfScheduler;
+  readonly notifier: RequestNotifier;
   readonly clock: Clock;
 }
 
@@ -386,6 +403,7 @@ export interface CorrectDeps extends AuditDeps {
   readonly catalog: CatalogLookup;
   readonly corrector: ApprovalCorrector;
   readonly pdf: PdfScheduler;
+  readonly notifier: RequestNotifier;
 }
 
 /** Anular un SOF (E3-H5): bloquea, cambia el estado, cierra la aprobación y audita. */
@@ -426,6 +444,7 @@ export type RequestsDeps = SubmitDeps &
   Pick<GetRequestDeps, 'assignments'> &
   Pick<CancelDeps, 'canceller'> &
   Pick<DecideDeps, 'decider' | 'pdf'> &
+  Pick<SubmitDeps, 'notifier'> &
   Pick<CorrectDeps, 'corrector'>;
 
 // ── Consola de plataforma (conexión dueño, ADR-007) ──────────────────────────────────────────

@@ -88,7 +88,7 @@ Estados de un paso: `waiting` → `pending` → `approved` | `rejected` | `chang
 - La decisión guarda `decided_by`, `decided_at`, `comment` y genera un evento en `approval_events`. Rechazar y pedir cambios exigen comentario.
 - Regla `any`: la primera aprobación cierra el paso. Regla `all`: se cierra cuando aprueban todos. Un rechazo o pedido de cambios de cualquier asignado cierra el paso, la instancia y el documento.
 - Concurrencia: se bloquea primero la solicitud y luego la instancia. De dos decisiones simultáneas en un paso `any` solo cuenta la primera (la otra recibe `step_already_decided`); en `all`, la segunda recibe `stale_version` y debe recargar.
-- Recordatorio: si un paso lleva `pending` más de `REMINDER_HOURS` (por defecto 24), el worker reenvía el aviso una vez al día.
+- Recordatorio (E5-H3, ADR-011): cada hora (`approvals.reminders`, cron UTC) el worker revisa los pasos `pending`. Si un paso lleva `reminder_hours` o más (de `settings` de la política de la instancia, entero 1–720; si falta, `REMINDER_HOURS`, por defecto 24), escribe un evento `reminder_sent` (`actor_type system`) y envía «Recordatorio: SOF-XXXX espera tu aprobación» a los asignados que aún no deciden y siguen activos. Como máximo uno cada 24 h por paso, contado por franja horaria. No recuerda pasos sin asignados activos, ni en tenants en solo lectura, ni si el tenant tiene el correo apagado (`notification_channels`). La línea de tiempo muestra «Recordatorio enviado · {paso}».
 
 ## 4. Corrección de una línea sin reiniciar
 

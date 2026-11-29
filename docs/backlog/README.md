@@ -13,7 +13,7 @@ Las épicas se hacen en orden; dentro de cada épica, las historias también, sa
 | E2 | Catálogo y datos maestros | E1 | En revisión |
 | E3 | Solicitudes SOF | E2 | En revisión |
 | E4 | Motor de aprobaciones | E3 | En revisión |
-| E5 | Documentos y avisos | E4 | En curso |
+| E5 | Documentos y avisos | E4 | En revisión |
 | E6 | Inventario y entrega | E4 | Pendiente (puede ir en paralelo con E5) |
 | E7 | Calidad, demo y despliegue | E5, E6 | Pendiente |
 

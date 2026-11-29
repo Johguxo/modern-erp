@@ -15,8 +15,9 @@ E5-H2 pide avisar por correo cuando un paso queda pendiente y cuando la solicitu
    - paso sin asignados → miembros con `approval_policies.manage`;
    - aprobado, rechazado o cambios pedidos → solicitante;
    - línea corregida → `notifyUserIds`, sin quien corrigió;
+   - recordatorio (E5-H3, ADR-011) → asignados que aún no deciden, con la plantilla del paso pendiente y el asunto «Recordatorio: …»;
    - la anulación no envía correo en el MVP.
-6. **Idempotencia y reintentos.** Cada correo lleva su clave `{tipo}/{stepId|eventId}/{userId}`, que viaja como `idempotencyKey` de Resend. La cola tiene 5 reintentos, cada 60 s y con backoff. Si falla un destinatario, se intenta con los demás y el error se relanza al final solo si es reintentable (`MailSendError.retryable`). Los `DomainError`, los payloads inválidos y los errores no reintentables se registran y terminan.
+6. **Idempotencia y reintentos.** Cada correo lleva su clave `{tipo}/{stepId|eventId}/{userId}` (el recordatorio suma la fecha UTC: `reminder/{stepId}/{userId}/{fecha}`), que viaja como `idempotencyKey` de Resend. La cola tiene 5 reintentos, cada 60 s y con backoff. Si falla un destinatario, se intenta con los demás y el error se relanza al final solo si es reintentable (`MailSendError.retryable`). Los `DomainError`, los payloads inválidos y los errores no reintentables se registran y terminan.
 7. **Preferencias.** `tenant_settings.notification_channels` es un `text[]` de códigos (`email`; `whatsapp` y `teams` reservados). Solo gobierna los avisos de aprobación; un valor vacío o inválido no envía nada. La invitación y la recuperación de contraseña salen siempre.
 8. **Invitación.** Sale directa con `afterCommit` y no por la cola, para que el token en claro no quede guardado en `pgboss`. «Reenviar invitación» funciona como reintento.
 

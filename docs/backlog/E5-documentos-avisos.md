@@ -26,9 +26,9 @@ Estado: en revisión · Issue: [#26](https://github.com/Johguxo/modern-erp/issue
 
 ### E5-H3 · Recordatorios
 **Criterios de aceptación**
-- [ ] Job programado cada hora (`approvals.reminders`): pasos `pending` con más de `reminder_hours` (por defecto 24) reciben un recordatorio, como máximo uno cada 24 h.
-- [ ] Evento `reminder_sent` en la línea de tiempo.
+- [x] Job programado cada hora (`approvals.reminders`): pasos `pending` con más de `reminder_hours` (por defecto 24) reciben un recordatorio, como máximo uno cada 24 h.
+- [x] Evento `reminder_sent` en la línea de tiempo.
 
 > Nota (E5-H2): el recordatorio reusa la plantilla `approvals.step_pending` con una clave nueva (por ejemplo `reminder/{stepId}/{userId}/{fecha}`) y una regla en `planNotifications`; `approval_steps.pending_since` da la antigüedad. Respeta `notification_channels` igual que los avisos (ADR-010).
 
-Estado: pendiente · Issue: [#27](https://github.com/Johguxo/modern-erp/issues/27)
+Estado: en revisión · Issue: [#27](https://github.com/Johguxo/modern-erp/issues/27)

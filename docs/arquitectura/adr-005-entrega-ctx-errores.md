@@ -16,7 +16,7 @@ ADR-001 dice que `src/app` solo valida, arma el `ctx` y llama al caso de uso. Fa
 8. **Montos** en las salidas: como `string` decimal (las server actions no serializan `Decimal`).
 9. **Cliente y tareas después del commit** (E1-H3). `SharedDeps` agrega dos campos:
    - `client: { ip, userAgent }`: sale de los encabezados (`x-forwarded-for` y `user-agent`, recortados) en `action()`, `route()` y `publicAction()`, y alimenta `audit_events`. Va fuera de `Ctx`, porque no es identidad. La IP es solo informativa: quien llama la puede falsear.
-   - `afterCommit(task)`: la tarea corre después del commit de la transacción del request, en orden. Si falla, se registra y no revierte nada. Lo que devuelve se combina con la salida y se vuelve a validar con el contrato. El primer uso es el correo de invitación (`emailSent`). Si la transacción falla, la tarea no corre. Cuando haya cola (E5), los correos irán por `JobQueue` en la misma transacción.
+   - `afterCommit(task)`: la tarea corre después del commit de la transacción del request, en orden. Si falla, se registra y no revierte nada. Lo que devuelve se combina con la salida y se vuelve a validar con el contrato. El primer uso es el correo de invitación (`emailSent`). Si la transacción falla, la tarea no corre. Los jobs (PDF, avisos por correo) se encolan con `afterCommit`, no en la misma transacción (ADR-009, ADR-010).
 
 ## Consecuencias
 - No se llama a `redirect()` ni `notFound()` dentro del handler: corren dentro de la transacción y la revierten. El handler devuelve el resultado, y el cliente o la página redirigen según `ok`. La salida se valida dentro de la transacción, así que un error de contrato también revierte.

@@ -18,7 +18,7 @@
 | GitHub | Repositorio `Johguxo/modern-erp` (ya creado) | Hecho |
 | Supabase | Proyecto de producción (región São Paulo, la más cercana a Lima) | Antes de E7 (para desarrollar basta el local) |
 | Railway | Proyecto con servicios `web` y `worker` | En E7 |
-| Resend | Cuenta y dominio `linkus.pe` verificado | En E5 |
+| Resend | Cuenta y dominio `linkus.pe` verificado (SPF, DKIM y DMARC en el DNS; sin eso los correos van a spam). El servicio `worker` de Railway necesita `RESEND_API_KEY`, `MAIL_FROM` y `APP_URL`: los avisos de aprobación salen desde ahí (ADR-010) | En E5 |
 | Sentry | Proyecto Next.js | En E7 |
 
 ## 3. Preparar el repositorio

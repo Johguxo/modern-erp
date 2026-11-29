@@ -76,7 +76,7 @@ Al hacer `submit`:
 2. Se crea una `approval_instance` con una **copia** de sus pasos en `approval_steps` (así, cambiar la política después no altera documentos en curso).
 3. Se resuelven los aprobadores de cada paso en `approval_step_assignees` (para `role`, se toman los usuarios con ese rol en ese momento). Solo se asigna a miembros activos con el permiso `approvals.decide` y nunca al solicitante (E4-H2).
 4. El primer paso aplicable queda `pending`; los demás `waiting`; los que no aplican, `skipped`.
-5. Se encola el aviso por correo a los asignados del paso `pending` (E5).
+5. Se encola el aviso por correo a los asignados del paso `pending` (E5-H2, ADR-010): «Revisar y aprobar» con el enlace al SOF. Si el paso quedó sin asignados, se avisa a quienes tienen `approval_policies.manage`. Al cerrar, el solicitante recibe «aprobado», «rechazado» o «cambios pedidos» (con el comentario). La anulación no envía correo en el MVP.
 
 Sin política activa, con pasos que el MVP no soporta o con todos los pasos `skipped`, el envío falla y no consume número. Reenviar tras `changes_requested` crea una **instancia nueva** (`round` + 1) con la política vigente y el total nuevo; los eventos de rondas anteriores se conservan.
 

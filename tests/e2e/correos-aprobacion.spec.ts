@@ -92,7 +92,7 @@ test('el aprobador recibe el aviso con el enlace, aprueba, y el solicitante reci
 
   // ── El solicitante recibe «aprobado» ────────────────────────────────────────────────────────
   const approved = await waitForMail(request, requester.email, {
-    subject: `${NUMBER} fue aprobado`,
+    subject: `${NUMBER} fue aprobada`,
   });
   expect(approved.text).toContain(NUMBER);
   expect(requestPathFrom(approved)).toBe(path);

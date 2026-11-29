@@ -493,6 +493,8 @@ export const messages = {
       total: 'Total',
       step: 'Paso',
       submittedAt: 'Enviada',
+      /** Cuando no se pudo leer el nombre de quien envió la solicitud. */
+      requesterFallback: 'Alguien de tu equipo',
     },
     stepPending: {
       subject: (number: string) => `${number} espera tu aprobación`,
@@ -503,7 +505,6 @@ export const messages = {
         `${requester} envió la solicitud ${number} y espera tu aprobación.`,
       introReconfirmation: (number: string) =>
         `Se corrigió una línea de la solicitud ${number} y necesitamos que la reconfirmes.`,
-      stepName: (name: string) => `Paso: ${name}`,
       reconfirmationName: 'Reconfirmación',
       cta: 'Revisar y aprobar',
     },
@@ -517,19 +518,19 @@ export const messages = {
     },
     decided: {
       approved: {
-        subject: (number: string) => `${number} fue aprobado`,
-        preview: (number: string) => `Tu SOF ${number} fue aprobado.`,
-        intro: (number: string) => `Tu SOF ${number} fue aprobado.`,
+        subject: (number: string) => `${number} fue aprobada`,
+        preview: (number: string) => `Tu solicitud ${number} fue aprobada.`,
+        intro: (number: string) => `Tu solicitud ${number} fue aprobada.`,
       },
       rejected: {
-        subject: (number: string) => `${number} fue rechazado`,
-        preview: (number: string) => `Tu SOF ${number} fue rechazado.`,
-        intro: (number: string) => `Tu SOF ${number} fue rechazado.`,
+        subject: (number: string) => `${number} fue rechazada`,
+        preview: (number: string) => `Tu solicitud ${number} fue rechazada.`,
+        intro: (number: string) => `Tu solicitud ${number} fue rechazada.`,
       },
       changesRequested: {
         subject: (number: string) => `${number} necesita cambios`,
-        preview: (number: string) => `Te pidieron cambios en tu SOF ${number}.`,
-        intro: (number: string) => `Te pidieron cambios en tu SOF ${number}.`,
+        preview: (number: string) => `Te pidieron cambios en tu solicitud ${number}.`,
+        intro: (number: string) => `Te pidieron cambios en tu solicitud ${number}.`,
         instructions: 'Corrige lo que se indica y vuelve a enviarla.',
       },
       decidedBy: (name: string, at: string) => `Decidió ${name} el ${at}.`,

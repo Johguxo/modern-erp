@@ -15,6 +15,10 @@ export interface SummaryRow {
   readonly value: string;
 }
 
+/** Nombre de quien envió la solicitud; si falta, un respaldo para que el texto no quede vacío. */
+export const requesterOf = (data: { readonly requesterName: string }): string =>
+  data.requesterName.trim() || m.summary.requesterFallback;
+
 /** Filas comunes del SOF; cada plantilla agrega las suyas (paso, fecha de envío...). */
 export function summaryRows(
   data: RequestMailSummary,
@@ -23,7 +27,7 @@ export function summaryRows(
 ): SummaryRow[] {
   return [
     { label: m.summary.number, value: data.number },
-    { label: m.summary.requester, value: data.requesterName },
+    { label: m.summary.requester, value: requesterOf(data) },
     ...(data.costCenterLabel ? [{ label: m.summary.costCenter, value: data.costCenterLabel }] : []),
     ...(data.reason ? [{ label: m.summary.reason, value: data.reason }] : []),
     ...extra,

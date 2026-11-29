@@ -7,7 +7,7 @@ import { formatDateTime } from '@/ui/format/date';
 import { messages } from '@/ui/messages/es-PE';
 
 import { EmailButton, EmailLayout, paragraph } from './layout';
-import { FallbackLink, SummaryBlock, summaryRows } from './request-summary';
+import { FallbackLink, requesterOf, SummaryBlock, summaryRows } from './request-summary';
 
 const m = messages.emails;
 
@@ -44,13 +44,13 @@ export function StepPending({
       primaryColor={data.primaryColor}
       locale={locale}
       title={title}
-      preview={m.stepPending.preview(data.number, data.requesterName)}
+      preview={m.stepPending.preview(data.number, requesterOf(data))}
     >
       <Text style={paragraph}>{m.greeting(data.recipientName)}</Text>
       <Text style={paragraph}>
         {data.reconfirmation
           ? m.stepPending.introReconfirmation(data.number)
-          : m.stepPending.intro(data.number, data.requesterName)}
+          : m.stepPending.intro(data.number, requesterOf(data))}
       </Text>
       <SummaryBlock rows={rows} />
       <EmailButton href={data.url}>{m.stepPending.cta}</EmailButton>

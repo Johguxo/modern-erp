@@ -195,6 +195,14 @@ describe('renderEmail · approvals.step_pending', () => {
     expect(mail.text.split('\n').map((line) => line.trim())).toContain(requestUrl);
   });
 
+  it('sin nombre del solicitante usa «Alguien de tu equipo»', async () => {
+    const { text } = await renderEmail(
+      envelope('approvals.step_pending', { ...data, requesterName: '' }),
+    );
+
+    expect(text).toContain('Alguien de tu equipo envió la solicitud SOF-000012');
+  });
+
   it('muestra la fecha en la zona del tenant (Lima es UTC-5)', async () => {
     const { text } = await renderEmail(envelope('approvals.step_pending', data));
 
@@ -257,7 +265,7 @@ describe('renderEmail · resultado del SOF', () => {
   it('aprobado', async () => {
     const mail = await renderEmail(envelope('requests.approved', decided));
 
-    expect(mail.subject).toBe('SOF-000012 fue aprobado');
+    expect(mail.subject).toBe('SOF-000012 fue aprobada');
     expect(mail.text).toContain('Ana Pérez');
   });
 
@@ -268,7 +276,7 @@ describe('renderEmail · resultado del SOF', () => {
       envelope('requests.changes_requested', { ...decided, comment }),
     );
 
-    expect(rejected.subject).toBe('SOF-000012 fue rechazado');
+    expect(rejected.subject).toBe('SOF-000012 fue rechazada');
     expect(changes.subject).toBe('SOF-000012 necesita cambios');
     for (const mail of [rejected, changes]) {
       expect(mail.html).toContain('Falta el &lt;i&gt;presupuesto&lt;/i&gt;');

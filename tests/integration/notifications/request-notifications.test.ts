@@ -10,16 +10,18 @@ import { sendNotificationsDeps } from '@/composition/notifications';
 import { closeDatabases, getDbAdmin } from '@/db/admin';
 import { memberships, tenantSettings, users } from '@/db/schema';
 import { createSendNotificationsJobHandler } from '@/modules/notifications';
-import { createDraft, decideRequest, submitRequest } from '@/modules/requests';
+import { correctLine, createDraft, decideRequest, submitRequest } from '@/modules/requests';
 import type { PublicFileStorage } from '@/shared/ports/file-storage';
 import { MailSendError, type MailMessage, type Mailer } from '@/shared/ports/mailer';
 import { CapturingLogger } from '@tests/support/fakes/capturing-logger';
 import { FixedClock } from '@tests/support/fakes/fixed-clock';
 
 import {
+  APPROVER_PERMISSIONS,
   seedApprovalWorld,
   setPolicySteps,
   storedSteps,
+  type PolicyStepInput,
   type ApprovalWorld,
 } from '../helpers/approvals-fixtures';
 import { createIdentityFixtures } from '../helpers/identity-fixtures';
@@ -94,6 +96,73 @@ async function decide(
     { notifier: recordingNotifier(notified) },
   );
   return { decided, notified: notified[0] as Notified };
+}
+
+/** Corrige la cantidad de la primera línea (sube el total) y devuelve lo que pidió avisar. */
+async function correct(
+  member: Member,
+  request: {
+    id: string;
+    version: number;
+    lines: readonly {
+      id: string;
+      productId: string;
+      unitPrice: string;
+      equipmentId: string | null;
+      notes: string | null;
+    }[];
+  },
+) {
+  const line = request.lines[0];
+  if (!line) throw new Error('sin líneas');
+  const notified: Notified[] = [];
+  const corrected = await runRequests(
+    member.ctx,
+    (deps) =>
+      correctLine(
+        member.ctx,
+        {
+          id: request.id,
+          version: request.version,
+          reason: 'Cantidad mal pedida',
+          change: {
+            type: 'update',
+            lineId: line.id,
+            productId: line.productId,
+            quantity: '9.000',
+            unitPrice: line.unitPrice,
+            equipmentId: line.equipmentId,
+            notes: line.notes,
+          },
+        },
+        deps,
+      ),
+    { notifier: recordingNotifier(notified) },
+  );
+  return { corrected, notified: notified[0] as Notified };
+}
+
+/** Mundo con una política de pasos fijos y un corrector con permiso para corregir líneas. */
+async function correctionWorld(
+  stepsOf: (director: Member | null) => PolicyStepInput[],
+  withDirector = false,
+) {
+  const world = await seedApprovalWorld(fx);
+  const carla = await addMember(fx, world.world, {
+    fullName: 'Carla Corrección',
+    permissions: ['requests.correct_line', 'requests.read_all'],
+    // El job reconstruye los permisos desde el rol: admin ve la solicitud sin ser aprobador de pasos.
+    roles: ['admin'],
+  });
+  const director = withDirector
+    ? await addMember(fx, world.world, {
+        fullName: 'Diego Dirección',
+        permissions: APPROVER_PERMISSIONS,
+        roles: ['admin'],
+      })
+    : null;
+  await setPolicySteps(world.world.tenantId, stepsOf(director));
+  return { world, carla, director };
 }
 
 /** Mailer falso: guarda lo enviado y puede fallar para algunos destinatarios. */
@@ -282,5 +351,129 @@ describe('notifications.send-email · avisos de aprobación', () => {
     expect([...retry.attempts].sort()).toEqual([...failing.attempts].sort());
     for (const key of retry.attempts)
       expect(key).toMatch(/^step_pending\/[0-9a-f-]{36}\/[0-9a-f-]{36}$/);
+  });
+
+  it('pedir cambios avisa al solicitante, con el comentario', async () => {
+    const world = await seedApprovalWorld(fx);
+    const { request } = await submit(world);
+    const { notified } = await decide(world.ana, request, 'request_changes', 'Ajusta cantidades');
+    const { mailer, sent } = fakeMailer();
+
+    await runJob(world, world.ana, notified, mailer);
+
+    expect(recipients(sent)).toEqual(await emailsOf([world.world.userId]));
+    expect(sent[0]).toMatchObject({
+      template: 'requests.changes_requested',
+      data: { comment: 'Ajusta cantidades', decidedByName: 'Ana Almacén' },
+    });
+  });
+
+  it('un usuario con users.status inactivo no recibe, aunque su membresía siga activa', async () => {
+    const world = await seedApprovalWorld(fx);
+    const { notified } = await submit(world);
+    await getDbAdmin()
+      .update(users)
+      .set({ status: 'disabled' })
+      .where(eq(users.id, world.ana.userId));
+    const { mailer, sent } = fakeMailer();
+
+    await runJob(world, world.world, notified, mailer);
+
+    expect(recipients(sent)).toEqual(await emailsOf([world.rosa.userId]));
+  });
+
+  it('un paso sin asignados no avisa a un admin con el usuario inactivo', async () => {
+    const world = await seedApprovalWorld(fx);
+    const admin = await addMember(fx, world.world, { fullName: 'Admin Baja', roles: ['admin'] });
+    await getDbAdmin().update(users).set({ status: 'disabled' }).where(eq(users.id, admin.userId));
+    await setPolicySteps(world.world.tenantId, [{ name: 'Gerencia', userIds: [] }]);
+    const { notified } = await submit(world);
+    const { mailer, sent } = fakeMailer();
+
+    await runJob(world, world.world, notified, mailer);
+
+    expect(sent).toEqual([]);
+  });
+
+  it("con notification_channels solo en '{whatsapp}' (sin email) no sale nada", async () => {
+    const world = await seedApprovalWorld(fx);
+    const { notified } = await submit(world);
+    await getDbAdmin()
+      .update(tenantSettings)
+      .set({ notificationChannels: sql`'{whatsapp}'::text[]` })
+      .where(eq(tenantSettings.tenantId, world.world.tenantId));
+    const { mailer, sent } = fakeMailer();
+
+    await runJob(world, world.world, notified, mailer);
+
+    expect(sent).toEqual([]);
+  });
+});
+
+describe('notifications.send-email · corrección de una línea y reconfirmación', () => {
+  const STANDARD = [
+    { name: 'Almacén', role: 'warehouse' as const },
+    { name: 'Gerencia local', role: 'approver' as const },
+  ];
+
+  it('corregir una ronda aprobada: informativo a notifyUserIds (no a quien corrigió) y reconfirmación al aprobador', async () => {
+    const { world, carla } = await correctionWorld(() => STANDARD);
+    const { request } = await submit(world);
+    const first = await decide(world.ana, request);
+    const approved = await decide(world.luis, first.decided);
+
+    const { corrected, notified } = await correct(carla, approved.decided);
+    expect(corrected.reconfirmation).toBe(true);
+    const { mailer, sent } = fakeMailer();
+    await runJob(world, carla, notified, mailer);
+
+    const informative = sent.filter((m) => m.template === 'requests.line_corrected');
+    expect(recipients(informative)).toEqual(
+      await emailsOf([world.world.userId, world.ana.userId, world.luis.userId]),
+    );
+    expect(recipients(sent)).not.toContain((await emailsOf([carla.userId]))[0]);
+    expect(informative[0]).toMatchObject({
+      data: { lineNo: 1, reason: 'Cantidad mal pedida', correctedByName: 'Carla Corrección' },
+    });
+
+    // Quien reconfirma recibe además el informativo: no se le quita.
+    const reconfirmation = sent.filter((m) => m.template === 'approvals.step_pending');
+    expect(recipients(reconfirmation)).toEqual(await emailsOf([world.luis.userId]));
+    expect(reconfirmation[0]).toMatchObject({
+      data: { reconfirmation: true, stepName: 'Reconfirmación' },
+    });
+    expect(sent).toHaveLength(informative.length + reconfirmation.length);
+  });
+
+  it('la reconfirmación que se activa después, al decidir otro paso, también sale como reconfirmación', async () => {
+    const { world, carla, director } = await correctionWorld(
+      (dir) => [...STANDARD, { name: 'Dirección', userIds: [dir?.userId ?? ''] }],
+      true,
+    );
+    if (!director) throw new Error('sin director');
+    const { request } = await submit(world);
+    const first = await decide(world.ana, request);
+    const second = await decide(world.luis, first.decided);
+
+    // Con «Dirección» aún pendiente, la reconfirmación queda en espera: solo sale el informativo.
+    const { corrected, notified: correction } = await correct(carla, second.decided);
+    expect(corrected.reconfirmation).toBe(true);
+    const early = fakeMailer();
+    await runJob(world, carla, correction, early.mailer);
+    expect(early.sent.length).toBeGreaterThan(0);
+    expect(new Set(early.sent.map((m) => m.template))).toEqual(
+      new Set(['requests.line_corrected']),
+    );
+
+    const afterDirector = await decide(director, { id: request.id, version: corrected.version });
+    const late = fakeMailer();
+    await runJob(world, director, afterDirector.notified, late.mailer);
+
+    expect(late.sent).toHaveLength(1);
+    expect(recipients(late.sent)).toEqual(await emailsOf([world.luis.userId]));
+    expect(late.sent[0]).toMatchObject({
+      template: 'approvals.step_pending',
+      data: { reconfirmation: true, stepName: 'Reconfirmación' },
+    });
   });
 });

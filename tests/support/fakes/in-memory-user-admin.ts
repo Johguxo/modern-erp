@@ -162,7 +162,10 @@ export function createInMemoryUserAdmin(
         return Promise.resolve();
       },
     },
-    tenants: { tenantName: () => Promise.resolve('Genrent') },
+    tenants: {
+      tenantName: () => Promise.resolve('Genrent'),
+      tenantTimezone: () => Promise.resolve('America/Lima'),
+    },
     audit: {
       record: (entry) => {
         audit.push(entry);

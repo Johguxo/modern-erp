@@ -22,7 +22,7 @@ Estado: en revisión · Issue: [#25](https://github.com/Johguxo/modern-erp/issue
 
 > Nota (E4-H4): el evento `line_corrected` trae `data.notifyUserIds` (solicitante y quienes ya firmaron en la ronda, sin quien corrige) para el correo «línea corregida (informativo)»; el paso de reconfirmación avisa con el `step_pending` de siempre. Para la nota de revisión del PDF (E5-H1), leer `request_line_revisions` y `revision` de cada línea.
 
-Estado: pendiente · Issue: [#26](https://github.com/Johguxo/modern-erp/issues/26)
+Estado: en curso (A plantillas y Mailer HTML en revisión; B avisos por la cola pendiente) · Issue: [#26](https://github.com/Johguxo/modern-erp/issues/26)
 
 ### E5-H3 · Recordatorios
 **Criterios de aceptación**

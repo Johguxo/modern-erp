@@ -76,7 +76,7 @@ test('admin invita → el correo llega a Mailpit con el enlace → crea su cuent
 
   await invite(page, email);
   const mail = await waitForMail(request, email);
-  expect(mail.subject).toBe(messages.emails.invitation.subject({ tenantName: tenantName() }));
+  expect(mail.subject).toBe(messages.emails.invitation.subject(tenantName()));
   expect(mail.text).toContain('7 días');
   const path = invitationPathFrom(mail);
 

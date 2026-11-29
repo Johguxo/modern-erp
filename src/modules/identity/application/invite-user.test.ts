@@ -232,7 +232,8 @@ describe('inviteUser', () => {
         to: ['ana@genrent.pe'],
         template: 'identity.invitation',
         tenantId: TEST_TENANT_ID,
-        data: expect.objectContaining({ tenantName: 'Genrent', expiresInDays: 7 }) as object,
+        timezone: 'America/Lima',
+        data: expect.objectContaining({ displayName: 'Genrent', expiresInDays: 7 }) as object,
       }),
     ]);
     expect(String(fake.sent[0]?.data.url)).toMatch(

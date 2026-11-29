@@ -21,6 +21,7 @@ export async function inviteTenantAdmin(
     await assertPlatformAdmin(uow, ctx);
     await uow.locks.seats(input.tenantId);
     const tenantName = await uow.tenants.tenantName(input.tenantId);
+    const timezone = await uow.tenants.tenantTimezone(input.tenantId);
 
     const member = await uow.members.findByEmail(input.tenantId, input.email);
     if (member?.membershipStatus === 'active') {
@@ -56,11 +57,11 @@ export async function inviteTenantAdmin(
       uow,
       deps,
     );
-    return { ...invitation, tenantName };
+    return { ...invitation, tenantName, timezone };
   });
 
   scheduleInvitationEmail(
-    { tenantId: input.tenantId, locale: 'es-PE' },
+    { tenantId: input.tenantId, locale: 'es-PE', timezone: issued.timezone },
     {
       invitationId: issued.invitationId,
       email: input.email,

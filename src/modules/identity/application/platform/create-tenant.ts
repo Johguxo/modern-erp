@@ -52,6 +52,7 @@ export async function createTenant(
     const tenantId = await uow.insertTenant({ name: input.name, slug: input.slug });
     await uow.insertSettings({ tenantId, currency: input.currency });
     await uow.insertSubscription({ tenantId, planId: plan.id, status: 'active', overrides });
+    const timezone = await uow.tenants.tenantTimezone(tenantId);
     for (const step of uow.setupSteps) await step.run({ tenantId });
 
     // Sin revisar cupo: el cliente es nuevo, está activo y max_users ≥ 1.
@@ -94,11 +95,11 @@ export async function createTenant(
       uow,
       deps,
     );
-    return { tenantId, ...invitation };
+    return { tenantId, timezone, ...invitation };
   });
 
   scheduleInvitationEmail(
-    { tenantId: created.tenantId, locale: 'es-PE' },
+    { tenantId: created.tenantId, locale: 'es-PE', timezone: created.timezone },
     {
       invitationId: created.invitationId,
       email: input.adminEmail,

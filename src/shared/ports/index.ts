@@ -20,7 +20,12 @@ export {
 export type { LogFields, Logger } from './logger';
 export {
   MAIL_TEMPLATES,
+  MailSendError,
+  isRetryableStatus,
+  type InvitationMailData,
+  type MailBrand,
   type MailMessage,
+  type MailTemplateData,
   type MailRenderer,
   type MailTemplate,
   type Mailer,

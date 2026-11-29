@@ -80,6 +80,8 @@ export interface TenantLocks {
 
 export interface TenantDirectory {
   tenantName(tenantId: string): Promise<string>;
+  /** Zona IANA de `tenant_settings`, para mostrar fechas en los correos del tenant. */
+  tenantTimezone(tenantId: string): Promise<string>;
 }
 
 export type ActorType = 'user' | 'platform_admin' | 'system' | 'external';

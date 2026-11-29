@@ -15,7 +15,7 @@ export interface InvitationEmail {
 }
 
 export function scheduleInvitationEmail(
-  ctx: Pick<Ctx, 'tenantId' | 'locale'>,
+  ctx: Pick<Ctx, 'tenantId' | 'locale' | 'timezone'>,
   invitation: InvitationEmail,
   deps: Pick<UserAdminDeps, 'mailer' | 'logger' | 'afterCommit' | 'appUrl'>,
 ): void {
@@ -25,9 +25,10 @@ export function scheduleInvitationEmail(
       await deps.mailer.send({
         to: [invitation.email],
         template: 'identity.invitation',
-        data: { tenantName: invitation.tenantName, url, expiresInDays: INVITATION_TTL_DAYS },
+        data: { displayName: invitation.tenantName, url, expiresInDays: INVITATION_TTL_DAYS },
         tenantId: ctx.tenantId,
         locale: ctx.locale,
+        timezone: ctx.timezone,
         // Un reintento con el mismo token no duplica el correo; el hash no revela el token.
         idempotencyKey: `invitation-${invitation.invitationId}-${invitation.tokenHash.slice(0, 16)}`,
       });

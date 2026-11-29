@@ -4,8 +4,20 @@ export {
   createGetPolicyDeps,
   createPolicyAdminDeps,
   createPreviewRouteDeps,
+  createRecordRemindersDeps,
   type PolicyAdminExtras,
 } from './infrastructure/deps';
+export {
+  recordDueReminders,
+  type RecordedReminder,
+  type RecordRemindersInput,
+  type RecordRemindersOutput,
+} from './application/record-due-reminders';
+export type { RecordRemindersDeps, ReminderStore } from './application/ports';
+export {
+  createReminderTenantLister,
+  type ReminderTenantLister,
+} from './infrastructure/drizzle-reminder-tenants';
 export {
   createApprovalEngine,
   type ApprovalEngine,

@@ -173,6 +173,10 @@ export const approvalSteps = pgTable(
   (t) => [
     index('approval_steps_tenant_instance_idx').on(t.tenantId, t.instanceId),
     index('approval_steps_tenant_request_idx').on(t.tenantId, t.requestId),
+    // Recordatorios (E5-H3): los pasos pendientes más antiguos de cada tenant.
+    index('approval_steps_tenant_pending_since_idx')
+      .on(t.tenantId, t.pendingSince)
+      .where(sql`${t.status} = 'pending'`),
     check('approval_steps_step_order_check', sql`${t.stepOrder} >= 1`),
     check('approval_steps_kind_check', sql`${t.kind} in ('normal','reconfirmation')`),
     check('approval_steps_rule_check', sql`${t.rule} in ('any','all')`),

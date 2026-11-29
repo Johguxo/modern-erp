@@ -12,7 +12,7 @@ Estado: en revisión · Issue: [#25](https://github.com/Johguxo/modern-erp/issue
 
 ### E5-H2 · Correos de aprobación
 **Criterios de aceptación**
-- [x] Plantillas React Email en español y con la marca del cliente sobre el adaptador `Mailer` de E1-H3 (Resend). Las plantillas viven en `src/ui/emails`; los módulos pasan id de plantilla y datos.
+- [ ] Plantillas React Email en español y con la marca del cliente sobre el adaptador `Mailer` de E1-H3 (Resend). Las plantillas viven en `src/ui/emails`; los módulos pasan id de plantilla y datos.
 - [ ] Correos: paso pendiente (al asignado, con botón "Revisar y aprobar" que abre `/solicitudes/[id]`), aprobado, rechazado, cambios pedidos (al solicitante), línea corregida (informativo), invitación (de E1).
 - [ ] Envío asíncrono por la cola `notifications.send-email` con reintentos; el fallo de un correo nunca bloquea la acción del usuario.
 - [ ] Respeta `tenant_settings.notification_channels`.

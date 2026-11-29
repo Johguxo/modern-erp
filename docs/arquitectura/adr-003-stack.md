@@ -16,7 +16,7 @@
 | Archivos | Supabase Storage | Solo dentro del adaptador `FileStorage` |
 | Jobs | pg-boss | Worker separado (`pnpm worker`) |
 | PDF | @react-pdf/renderer (4.9.0) | Generado en el worker o en un route handler; solo se importa en `src/ui/pdf` (ADR-009) |
-| Correo | Resend + React Email | Solo dentro del adaptador `Mailer` |
+| Correo | Resend + React Email (`react-email` 6.11.13 y `@react-email/render` 2.3.1; `@react-email/components` quedó deprecado en la v6) | Envío solo dentro del adaptador `Mailer`; las plantillas viven en `src/ui/emails` y es el único lugar que importa `react-email`/`@react-email/*` (E5-H2) |
 | Importación Excel/CSV | `read-excel-file` (leer .xlsx), `write-excel-file` (plantillas), `papaparse` (CSV) y `fflate` (revisar el zip antes de leerlo) | Validación fila por fila con Zod. Solo dentro de los adaptadores `SpreadsheetReader`/`SpreadsheetWriter` (`src/shared/adapters`). SheetJS (`xlsx`) descartado: el paquete de npm quedó en 0.18.5 con CVE-2023-30533 y CVE-2024-22363. Una futura exportación a CSV debe escapar los textos que empiezan con `=`, `+`, `-` o `@` |
 | Pruebas unitarias | Vitest | Dominio y casos de uso |
 | Pruebas de integración | Vitest + base local de Supabase | Repositorios y RLS |

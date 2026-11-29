@@ -250,8 +250,15 @@ export const importBoundaries = [
       'no-restricted-imports': [
         'error',
         {
-          patterns: [SDKS, SPREADSHEET_LIBS, PDF_LIBS, DEEP_MODULE_IMPORT,
-            WORKER_ONLY, DB_ACCESS, DB_RELATIVE],
+          patterns: [
+            SDKS,
+            SPREADSHEET_LIBS,
+            PDF_LIBS,
+            DEEP_MODULE_IMPORT,
+            WORKER_ONLY,
+            DB_ACCESS,
+            DB_RELATIVE,
+          ],
         },
       ],
     },

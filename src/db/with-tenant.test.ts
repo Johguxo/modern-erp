@@ -4,12 +4,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 
 import type { AppDatabase } from './client';
-import {
-  runWithTenant,
-  runWithUser,
-  tenantSettingsQuery,
-  userSettingsQuery,
-} from './with-tenant';
+import { runWithTenant, runWithUser, tenantSettingsQuery, userSettingsQuery } from './with-tenant';
 
 const dialect = new PgDialect();
 const TENANT = '11111111-1111-4111-8111-111111111111';

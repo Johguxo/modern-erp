@@ -12,6 +12,8 @@ interface MailpitSummary {
 export interface ReceivedMail {
   readonly subject: string;
   readonly text: string;
+  /** HTML del correo (E5-H2). */
+  readonly html: string;
 }
 
 /** Último correo enviado a `email` (espera a que llegue). */
@@ -35,8 +37,8 @@ export async function waitForMail(
         if (!summary) return undefined;
         const message = (await (
           await request.get(`${MAILPIT}/api/v1/message/${summary.ID}`)
-        ).json()) as { Subject: string; Text: string };
-        mail = { subject: message.Subject, text: message.Text };
+        ).json()) as { Subject: string; Text: string; HTML: string };
+        mail = { subject: message.Subject, text: message.Text, html: message.HTML };
         return mail;
       },
       {

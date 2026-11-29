@@ -11,6 +11,13 @@ import type { SettingsDeps } from '../application/settings-ports';
 import type { AuditLog, UserAdminDeps } from '../application/user-admin-ports';
 
 import { createDrizzleActiveMembers, type ActiveMember } from './drizzle-active-members';
+import {
+  createDrizzleContactDirectory,
+  createDrizzleNotificationChannels,
+  type Contact,
+  type ContactDirectory,
+  type NotificationChannel,
+} from './drizzle-contacts';
 import { createDrizzleAuditLog } from './drizzle-audit-log';
 import { createDrizzleEntitlementsRepository } from './drizzle-entitlements-repository';
 import { createDrizzleInvitationAcceptStore } from './drizzle-invitation-accept-store';
@@ -154,3 +161,20 @@ export function createActiveMembersFor(
 ): (tenantId: string) => Promise<readonly ActiveMember[]> {
   return createDrizzleActiveMembers(db);
 }
+
+/**
+ * Contactos de aviso (E5-H2): `contactsOf` y `contactsWithPermission`, solo miembros activos del
+ * tenant. Los usa `notifications` para resolver destinatarios al enviar.
+ */
+export function createContactsFor(db: DbExecutor): ContactDirectory {
+  return createDrizzleContactDirectory(db);
+}
+
+/** Canales de aviso del tenant (`tenant_settings.notification_channels`); vacío = nada se envía. */
+export function createNotificationChannelsFor(
+  db: DbExecutor,
+): (tenantId: string) => Promise<readonly NotificationChannel[]> {
+  return createDrizzleNotificationChannels(db);
+}
+
+export type { Contact, ContactDirectory, NotificationChannel };

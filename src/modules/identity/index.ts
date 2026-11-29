@@ -7,6 +7,8 @@ export type { Entitlements } from './application/entitlements';
 export {
   createActiveMembersFor,
   createAuditLogFor,
+  createContactsFor,
+  createNotificationChannelsFor,
   createEntitlementsFor,
   createInvitationServices,
   createSessionServices,
@@ -17,6 +19,9 @@ export {
   createTenantCurrencyFor,
   createUserAdminDeps,
   createUserNamesFor,
+  type Contact,
+  type ContactDirectory,
+  type NotificationChannel,
   type SettingsExtras,
   type PlatformExtras,
   type UserAdminExtras,

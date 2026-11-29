@@ -135,6 +135,7 @@ export async function decideApproval(
           round: instance.round,
           stepOrder: next.order,
           stepName: next.name,
+          stepKind: next.kind,
           assigneeIds,
           noAssignees: assigneeIds.length === 0,
         },

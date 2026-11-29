@@ -95,6 +95,8 @@ export interface StepRecord {
   readonly instanceId: string;
   readonly order: number;
   readonly name: string;
+  /** `reconfirmation` lo crea una corrección que sube el total (E4-H4). */
+  readonly kind: 'normal' | 'reconfirmation';
   readonly rule: StepRule;
   readonly status: StepStatus;
   readonly assignees: readonly AssigneeRecord[];

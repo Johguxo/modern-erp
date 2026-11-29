@@ -27,8 +27,12 @@ export type NoticeKind = (typeof NOTICE_KINDS)[number];
 /** Permiso de quien recibe el aviso de «paso sin aprobadores». */
 export const POLICY_ADMIN_PERMISSION = 'approval_policies.manage' satisfies Permission;
 
-/** Nombre del paso que crea una corrección que sube el total (E4-H4). */
-const RECONFIRMATION_STEP_NAME = 'Reconfirmación';
+/**
+ * Respaldo solo para eventos `step_pending` viejos, sin `data.stepKind`: el nombre que ponía
+ * approvals a la reconfirmación (E4-H4). Se repite aquí porque este módulo no depende de approvals
+ * (ADR-001); la señal real es `stepKind`.
+ */
+const LEGACY_RECONFIRMATION_STEP_NAME = 'Reconfirmación';
 
 export type Audience =
   | { readonly type: 'users'; readonly userIds: readonly string[] }
@@ -72,9 +76,11 @@ export function planNotifications(input: {
     switch (event.type) {
       case 'step_pending': {
         const assigneeIds = stringList(event.data.assigneeIds);
+        const stepKind = event.data.stepKind;
         const reconfirmation =
+          stepKind === 'reconfirmation' ||
           (event.stepId !== null && reconfirmingSteps.has(event.stepId)) ||
-          event.data.stepName === RECONFIRMATION_STEP_NAME;
+          (stepKind === undefined && event.data.stepName === LEGACY_RECONFIRMATION_STEP_NAME);
         if (assigneeIds.length === 0) {
           return [
             {

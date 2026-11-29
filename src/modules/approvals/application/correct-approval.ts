@@ -182,6 +182,7 @@ export async function recordCorrection(
         round: instance.round,
         stepOrder: created.order,
         stepName: created.name,
+        stepKind: created.kind,
         assigneeIds: [...planned.assigneeIds],
         noAssignees: false,
       },

@@ -213,6 +213,7 @@ describe('recordCorrection', () => {
       data: { lineIds: [LINE], lineNos: [3], assigneeIds: [LUIS] },
     });
     expect(ctx.store.events.at(-3)?.data).toMatchObject({ reconfirmation: true });
+    expect(ctx.store.events.at(-1)?.data).toMatchObject({ stepKind: 'reconfirmation' });
   });
 
   it('aprobar el paso de reconfirmación cierra la ronda de nuevo', async () => {

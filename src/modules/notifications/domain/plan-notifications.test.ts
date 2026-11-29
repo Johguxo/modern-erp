@@ -75,7 +75,29 @@ describe('planNotifications', () => {
     ]);
   });
 
-  it('un paso que se llama «Reconfirmación» también lo es (se activa tras otro paso)', () => {
+  it('un paso con stepKind reconfirmation lo es (se activa tras otro paso)', () => {
+    const [notice] = plan([
+      event('step_pending', {
+        stepId: 's-9',
+        data: { assigneeIds: [ANA], stepName: 'Gerencia', stepKind: 'reconfirmation' },
+      }),
+    ]);
+
+    expect(notice?.reconfirmation).toBe(true);
+  });
+
+  it('un paso normal llamado «Reconfirmación» no es una reconfirmación', () => {
+    const [notice] = plan([
+      event('step_pending', {
+        stepId: 's-9',
+        data: { assigneeIds: [ANA], stepName: 'Reconfirmación', stepKind: 'normal' },
+      }),
+    ]);
+
+    expect(notice?.reconfirmation).toBe(false);
+  });
+
+  it('sin stepKind (evento viejo) el nombre «Reconfirmación» sirve de respaldo', () => {
     const [notice] = plan([
       event('step_pending', {
         stepId: 's-9',

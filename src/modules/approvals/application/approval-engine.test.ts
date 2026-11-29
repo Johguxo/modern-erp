@@ -99,6 +99,7 @@ describe('startApproval', () => {
     ]);
     expect(store.steps[0]?.assignees.map((a) => a.userId)).toEqual([ANA, ROSA]);
     expect(store.events.map((e) => e.type)).toEqual(['submitted', 'step_pending']);
+    expect(store.events[1]?.data).toMatchObject({ stepKind: 'normal' });
     expect(store.events[0]).toMatchObject({
       actorUserId: REQUESTER,
       data: { round: 1, policyId: 'pol-1', policyName: 'SOF estándar', policyVersion: 2 },
@@ -170,7 +171,11 @@ describe('decideApproval', () => {
 
     expect(store.steps.map((s) => s.status)).toEqual(['approved', 'pending']);
     expect(store.events.slice(-2).map((e) => e.type)).toEqual(['step_approved', 'step_pending']);
-    expect(store.events.at(-1)?.data).toMatchObject({ assigneeIds: [LUIS], stepOrder: 2 });
+    expect(store.events.at(-1)?.data).toMatchObject({
+      assigneeIds: [LUIS],
+      stepOrder: 2,
+      stepKind: 'normal',
+    });
   });
 
   it('aprobar el último paso aprueba la ronda y escribe el evento approved', async () => {

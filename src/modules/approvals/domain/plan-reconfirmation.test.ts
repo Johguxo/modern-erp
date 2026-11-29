@@ -30,6 +30,7 @@ const step = (
   instanceId: 'i1',
   order,
   name: `Paso ${order}`,
+  kind: 'normal',
   rule: 'any',
   status,
   assignees: Object.entries(signed).map(([userId, decision], n) => ({

@@ -97,6 +97,7 @@ export async function startApproval(
         round,
         stepOrder: pending.order,
         stepName: pending.name,
+        stepKind: pending.kind,
         assigneeIds,
         noAssignees: assigneeIds.length === 0,
       },

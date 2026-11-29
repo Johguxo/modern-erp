@@ -35,7 +35,10 @@ export const envSchema = z.object({
   MAIL_FROM: required(
     z.string().regex(/^.+<[^<>\s@]+@[^<>\s@]+>$/, 'debe tener el formato "Nombre <correo>"'),
   ),
-  REMINDER_HOURS: z.preprocess(emptyAsUndefined, z.coerce.number().int().positive().default(24)),
+  REMINDER_HOURS: z.preprocess(
+    emptyAsUndefined,
+    z.coerce.number().int().positive().max(720).default(24),
+  ),
   SENTRY_DSN: optional(z.url()),
   LOG_LEVEL: optional(z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])),
 });

@@ -60,7 +60,11 @@ export function StepPending({
       primaryColor={data.primaryColor}
       locale={locale}
       title={title}
-      preview={m.stepPending.preview(data.number, requesterOf(data))}
+      preview={
+        data.reminder
+          ? m.stepPending.previewReminder(data.number)
+          : m.stepPending.preview(data.number, requesterOf(data))
+      }
     >
       <Text style={paragraph}>{m.greeting(data.recipientName)}</Text>
       <Text style={paragraph}>{intro(data)}</Text>

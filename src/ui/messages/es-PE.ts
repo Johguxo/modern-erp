@@ -514,6 +514,7 @@ export const messages = {
         `Recordatorio: la solicitud ${number} de ${requester} sigue esperando tu aprobación.`,
       introReminderReconfirmation: (number: string) =>
         `Recordatorio: la reconfirmación de la solicitud ${number} sigue esperando tu aprobación.`,
+      previewReminder: (number: string) => `La solicitud ${number} sigue esperando tu aprobación.`,
       pendingSince: (date: string) => `Pendiente desde ${date}`,
       cta: 'Revisar y aprobar',
     },

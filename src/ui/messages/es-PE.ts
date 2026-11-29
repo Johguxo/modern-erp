@@ -469,23 +469,19 @@ export const messages = {
     submitNewAccount: 'Crear cuenta y unirme',
     submitJoin: 'Unirme',
   },
-  /** Correos en texto simple (E1-H3). Las plantillas con diseño (React Email) llegan en E5-H2. */
+  /** Correos HTML y texto plano (E1-H3, E5-H2): plantillas React Email en src/ui/emails. */
   emails: {
+    footer: (tenantName: string) =>
+      `Enviado por LinkUs en nombre de ${tenantName}. Si no esperabas este correo, puedes ignorarlo.`,
     invitation: {
-      subject: (p: Params) => `Te invitaron a ${p.tenantName ?? 'LinkUs'} en LinkUs`,
-      text: (p: Params) =>
-        [
-          'Hola:',
-          '',
-          `Te invitaron a usar LinkUs en ${p.tenantName ?? 'tu empresa'}.`,
-          'Para aceptar la invitación, abre este enlace:',
-          '',
-          String(p.url ?? ''),
-          '',
-          `El enlace vence en ${p.expiresInDays ?? 7} días. Si no esperabas este correo, ignóralo.`,
-          '',
-          'LinkUs',
-        ].join('\n'),
+      subject: (tenantName: string) => `Te invitaron a ${tenantName} en LinkUs`,
+      preview: (tenantName: string) => `Te invitaron a usar LinkUs en ${tenantName}.`,
+      greeting: 'Hola:',
+      intro: (tenantName: string) => `Te invitaron a usar LinkUs en ${tenantName}.`,
+      instructions: 'Para aceptar la invitación, usa el botón o abre este enlace:',
+      cta: 'Aceptar invitación',
+      expires: (days: number) =>
+        `El enlace vence en ${days} ${days === 1 ? 'día' : 'días'}. Si no esperabas este correo, ignóralo.`,
     },
   },
   readOnly: {

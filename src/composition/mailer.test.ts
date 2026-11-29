@@ -6,6 +6,7 @@ describe('getMailer', () => {
     vi.resetModules();
     vi.doUnmock('@/env');
     vi.doUnmock('@/ui/emails/render-email');
+    vi.unstubAllGlobals();
   });
 
   it('no carga las plantillas hasta el primer envío y las usa para el correo', async () => {
@@ -32,15 +33,14 @@ describe('getMailer', () => {
     const result = await mailer.send({
       to: ['ana@genrent.pe'],
       template: 'identity.invitation',
-      data: { tenantName: 'Genrent', url: 'http://localhost:3000/invitacion/t', expiresInDays: 7 },
+      data: { displayName: 'Genrent', url: 'http://localhost:3000/invitacion/t', expiresInDays: 7 },
       tenantId: null,
       locale: 'es-PE',
-      timeZone: 'America/Lima',
+      timezone: 'America/Lima',
     });
 
     expect(factory).toHaveBeenCalledTimes(1);
     expect(result).toEqual({ messageId: 'm1' });
     expect(getMailer()).toBe(mailer);
-    vi.unstubAllGlobals();
   });
 });

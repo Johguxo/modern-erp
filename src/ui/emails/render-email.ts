@@ -13,14 +13,20 @@ export function singleLine(value: string): string {
   return value.replace(/\s+/g, ' ').trim();
 }
 
-async function renderParts(subject: string, element: ReactElement): Promise<RenderedMail> {
-  const html = await render(element);
-  return { subject: singleLine(subject), html, text: toPlainText(html) };
+async function renderParts(
+  rawSubject: string,
+  element: (subject: string) => ReactElement,
+): Promise<RenderedMail> {
+  const subject = singleLine(rawSubject);
+  const html = await render(element(subject));
+  return { subject, html, text: toPlainText(html) };
 }
 
 export const renderEmail: MailRenderer = (message: MailMessage) => {
   switch (message.template) {
     case 'identity.invitation':
-      return renderParts(invitationSubject(message.data), createElement(Invitation, message.data));
+      return renderParts(invitationSubject(message.data), (subject) =>
+        createElement(Invitation, { data: message.data, locale: message.locale, title: subject }),
+      );
   }
 };

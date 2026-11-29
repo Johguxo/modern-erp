@@ -16,24 +16,34 @@ import {
 const m = messages.emails;
 
 export function invitationSubject(data: InvitationMailData): string {
-  return m.invitation.subject(data.tenantName);
+  return m.invitation.subject(data.displayName);
 }
 
-export function Invitation(data: InvitationMailData) {
+export function Invitation({
+  data,
+  locale,
+  title,
+}: {
+  data: InvitationMailData;
+  locale: string;
+  title: string;
+}) {
   const url = assertAbsoluteUrl(data.url);
   return (
     <EmailLayout
-      tenantName={data.tenantName}
+      displayName={data.displayName}
       logoUrl={data.logoUrl}
-      brandColor={data.brandColor}
-      preview={m.invitation.preview(data.tenantName)}
+      primaryColor={data.primaryColor}
+      locale={locale}
+      title={title}
+      preview={m.invitation.preview(data.displayName)}
     >
       <Text style={paragraph}>{m.invitation.greeting}</Text>
-      <Text style={paragraph}>{m.invitation.intro(data.tenantName)}</Text>
+      <Text style={paragraph}>{m.invitation.intro(data.displayName)}</Text>
       <Text style={paragraph}>{m.invitation.instructions}</Text>
       <EmailButton href={url}>{m.invitation.cta}</EmailButton>
       <Text style={{ ...note, margin: '0 0 16px', wordBreak: 'break-all' }}>
-        <Link href={url} style={{ color: EMAIL_COLORS.primary }}>
+        <Link href={url} style={{ color: EMAIL_COLORS.primary, textDecoration: 'underline' }}>
           {url}
         </Link>
       </Text>

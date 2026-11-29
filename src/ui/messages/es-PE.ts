@@ -480,8 +480,7 @@ export const messages = {
       intro: (tenantName: string) => `Te invitaron a usar LinkUs en ${tenantName}.`,
       instructions: 'Para aceptar la invitación, usa el botón o abre este enlace:',
       cta: 'Aceptar invitación',
-      expires: (days: number) =>
-        `El enlace vence en ${days} ${days === 1 ? 'día' : 'días'}. Si no esperabas este correo, ignóralo.`,
+      expires: (days: number) => `El enlace vence en ${days} ${days === 1 ? 'día' : 'días'}.`,
     },
   },
   readOnly: {

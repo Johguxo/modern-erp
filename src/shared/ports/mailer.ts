@@ -5,11 +5,12 @@ import type { Locale } from '../context';
 
 /** Marca del cliente en el encabezado y el pie del correo (todo opcional). */
 export interface MailBrand {
-  readonly tenantName: string;
+  /** Nombre visible de la empresa (como `CompanyBrandView.displayName`). */
+  readonly displayName: string;
   /** URL pública y absoluta del logo; sin logo, el encabezado lleva solo el nombre. */
   readonly logoUrl?: string | null;
   /** Hex `#RRGGBB` del cliente; solo pinta un filete (el botón usa el color de LinkUs). */
-  readonly brandColor?: string | null;
+  readonly primaryColor?: string | null;
 }
 
 export interface InvitationMailData extends MailBrand {
@@ -24,14 +25,16 @@ export interface MailTemplateData {
 }
 
 export type MailTemplate = keyof MailTemplateData;
-export const MAIL_TEMPLATES = ['identity.invitation'] as const satisfies readonly MailTemplate[];
+const MAIL_TEMPLATE_SET: Record<MailTemplate, true> = { 'identity.invitation': true };
+/** Todas las plantillas; el `Record` obliga a registrar cada una nueva. */
+export const MAIL_TEMPLATES = Object.keys(MAIL_TEMPLATE_SET) as readonly MailTemplate[];
 
 interface MailEnvelope {
   readonly to: readonly string[];
   readonly tenantId: string | null;
   readonly locale: Locale;
   /** Zona IANA del tenant, para mostrar fechas en el correo. */
-  readonly timeZone: string;
+  readonly timezone: string;
   readonly idempotencyKey?: string;
 }
 

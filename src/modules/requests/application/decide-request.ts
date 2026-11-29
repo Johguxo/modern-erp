@@ -80,7 +80,8 @@ export async function decideRequest(
   }
 
   // Aviso al siguiente aprobador o al solicitante (E5-H2), después del commit.
-  deps.notifier.notify(ctx, { requestId: decided.id, eventIds });
+  // `partial` (aprobó uno de varios) no genera ningún aviso: no se encola nada.
+  if (outcome !== 'partial') deps.notifier.notify(ctx, { requestId: decided.id, eventIds });
 
   await recordAudit(
     ctx,

@@ -175,6 +175,16 @@ describe('decideRequest', () => {
     },
   );
 
+  it('una aprobación parcial no pide avisos; el avance sí', async () => {
+    const partial = setup(request('in_approval'), { outcome: 'partial' });
+    await decideRequest(APPROVER, input(), partial.deps);
+    expect(partial.notified).toEqual([]);
+
+    const advanced = setup(request('in_approval'), { outcome: 'advanced' });
+    await decideRequest(APPROVER, input(), advanced.deps);
+    expect(advanced.notified).toHaveLength(1);
+  });
+
   it('rechazar cierra con closed_at (sin closed_by) y exige comentario', async () => {
     const s = setup(request('in_approval'), { outcome: 'rejected' });
     await expect(

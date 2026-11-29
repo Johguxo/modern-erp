@@ -21,6 +21,7 @@ export function stepTitle(item: TitleSource): string {
   if (item.stepName) {
     if (item.kind === 'step_approved') return t.approvedBy(item.stepName);
     if (item.kind === 'step_signed') return t.signedBy(item.stepName);
+    if (item.kind === 'reminder_sent') return t.reminderSent(item.stepName);
     if (item.kind === 'approval') return item.stepName;
   }
   const lineNos = item.lineNos ?? [];

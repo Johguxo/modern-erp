@@ -287,6 +287,22 @@ describe('buildTimeline', () => {
     ).toEqual(['created:done', 'submitted:done', 'cancelled:stopped']);
   });
 
+  it('el recordatorio es un hecho del paso, sin actor', () => {
+    const items = buildTimeline(base('in_approval'), [
+      entry('submitted'),
+      entry('reminder_sent', { stepName: 'Almacén', rule: 'any' }),
+      entry('step_pending', { stepName: 'Almacén', rule: 'any' }),
+    ]);
+    expect(shape(items)).toEqual([
+      'created:done',
+      'submitted:done',
+      'reminder_sent:done',
+      'approval:pending',
+      'delivery:upcoming',
+    ]);
+    expect(items[2]).toMatchObject({ stepName: 'Almacén', actorId: null });
+  });
+
   it('las correcciones de línea y la reconfirmación son hechos, en su sitio', () => {
     const items = buildTimeline(base('in_approval'), [
       entry('submitted'),

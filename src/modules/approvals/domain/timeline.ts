@@ -18,6 +18,7 @@ export const TIMELINE_ENTRY_KINDS = [
   'cancelled',
   'line_corrected',
   'reconfirmation_requested',
+  'reminder_sent',
   'step_pending',
   'step_waiting',
 ] as const;
@@ -87,6 +88,7 @@ const DRAWN: ReadonlySet<string> = new Set<TimelineEntryKind>([
   'cancelled',
   'line_corrected',
   'reconfirmation_requested',
+  'reminder_sent',
 ]);
 
 /** Eventos cuyo `data` se entrega a requests (qué línea, antes y después). */

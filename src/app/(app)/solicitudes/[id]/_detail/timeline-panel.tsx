@@ -1,6 +1,6 @@
 // Panel «Línea de tiempo» con los botones de acción (DetalleSOF.dc.html). Cada paso lleva su estado
 // en texto para lectores de pantalla; el color y el ícono son solo apoyo.
-import { BanIcon, CheckIcon, EllipsisIcon, XIcon } from 'lucide-react';
+import { BanIcon, BellIcon, CheckIcon, EllipsisIcon, XIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import type { RequestAction, RequestDetail, TimelineItemView } from '@/modules/requests';
@@ -32,13 +32,15 @@ function Marker({ item }: { item: TimelineItemView }) {
         : 'bg-status-neutral-bg text-status-neutral-fg',
   }[item.state];
   const Icon =
-    item.state === 'done'
-      ? CheckIcon
-      : item.state === 'pending'
-        ? EllipsisIcon
-        : item.kind === 'rejected'
-          ? XIcon
-          : BanIcon;
+    item.kind === 'reminder_sent'
+      ? BellIcon
+      : item.state === 'done'
+        ? CheckIcon
+        : item.state === 'pending'
+          ? EllipsisIcon
+          : item.kind === 'rejected'
+            ? XIcon
+            : BanIcon;
   return (
     <span
       aria-hidden="true"

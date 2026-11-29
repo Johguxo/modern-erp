@@ -12,6 +12,7 @@ export const TIMELINE_KINDS = [
   'changes_requested',
   'line_corrected',
   'reconfirmation_requested',
+  'reminder_sent',
   'approval',
   'approved',
   'delivery',
@@ -137,6 +138,7 @@ export interface ApprovalTimelineEntry {
     | 'cancelled'
     | 'line_corrected'
     | 'reconfirmation_requested'
+    | 'reminder_sent'
     | 'step_pending'
     | 'step_waiting';
   /** Fecha del evento; en `step_pending`, desde cuándo espera; null en `step_waiting`. */
@@ -161,6 +163,7 @@ const ENTRY_VIEW = {
   cancelled: { kind: 'cancelled', state: 'stopped' },
   line_corrected: { kind: 'line_corrected', state: 'done' },
   reconfirmation_requested: { kind: 'reconfirmation_requested', state: 'done' },
+  reminder_sent: { kind: 'reminder_sent', state: 'done' },
   step_pending: { kind: 'approval', state: 'pending' },
   step_waiting: { kind: 'approval', state: 'upcoming' },
 } as const satisfies Record<

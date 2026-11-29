@@ -124,6 +124,25 @@ describe('buildApprovalTimeline', () => {
     }
   });
 
+  it('dibuja cada recordatorio con el nombre de su paso, en su sitio', () => {
+    const entries = buildApprovalTimeline({
+      instanceStatus: 'in_progress',
+      events: [
+        event('e1', 'submitted', 0),
+        event('e2', 'reminder_sent', 30, { stepName: 'Almacén', stepRule: 'any' }),
+        event('e3', 'reminder_sent', 60, { stepName: 'Almacén', stepRule: 'any' }),
+      ],
+      openSteps: [open(1, { name: 'Almacén', status: 'pending', pendingSince: at(0) })],
+    });
+    expect(shape(entries)).toEqual([
+      'submitted',
+      'reminder_sent:Almacén',
+      'reminder_sent:Almacén',
+      'step_pending:Almacén',
+    ]);
+    expect(entries[1]).toMatchObject({ actorId: null, at: at(30), data: null });
+  });
+
   it('ignora step_pending y los tipos desconocidos', () => {
     const entries = buildApprovalTimeline({
       instanceStatus: 'approved',

@@ -20,12 +20,13 @@ import {
   memberships,
   tenantSettings,
 } from '@/db/schema';
-import { withSystemTenant, withTenant } from '@/db/with-tenant';
+import { withSystemTenant } from '@/db/system';
+import { withTenant } from '@/db/with-tenant';
 import {
   createRecordRemindersDeps,
   createReminderTenantLister,
   createRemindersJobHandler,
-} from '@/modules/approvals';
+} from '@/modules/approvals/worker';
 import { createSendNotificationsJobHandler } from '@/modules/notifications';
 import { createGetRequestDetailDeps, getRequestDetail } from '@/modules/requests';
 import type { Ctx } from '@/shared/context';

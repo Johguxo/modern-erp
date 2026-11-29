@@ -10,8 +10,8 @@ const mocks = vi.hoisted(() => ({
   recordDueReminders: vi.fn(),
 }));
 
+vi.mock('@/db/system', () => ({ withSystemTenant: mocks.withSystemTenant }));
 vi.mock('@/db', () => ({
-  withSystemTenant: mocks.withSystemTenant,
   pgErrorCode: (error: unknown) =>
     typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : undefined,
 }));

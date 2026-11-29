@@ -3,10 +3,8 @@
 // desde @/db/schema (solo infrastructure/). src/app solo usa este archivo.
 export type { AppDatabase, DbExecutor, DbTransaction } from './client';
 export {
-  withSystemTenant,
   withTenant,
   withUser,
-  type SystemScope,
   type TenantScope,
   type UserScope,
 } from './with-tenant';

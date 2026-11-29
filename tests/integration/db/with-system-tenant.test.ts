@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { closeDatabases } from '@/db/admin';
 import { approvalSteps, approvalEvents } from '@/db/schema';
-import { withSystemTenant } from '@/db/with-tenant';
+import { withSystemTenant } from '@/db/system';
 import { sql } from 'drizzle-orm';
 
 import {

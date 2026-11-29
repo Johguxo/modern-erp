@@ -2,12 +2,12 @@
 // encolado de `notifications.send-email` y con identity (plan vigente del tenant). Vive fuera de
 // src/app porque el worker no puede importar de ahí.
 import { getDbAdmin } from '@/db/admin';
+import type { RecordedReminder } from '@/modules/approvals';
 import {
   createRecordRemindersDeps,
   createReminderTenantLister,
   createRemindersJobHandler,
-  type RecordedReminder,
-} from '@/modules/approvals';
+} from '@/modules/approvals/worker';
 import { createSessionServices } from '@/modules/identity';
 import { getEnv } from '@/env';
 import type { Clock } from '@/shared/ports/clock';

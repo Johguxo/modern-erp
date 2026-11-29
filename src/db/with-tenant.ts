@@ -16,14 +16,9 @@ export interface UserScope {
   readonly userId: string;
 }
 
-/** Lo mínimo del contexto de sistema (jobs sin usuario, ADR-011): solo el tenant. */
-export interface SystemScope {
-  readonly tenantId: string;
-}
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function assertUuid(name: string, value: string): void {
+export function assertUuid(name: string, value: string): void {
   if (!UUID.test(value)) {
     // Error de programación (el ctx siempre trae UUIDs), no un error de dominio.
     throw new Error(`${name} debe ser un UUID.`);
@@ -39,11 +34,6 @@ export function tenantSettingsQuery(scope: TenantScope): SQL {
 export function userSettingsQuery(scope: UserScope): SQL {
   assertUuid('userId', scope.userId);
   return sql`select set_config('app.user_id', ${scope.userId}, true)`;
-}
-
-export function systemSettingsQuery(scope: SystemScope): SQL {
-  assertUuid('tenantId', scope.tenantId);
-  return sql`select set_config('app.tenant_id', ${scope.tenantId}, true)`;
 }
 
 /** Igual que withTenant, sobre una conexión dada (pruebas). */
@@ -72,19 +62,6 @@ export async function runWithUser<T>(
   });
 }
 
-/** Igual que withSystemTenant, sobre una conexión dada (pruebas). */
-export async function runWithSystemTenant<T>(
-  database: AppDatabase,
-  scope: SystemScope,
-  fn: (tx: DbTransaction) => Promise<T>,
-): Promise<T> {
-  const settings = systemSettingsQuery(scope);
-  return database.transaction(async (tx) => {
-    await tx.execute(settings);
-    return fn(tx);
-  });
-}
-
 /**
  * Abre una transacción con el rol app_user y el tenant del ctx. Los repositorios usan `tx` y
  * además filtran por ctx.tenantId (primera defensa). No se anida.
@@ -96,15 +73,4 @@ export function withTenant<T>(ctx: TenantScope, fn: (tx: DbTransaction) => Promi
 /** Transacción con solo el usuario fijado: flujos previos a elegir empresa. */
 export function withUser<T>(ctx: UserScope, fn: (tx: DbTransaction) => Promise<T>): Promise<T> {
   return runWithUser(getDb(), ctx, fn);
-}
-
-/**
- * Transacción de un job de sistema (recordatorios, ADR-011): rol app_user con solo `app.tenant_id`
- * fijado; `app.user_id` queda sin valor. RLS sigue limitando todo a ese tenant.
- */
-export function withSystemTenant<T>(
-  ctx: SystemScope,
-  fn: (tx: DbTransaction) => Promise<T>,
-): Promise<T> {
-  return runWithSystemTenant(getDb(), ctx, fn);
 }

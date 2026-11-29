@@ -122,6 +122,16 @@ const FORBIDDEN: Case[] = [
   ['src/ui/x.tsx', 'react-email'],
   ['src/modules/notifications/application/x.ts', 'react-email/components'],
   ['src/app/page.tsx', 'react-email/render'],
+  // E5-H3: lo del worker (jobs de sistema) no se usa desde src/app, src/ui ni otros módulos
+  ['src/app/page.tsx', '@/db/system'],
+  ['src/app/page.tsx', '@/composition/reminders'],
+  ['src/app/page.tsx', '@/modules/approvals/worker'],
+  ['src/ui/x.tsx', '@/db/system'],
+  ['src/ui/x.tsx', '@/composition/reminders'],
+  ['src/ui/x.tsx', '@/modules/approvals/worker'],
+  ['src/modules/requests/infrastructure/x.ts', '@/modules/approvals/worker'],
+  ['src/modules/requests/application/x.ts', '@/modules/approvals/worker'],
+  ['src/shared/x.ts', '@/db/system'],
 ];
 
 const ALLOWED: Case[] = [
@@ -160,6 +170,11 @@ const ALLOWED: Case[] = [
   ['src/shared/adapters/spreadsheet-writer.ts', 'write-excel-file/node'],
   ['src/ui/emails/layout.tsx', 'react-email'],
   ['src/ui/emails/render-email.ts', '@react-email/render'],
+  // E5-H3: el worker y su composición sí usan los jobs de sistema
+  ['src/composition/reminders.ts', '@/modules/approvals/worker'],
+  ['src/composition/reminders.ts', '@/db/admin'],
+  ['src/worker-runtime.ts', '@/composition/reminders'],
+  ['src/modules/approvals/infrastructure/x.ts', '@/db/system'],
 ];
 
 describe('regla de imports prohibidos (no-restricted-imports por carpeta)', () => {

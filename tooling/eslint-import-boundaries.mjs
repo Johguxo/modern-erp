@@ -67,7 +67,7 @@ const EMAIL_LIBS = {
 // Entradas públicas de un módulo: su index.ts y, para el cliente (formularios), su carpeta
 // contracts/ (solo esquemas Zod, sin base de datos). Nada más profundo.
 const DEEP_MODULE_IMPORT = {
-  regex: '(^|/)modules/[^/]+/(?!contracts$).+',
+  regex: '(^|/)modules/[^/]+/(?!(contracts|worker)$).+',
   message: `Otro módulo se usa solo por su index.ts (@/modules/<módulo>) o por @/modules/<módulo>/contracts, nunca por sus carpetas internas. ${ADR}`,
 };
 
@@ -101,6 +101,13 @@ const DB_ADMIN = {
   message: `La conexión dueño (sin RLS) solo se usa en casos de uso acotados y auditados, nunca desde src/app. Ver ADR-004.`,
 };
 
+// Piezas solo para el worker (E5-H3, ADR-011): la transacción de sistema, la composición de los
+// recordatorios y la entrada `worker` de cada módulo (listado entre tenants con la conexión dueño).
+const WORKER_ONLY = {
+  group: ['@/db/system', '@/composition/reminders', '@/modules/*/worker'],
+  message: `Solo el worker (src/worker*.ts y src/composition) usa los jobs de sistema; src/app, src/ui y otros módulos no. Ver ADR-011.`,
+};
+
 // src/app solo puede usar @/db (withTenant/withUser para el helper action de E0-H3):
 // nunca la conexión directa, el esquema ni la conexión dueño, tampoco por ruta relativa.
 const APP_DB_INTERNALS = {
@@ -128,6 +135,7 @@ function moduleRestrictions(mod, { allowSdks }) {
     PDF_LIBS,
     EMAIL_LIBS,
     DEEP_MODULE_IMPORT,
+    { group: ['@/modules/*/worker'], message: WORKER_ONLY.message },
     {
       regex: `^(\\.\\./)+(${others.join('|')})(/|$)`,
       message: `No importes otro módulo por ruta relativa; usa @/modules/<módulo>. ${ADR}`,
@@ -183,6 +191,7 @@ export const importBoundaries = [
             PG_DRIVER,
             DRIZZLE,
             DB_ADMIN,
+            WORKER_ONLY,
             APP_DB_INTERNALS,
             APP_DB_RELATIVE,
           ],
@@ -204,6 +213,7 @@ export const importBoundaries = [
             PDF_LIBS,
             EMAIL_LIBS,
             DEEP_MODULE_IMPORT,
+            WORKER_ONLY,
             DB_ACCESS,
             DB_RELATIVE,
           ],
@@ -224,6 +234,7 @@ export const importBoundaries = [
             SPREADSHEET_LIBS,
             EMAIL_LIBS,
             DEEP_MODULE_IMPORT,
+            WORKER_ONLY,
             DB_ACCESS,
             DB_RELATIVE,
           ],
@@ -239,7 +250,8 @@ export const importBoundaries = [
       'no-restricted-imports': [
         'error',
         {
-          patterns: [SDKS, SPREADSHEET_LIBS, PDF_LIBS, DEEP_MODULE_IMPORT, DB_ACCESS, DB_RELATIVE],
+          patterns: [SDKS, SPREADSHEET_LIBS, PDF_LIBS, DEEP_MODULE_IMPORT,
+            WORKER_ONLY, DB_ACCESS, DB_RELATIVE],
         },
       ],
     },
@@ -259,6 +271,7 @@ export const importBoundaries = [
             PDF_LIBS,
             EMAIL_LIBS,
             DEEP_MODULE_IMPORT,
+            WORKER_ONLY,
             DB_ACCESS,
             DB_RELATIVE,
           ],

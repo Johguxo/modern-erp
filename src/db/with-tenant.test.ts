@@ -7,7 +7,6 @@ import type { AppDatabase } from './client';
 import {
   runWithTenant,
   runWithUser,
-  systemSettingsQuery,
   tenantSettingsQuery,
   userSettingsQuery,
 } from './with-tenant';
@@ -78,18 +77,5 @@ describe('withTenant fija app.tenant_id con set local (set_config(..., true))', 
       runWithUser(database, { userId: INJECTION }, () => Promise.resolve(1)),
     ).rejects.toThrow(/userId debe ser un UUID/);
     expect(calls()).toBe(0);
-  });
-});
-
-describe('withSystemTenant fija solo app.tenant_id', () => {
-  it('systemSettingsQuery usa set_config local con parámetro $1 y sin app.user_id', () => {
-    const query = dialect.sqlToQuery(systemSettingsQuery({ tenantId: TENANT }));
-
-    expect(query.sql).toBe("select set_config('app.tenant_id', $1, true)");
-    expect(query.params).toEqual([TENANT]);
-  });
-
-  it('rechaza un tenantId que no es UUID', () => {
-    expect(() => systemSettingsQuery({ tenantId: INJECTION })).toThrow(/tenantId/);
   });
 });

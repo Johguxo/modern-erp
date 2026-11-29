@@ -3,7 +3,8 @@
 // transacción `withSystemTenant` (ADR-011); el correo se encola después del commit. Nunca relanza:
 // la cola no reintenta (retryLimit 0) y la siguiente hora vuelve a evaluar todo. Un tenant que falla
 // se registra y no detiene a los demás.
-import { pgErrorCode, withSystemTenant, type DbTransaction } from '@/db';
+import { pgErrorCode, type DbTransaction } from '@/db';
+import { withSystemTenant } from '@/db/system';
 import type { SystemCtx } from '@/shared/context';
 import type { Clock } from '@/shared/ports/clock';
 import type { JobHandler } from '@/shared/ports/job-queue';

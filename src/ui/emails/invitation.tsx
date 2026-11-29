@@ -1,5 +1,5 @@
 // Correo de invitación (E1-H3, E5-H2): empresa, botón con el enlace del token y vencimiento.
-import { Link, Text } from '@react-email/components';
+import { Link, Text } from 'react-email';
 
 import type { InvitationMailData } from '@/shared/ports/mailer';
 import { messages } from '@/ui/messages/es-PE';

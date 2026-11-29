@@ -26,7 +26,6 @@
   },
   "dependencies": {
     "@hookform/resolvers": "7.0.8",
-    "@react-email/components": "1.0.12",
     "@react-email/render": "2.3.1",
     "@react-pdf/renderer": "4.9.0",
     "@supabase/ssr": "0.12.7",
@@ -48,6 +47,7 @@
     "radix-ui": "1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-email": "6.11.13",
     "react-hook-form": "7.92.0",
     "read-excel-file": "9.3.14",
     "resend": "6.39.0",

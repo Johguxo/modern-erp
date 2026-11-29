@@ -111,15 +111,17 @@ const FORBIDDEN: Case[] = [
   ['src/composition/documents.ts', '@/app'],
   ['src/worker.ts', '@/app/_lib/job-queue'],
   ['src/worker-runtime.ts', '@/app/_lib/job-queue'],
-  // E5-H2: @react-email/* solo en src/ui/emails
-  ['src/modules/notifications/application/x.ts', '@react-email/components'],
+  // E5-H2: @react-email/* y react-email solo en src/ui/emails
+  ['src/modules/notifications/application/x.ts', 'react-email'],
   ['src/modules/notifications/infrastructure/x.ts', '@react-email/render'],
-  ['src/app/page.tsx', '@react-email/components'],
+  ['src/app/page.tsx', 'react-email'],
   ['src/composition/mailer.ts', '@react-email/render'],
-  ['src/shared/ports/mailer.ts', '@react-email/components'],
-  ['src/ui/pdf/x.tsx', '@react-email/components'],
+  ['src/shared/ports/mailer.ts', 'react-email'],
+  ['src/ui/pdf/x.tsx', 'react-email'],
   ['src/ui/emails/x.tsx', '@react-pdf/renderer'],
-  ['src/ui/x.tsx', '@react-email/components'],
+  ['src/ui/x.tsx', 'react-email'],
+  ['src/modules/notifications/application/x.ts', 'react-email/components'],
+  ['src/app/page.tsx', 'react-email/render'],
 ];
 
 const ALLOWED: Case[] = [
@@ -156,7 +158,7 @@ const ALLOWED: Case[] = [
   ['src/shared/adapters/spreadsheet-reader.ts', 'read-excel-file/node'],
   ['src/shared/adapters/spreadsheet-reader.ts', 'papaparse'],
   ['src/shared/adapters/spreadsheet-writer.ts', 'write-excel-file/node'],
-  ['src/ui/emails/layout.tsx', '@react-email/components'],
+  ['src/ui/emails/layout.tsx', 'react-email'],
   ['src/ui/emails/render-email.ts', '@react-email/render'],
 ];
 

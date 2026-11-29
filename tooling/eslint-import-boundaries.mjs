@@ -57,11 +57,11 @@ const PDF_LIBS = {
   message: `@react-pdf/* solo se usa en src/ui/pdf/. Los módulos piden el PDF por un puerto. ${ADR}`,
 };
 
-// Correos HTML (E5-H2): `@react-email/*` solo se usa en src/ui/emails, donde viven las plantillas.
+// Correos HTML (E5-H2): `@react-email/*` y `react-email` solo se usan en src/ui/emails, donde viven las plantillas.
 // Los módulos piden el correo por el puerto Mailer.
 const EMAIL_LIBS = {
-  group: ['@react-email/*'],
-  message: `@react-email/* solo se usa en src/ui/emails/. Los módulos envían correo por el puerto Mailer. ${ADR}`,
+  group: ['@react-email/*', 'react-email', 'react-email/*'],
+  message: `@react-email/* y react-email solo se usan en src/ui/emails/. Los módulos envían correo por el puerto Mailer. ${ADR}`,
 };
 
 // Entradas públicas de un módulo: su index.ts y, para el cliente (formularios), su carpeta

@@ -49,6 +49,15 @@ export function mailpitAllowed(config: MailerConfig): boolean {
   return !config.production || isLocalUrl(config.appUrl);
 }
 
+/** Un fallo de plantilla no se arregla reintentando; el error no lleva datos del mensaje. */
+async function renderMessage(render: MailRenderer, message: MailMessage) {
+  try {
+    return await render(message);
+  } catch (cause) {
+    throw new MailSendError('Mail render failed', { retryable: false, cause });
+  }
+}
+
 export interface MailerDeps {
   readonly render: MailRenderer;
   readonly logger: Logger;
@@ -63,7 +72,7 @@ export function createResendMailer(
   const resend = new Resend(config.apiKey);
   return {
     async send(message) {
-      const { subject, html, text } = await deps.render(message);
+      const { subject, html, text } = await renderMessage(deps.render, message);
       let result: Awaited<ReturnType<typeof resend.emails.send>>;
       try {
         result = await resend.emails.send(
@@ -76,8 +85,12 @@ export function createResendMailer(
       }
       const { data, error } = result;
       if (error || !data) {
-        const statusCode = (error as { statusCode?: number | null } | null)?.statusCode ?? null;
-        throw new MailSendError('Resend send failed', { statusCode, cause: error });
+        const statusCode = error.statusCode ?? null;
+        // 409: una petición idéntica sigue en curso (se reintenta); si la clave se reusó con otro
+        // cuerpo, repetirla falla igual.
+        const retryable =
+          statusCode === 409 ? error.name === 'concurrent_idempotent_requests' : undefined;
+        throw new MailSendError('Resend send failed', { statusCode, retryable, cause: error });
       }
       return { messageId: data.id };
     },
@@ -93,7 +106,7 @@ export function createMailpitMailer(
   const endpoint = new URL('/api/v1/send', config.url).toString();
   return {
     async send(message: MailMessage) {
-      const { subject, html, text } = await deps.render(message);
+      const { subject, html, text } = await renderMessage(deps.render, message);
       let response: Response;
       try {
         response = await doFetch(endpoint, {

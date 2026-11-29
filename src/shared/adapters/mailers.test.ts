@@ -9,10 +9,10 @@ import { createMailer, mailerKind, parseMailFrom } from './mailers';
 const message: MailMessage = {
   to: ['ana@genrent.pe'],
   template: 'identity.invitation',
-  data: { tenantName: 'Genrent', url: 'http://x/invitacion/t', expiresInDays: 7 },
+  data: { displayName: 'Genrent', url: 'http://x/invitacion/t', expiresInDays: 7 },
   tenantId: null,
   locale: 'es-PE',
-  timeZone: 'America/Lima',
+  timezone: 'America/Lima',
 };
 const render = () => Promise.resolve({ subject: 'Asunto', html: '<p>Hola</p>', text: 'Texto' });
 const from = 'LinkUs <notificaciones@linkus.pe>';
@@ -159,5 +159,21 @@ describe('Mailpit: HTML y clasificación de errores', () => {
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(MailSendError);
     expect(error).toMatchObject({ retryable: false });
+  });
+
+  it('un fallo al renderizar → MailSendError no reintentable, sin datos del mensaje', async () => {
+    const cause = new Error('boom ana@genrent.pe');
+    const failing = () => Promise.reject(cause);
+    const fetchMock = vi.fn();
+    const mailer = createMailer(
+      { from, mailpitUrl: 'http://127.0.0.1:54324' },
+      { render: failing, logger: new CapturingLogger(), fetch: fetchMock },
+    );
+
+    const error = await mailer.send(message).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(MailSendError);
+    expect(error).toMatchObject({ retryable: false, statusCode: null, cause });
+    expect((error as Error).message).toBe('Mail render failed');
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

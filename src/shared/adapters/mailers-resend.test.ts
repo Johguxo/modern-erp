@@ -17,10 +17,10 @@ vi.mock('resend', () => ({
 const message: MailMessage = {
   to: ['ana@genrent.pe'],
   template: 'identity.invitation',
-  data: { tenantName: 'Genrent', url: 'http://x/invitacion/t', expiresInDays: 7 },
+  data: { displayName: 'Genrent', url: 'http://x/invitacion/t', expiresInDays: 7 },
   tenantId: null,
   locale: 'es-PE',
-  timeZone: 'America/Lima',
+  timezone: 'America/Lima',
   idempotencyKey: 'invitation-1-abc',
 };
 const render = () => Promise.resolve({ subject: 'Asunto', html: '<p>Hola</p>', text: 'Texto' });
@@ -66,21 +66,26 @@ describe('Mailer con Resend', () => {
   });
 
   it.each([
-    [429, true],
-    [500, true],
-    [502, true],
-    [null, true],
-    [400, false],
-    [403, false],
-    [422, false],
-  ])('error de Resend con statusCode %s → retryable %s', async (statusCode, retryable) => {
-    send.mockResolvedValue({ data: null, error: { message: 'x', statusCode } });
-    const mailer = createMailer(config, { render, logger: new CapturingLogger() });
+    [429, true, undefined],
+    [500, true, undefined],
+    [502, true, undefined],
+    [null, true, undefined],
+    [400, false, undefined],
+    [403, false, undefined],
+    [422, false, undefined],
+    [409, true, 'concurrent_idempotent_requests'],
+    [409, false, 'invalid_idempotent_request'],
+  ])(
+    'error de Resend con statusCode %s → retryable %s (%s)',
+    async (statusCode, retryable, name) => {
+      send.mockResolvedValue({ data: null, error: { message: 'x', statusCode, name } });
+      const mailer = createMailer(config, { render, logger: new CapturingLogger() });
 
-    const error = await mailer.send(message).catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(MailSendError);
-    expect(error).toMatchObject({ retryable, statusCode });
-  });
+      const error = await mailer.send(message).catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(MailSendError);
+      expect(error).toMatchObject({ retryable, statusCode });
+    },
+  );
 
   it('una excepción de red al llamar a Resend es reintentable', async () => {
     send.mockRejectedValue(new TypeError('fetch failed'));
@@ -88,5 +93,14 @@ describe('Mailer con Resend', () => {
 
     const error = await mailer.send(message).catch((e: unknown) => e);
     expect(error).toMatchObject({ retryable: true, statusCode: null });
+  });
+
+  it('un fallo al renderizar no llama a Resend y no es reintentable', async () => {
+    const failing = () => Promise.reject(new Error('boom'));
+    const mailer = createMailer(config, { render: failing, logger: new CapturingLogger() });
+
+    const error = await mailer.send(message).catch((e: unknown) => e);
+    expect(error).toMatchObject({ message: 'Mail render failed', retryable: false });
+    expect(send).not.toHaveBeenCalled();
   });
 });

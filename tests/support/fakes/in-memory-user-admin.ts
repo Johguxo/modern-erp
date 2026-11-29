@@ -59,7 +59,12 @@ const nextId = (prefix: string) => {
 };
 
 export function createInMemoryUserAdmin(
-  options: { clock?: FixedClock; appUrl?: string } = {},
+  options: {
+    clock?: FixedClock;
+    appUrl?: string;
+    /** Marca que devuelve `tenants.tenantBrand` (por defecto, Genrent sin logo). */
+    brand?: { displayName: string; primaryColor: string | null; logoUrl: string | null };
+  } = {},
 ): InMemoryUserAdmin {
   const clock = options.clock ?? new FixedClock();
   const logger = new CapturingLogger();
@@ -165,7 +170,9 @@ export function createInMemoryUserAdmin(
     tenants: {
       tenantName: () => Promise.resolve('Genrent'),
       tenantBrand: () =>
-        Promise.resolve({ displayName: 'Genrent', primaryColor: '#C2410C', logoUrl: null }),
+        Promise.resolve(
+          options.brand ?? { displayName: 'Genrent', primaryColor: '#C2410C', logoUrl: null },
+        ),
       tenantTimezone: () => Promise.resolve('America/Lima'),
     },
     audit: {

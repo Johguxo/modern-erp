@@ -241,6 +241,20 @@ describe('inviteUser', () => {
     );
   });
 
+  it('la marca del cliente (logo y color) llega al mensaje de la invitación', async () => {
+    const brand = {
+      displayName: 'Genrent Perú',
+      primaryColor: '#0F766E',
+      logoUrl: 'https://public.test/t1/brand/logo.png',
+    };
+    const fake = createInMemoryUserAdmin({ brand });
+
+    await inviteUser(admin, input, fake.deps);
+    await fake.runAfterCommit();
+
+    expect(fake.sent[0]?.data).toMatchObject(brand);
+  });
+
   it('si el Mailer falla: emailSent false, la invitación y la auditoría quedan y se registra un warn sin el token', async () => {
     const fake = createInMemoryUserAdmin();
     fake.failMailer();

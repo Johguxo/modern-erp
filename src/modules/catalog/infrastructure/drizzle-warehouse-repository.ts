@@ -16,5 +16,14 @@ export function createDrizzleWarehouseRepository(db: DbExecutor): WarehouseRepos
         .limit(1);
       return row ?? null;
     },
+
+    async findById(tenantId, id) {
+      const [row] = await db
+        .select({ id: warehouses.id, code: warehouses.code, name: warehouses.name })
+        .from(warehouses)
+        .where(and(eq(warehouses.tenantId, tenantId), eq(warehouses.id, id)))
+        .limit(1);
+      return row ?? null;
+    },
   };
 }

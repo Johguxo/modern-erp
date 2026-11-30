@@ -116,6 +116,8 @@ export interface WarehouseView {
 
 export interface WarehouseRepository {
   findDefault(tenantId: string): Promise<WarehouseView | null>;
+  /** Solo si el almacén es del tenant (la FK de otras tablas no mira el tenant). */
+  findById(tenantId: string, id: string): Promise<WarehouseView | null>;
 }
 
 interface AuditDeps {

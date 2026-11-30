@@ -7,7 +7,7 @@ import { UNKNOWN_CLIENT } from '@/shared/ports/client-info';
 
 import { getCatalogLabels } from './get-catalog-labels';
 import { getCatalogRefs } from './get-catalog-refs';
-import { getDefaultWarehouse } from './get-default-warehouse';
+import { getDefaultWarehouse, warehouseExists } from './get-default-warehouse';
 import { listProducts } from './list-products';
 import type {
   CostCenterFields,
@@ -110,6 +110,11 @@ const PRODUCT = {
   category: null,
   referencePrice: '1.5000',
   currency: 'PEN' as const,
+};
+
+const NO_WAREHOUSES = {
+  findDefault: () => Promise.resolve(null),
+  findById: () => Promise.resolve(null),
 };
 
 describe('upsertProduct', () => {
@@ -236,9 +241,9 @@ describe('lecturas', () => {
     await expect(
       searchProducts(NOBODY, { q: 'a' }, { products: s.products, stock: NO_STOCK }),
     ).rejects.toThrow(ForbiddenError);
-    await expect(
-      getDefaultWarehouse(NOBODY, { warehouses: { findDefault: () => Promise.resolve(null) } }),
-    ).rejects.toThrow(ForbiddenError);
+    await expect(getDefaultWarehouse(NOBODY, { warehouses: NO_WAREHOUSES })).rejects.toThrow(
+      ForbiddenError,
+    );
   });
 
   it('searchProducts acota el límite a 50', async () => {
@@ -315,16 +320,19 @@ describe('lecturas', () => {
     for (const permission of ['inventory.manage', 'requests.deliver'] as const) {
       await expect(
         getDefaultWarehouse(makeCtx({ permissions: [permission] }), {
-          warehouses: { findDefault: () => Promise.resolve(warehouse) },
+          warehouses: {
+            findDefault: () => Promise.resolve(warehouse),
+            findById: () => Promise.resolve(warehouse),
+          },
         }),
       ).resolves.toEqual(warehouse);
     }
   });
 
   it('getDefaultWarehouse: NotFoundError si no hay', async () => {
-    await expect(
-      getDefaultWarehouse(REQUESTER, { warehouses: { findDefault: () => Promise.resolve(null) } }),
-    ).rejects.toThrow(NotFoundError);
+    await expect(getDefaultWarehouse(REQUESTER, { warehouses: NO_WAREHOUSES })).rejects.toThrow(
+      NotFoundError,
+    );
   });
 });
 
@@ -441,5 +449,22 @@ describe('getCatalogLabels', () => {
         },
       ),
     ).rejects.toThrow(ForbiddenError);
+  });
+});
+
+describe('warehouseExists', () => {
+  it('true solo si el repositorio lo encuentra, y exige permiso', async () => {
+    const warehouse = { id: 'w1', code: 'PRINCIPAL', name: 'Principal' };
+    const found = {
+      findDefault: () => Promise.resolve(warehouse),
+      findById: () => Promise.resolve(warehouse),
+    };
+    await expect(warehouseExists(REQUESTER, 'w1', { warehouses: found })).resolves.toBe(true);
+    await expect(warehouseExists(REQUESTER, 'w2', { warehouses: NO_WAREHOUSES })).resolves.toBe(
+      false,
+    );
+    await expect(warehouseExists(NOBODY, 'w1', { warehouses: found })).rejects.toThrow(
+      ForbiddenError,
+    );
   });
 });

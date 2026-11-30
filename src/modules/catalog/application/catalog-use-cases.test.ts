@@ -250,6 +250,17 @@ describe('lecturas', () => {
     expect(received).toBe(50);
   });
 
+  it('getDefaultWarehouse también sirve a quien mueve stock', async () => {
+    const warehouse = { id: 'w1', code: 'PRINCIPAL', name: 'Principal' };
+    for (const permission of ['inventory.manage', 'requests.deliver'] as const) {
+      await expect(
+        getDefaultWarehouse(makeCtx({ permissions: [permission] }), {
+          warehouses: { findDefault: () => Promise.resolve(warehouse) },
+        }),
+      ).resolves.toEqual(warehouse);
+    }
+  });
+
   it('getDefaultWarehouse: NotFoundError si no hay', async () => {
     await expect(
       getDefaultWarehouse(REQUESTER, { warehouses: { findDefault: () => Promise.resolve(null) } }),
@@ -324,7 +335,11 @@ describe('quien solo corrige líneas (requests.correct_line)', () => {
     const labels = await getCatalogLabels(
       CORRECTOR,
       { equipmentIds: [], costCenterIds: [costCenterId] },
-      { equipment: memoryRepo<never, never>(), costCenters: s.costCenters },
+      {
+        equipment: memoryRepo<never, never>(),
+        costCenters: s.costCenters,
+        products: s.products,
+      },
     );
     expect(labels.costCenters.map((c) => c.id)).toEqual([costCenterId]);
   });
@@ -341,7 +356,11 @@ describe('getCatalogLabels', () => {
     const labels = await getCatalogLabels(
       READER,
       { equipmentIds: [], costCenterIds: [costCenterId, costCenterId] },
-      { costCenters: s.costCenters, equipment: memoryRepo<never, never>() },
+      {
+        costCenters: s.costCenters,
+        equipment: memoryRepo<never, never>(),
+        products: s.products,
+      },
     );
 
     expect(labels.costCenters).toEqual([{ id: costCenterId, code: 'CC-1', name: 'Centro' }]);
@@ -354,7 +373,11 @@ describe('getCatalogLabels', () => {
       getCatalogLabels(
         NOBODY,
         { equipmentIds: [], costCenterIds: [] },
-        { costCenters: s.costCenters, equipment: memoryRepo<never, never>() },
+        {
+          costCenters: s.costCenters,
+          equipment: memoryRepo<never, never>(),
+          products: s.products,
+        },
       ),
     ).rejects.toThrow(ForbiddenError);
   });

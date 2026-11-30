@@ -1,7 +1,7 @@
 // E0-H3 · Ayudas para traducir errores de Postgres en los repositorios (decisión 11 del plan).
 import { describe, expect, it } from 'vitest';
 
-import { isUniqueViolation, pgErrorCode, PG_UNIQUE_VIOLATION } from './errors';
+import { isNumericOutOfRange, isUniqueViolation, pgErrorCode, PG_UNIQUE_VIOLATION } from './errors';
 
 /** Forma de un error de postgres-js. */
 function pgError(code: string, constraint?: string) {
@@ -58,5 +58,17 @@ describe('isUniqueViolation', () => {
   it('false para otro SQLSTATE o un error que no es de Postgres', () => {
     expect(isUniqueViolation(pgError('23503', 'x_key'), 'x_key')).toBe(false);
     expect(isUniqueViolation(new Error('boom'))).toBe(false);
+  });
+});
+
+describe('isNumericOutOfRange', () => {
+  it('true para 22003, también envuelto por Drizzle', () => {
+    expect(isNumericOutOfRange(pgError('22003'))).toBe(true);
+    expect(isNumericOutOfRange(drizzleWrapped(pgError('22003')))).toBe(true);
+  });
+
+  it('false para otros códigos y errores sin SQLSTATE', () => {
+    expect(isNumericOutOfRange(pgError('23505'))).toBe(false);
+    expect(isNumericOutOfRange(new Error('boom'))).toBe(false);
   });
 });

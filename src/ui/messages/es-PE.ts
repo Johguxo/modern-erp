@@ -238,6 +238,10 @@ export const messages = {
         invalid_price: () =>
           'usa punto decimal, hasta 4 decimales y sin separador de miles (por ejemplo 1250.50).',
         invalid_currency: () => 'debe ser PEN o USD.',
+        quantity_out_of_range: () => 'La cantidad es demasiado grande. Ingresa un valor menor.',
+        movement_key_reused: () =>
+          'Este movimiento de stock ya se registró con otros datos. Recarga la página y revisa el stock.',
+        insufficient_stock: () => 'No hay stock suficiente para registrar este movimiento.',
         price_required: () => 'ingresa el precio o quita la moneda.',
         duplicate_in_file: (p: Params) =>
           `el código ya aparece en la fila ${p.firstRow ?? '?'}; solo se importa la primera.`,

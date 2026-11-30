@@ -1,5 +1,6 @@
 // E6-H1 · recordMovement contra la base real: libro y saldo en la misma transacción, reversión,
 // idempotencia, desborde, permisos y aislamiento entre tenants (producto de B usado desde A).
+import Decimal from 'decimal.js';
 import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -240,6 +241,34 @@ describe('permisos y tenants', () => {
     expect(await countMovements(B, foreign)).toBe(0);
     expect(await readLevel(B, foreign)).toBeNull();
     expect(await readLevel(A, foreign)).toBeNull();
+  });
+
+  it('con warehouseId usa ese almacén del tenant; el de otro tenant es NotFound y nada se escribe', async () => {
+    const ctx = inventoryCtx(A);
+    const product = A.productIds.noPrice;
+    const levelBefore = await readLevel(A, product);
+    const movementsBefore = await countMovements(A, product);
+    const own = await runInventory(ctx, (deps) =>
+      recordMovement(
+        ctx,
+        recordMovementContract.inputSchema.parse({
+          warehouseId: A.warehouseId,
+          items: [initial(product, '2')],
+        }),
+        deps,
+      ),
+    );
+    expect(own.warehouseId).toBe(A.warehouseId);
+
+    const foreign = recordMovementContract.inputSchema.parse({
+      warehouseId: B.warehouseId,
+      items: [initial(product, '2')],
+    });
+    await expect(
+      runInventory(ctx, (deps) => recordMovement(ctx, foreign, deps)),
+    ).rejects.toMatchObject({ name: 'NotFoundError', reason: 'warehouse_not_found' });
+    expect(await readLevel(A, product)).toBe(new Decimal(levelBefore ?? '0').plus(2).toFixed(3));
+    expect(await countMovements(A, product)).toBe(movementsBefore + 1);
   });
 
   it('el saldo de B no se ve ni se mezcla con el de A', async () => {

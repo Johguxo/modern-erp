@@ -186,6 +186,21 @@ function buildMessage(
           submittedAt: request.submittedAt,
         },
       };
+    case 'reminder':
+      return {
+        ...envelope,
+        template: 'approvals.step_pending',
+        data: {
+          ...summary,
+          recipientName: contact.fullName,
+          stepName: stringOf(event.data.stepName, ''),
+          reconfirmation: notice.reconfirmation,
+          submittedAt: request.submittedAt,
+          reminder: true,
+          pendingSince:
+            typeof event.data.pendingSince === 'string' ? event.data.pendingSince : null,
+        },
+      };
     case 'no_assignees':
       return {
         ...envelope,

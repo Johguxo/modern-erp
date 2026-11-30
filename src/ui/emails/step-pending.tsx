@@ -12,9 +12,25 @@ import { FallbackLink, requesterOf, SummaryBlock, summaryRows } from './request-
 const m = messages.emails;
 
 export function stepPendingSubject(data: StepPendingMailData): string {
+  if (data.reminder) {
+    return data.reconfirmation
+      ? m.stepPending.subjectReminderReconfirmation(data.number)
+      : m.stepPending.subjectReminder(data.number);
+  }
   return data.reconfirmation
     ? m.stepPending.subjectReconfirmation(data.number)
     : m.stepPending.subject(data.number);
+}
+
+function intro(data: StepPendingMailData): string {
+  if (data.reminder) {
+    return data.reconfirmation
+      ? m.stepPending.introReminderReconfirmation(data.number)
+      : m.stepPending.introReminder(data.number, requesterOf(data));
+  }
+  return data.reconfirmation
+    ? m.stepPending.introReconfirmation(data.number)
+    : m.stepPending.intro(data.number, requesterOf(data));
 }
 
 export function StepPending({
@@ -44,14 +60,19 @@ export function StepPending({
       primaryColor={data.primaryColor}
       locale={locale}
       title={title}
-      preview={m.stepPending.preview(data.number, requesterOf(data))}
+      preview={
+        data.reminder
+          ? m.stepPending.previewReminder(data.number)
+          : m.stepPending.preview(data.number, requesterOf(data))
+      }
     >
       <Text style={paragraph}>{m.greeting(data.recipientName)}</Text>
-      <Text style={paragraph}>
-        {data.reconfirmation
-          ? m.stepPending.introReconfirmation(data.number)
-          : m.stepPending.intro(data.number, requesterOf(data))}
-      </Text>
+      <Text style={paragraph}>{intro(data)}</Text>
+      {data.reminder && data.pendingSince ? (
+        <Text style={paragraph}>
+          {m.stepPending.pendingSince(formatDateTime(data.pendingSince, timezone, 'date'))}
+        </Text>
+      ) : null}
       <SummaryBlock rows={rows} />
       <EmailButton href={data.url}>{m.stepPending.cta}</EmailButton>
       <FallbackLink href={data.url} />

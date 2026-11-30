@@ -24,3 +24,12 @@ export interface PlatformCtx {
   readonly userId: string;
   readonly requestId: string;
 }
+
+/**
+ * Contexto de un job de sistema (ADR-011): sin usuario ni permisos, solo el tenant sobre el que
+ * actúa. Los casos de uso que lo reciben escriben eventos con `actor_type 'system'`.
+ */
+export interface SystemCtx {
+  readonly tenantId: string;
+  readonly requestId: string;
+}

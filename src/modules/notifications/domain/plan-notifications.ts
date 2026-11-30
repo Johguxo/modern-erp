@@ -21,6 +21,7 @@ export const NOTICE_KINDS = [
   'rejected',
   'changes_requested',
   'line_corrected',
+  'reminder',
 ] as const;
 export type NoticeKind = (typeof NOTICE_KINDS)[number];
 
@@ -50,6 +51,11 @@ export interface Notice {
   readonly reconfirmation: boolean;
   /** En «aprobado», el evento de la última firma (quién y con qué comentario). */
   readonly decision: NotificationEvent | null;
+  /**
+   * Parte extra de la clave de idempotencia. Solo en los recordatorios: la fecha UTC del evento,
+   * para que cada día tenga su correo aunque el paso y el usuario sean los mismos (E5-H3).
+   */
+  readonly keySuffix: string | null;
 }
 
 const isString = (value: unknown): value is string => typeof value === 'string';
@@ -72,7 +78,13 @@ export function planNotifications(input: {
   const requester: Audience = { type: 'users', userIds: [requesterId] };
 
   return events.flatMap((event): Notice[] => {
-    const base = { event, scopeId: event.stepId ?? event.id, excludeUserId: null, decision: null };
+    const base = {
+      event,
+      scopeId: event.stepId ?? event.id,
+      excludeUserId: null,
+      decision: null,
+      keySuffix: null,
+    };
     switch (event.type) {
       case 'step_pending': {
         const assigneeIds = stringList(event.data.assigneeIds);
@@ -142,6 +154,17 @@ export function planNotifications(input: {
             reconfirmation: event.data.reconfirmation === true,
           },
         ];
+      case 'reminder_sent':
+        // Cada recordatorio es un correo propio, a los asignados que aún no deciden (E5-H3).
+        return [
+          {
+            ...base,
+            kind: 'reminder',
+            audience: { type: 'users', userIds: stringList(event.data.recipientIds) },
+            reconfirmation: event.data.stepKind === 'reconfirmation',
+            keySuffix: event.createdAt.toISOString().slice(0, 10),
+          },
+        ];
       default:
         // submitted, resubmitted, cancelled, reconfirmation_requested...: sin correo.
         return [];
@@ -156,9 +179,11 @@ export function recipientsOf(notice: Notice, permissionHolders: readonly string[
 }
 
 /**
- * Clave de idempotencia de un correo: `{tipo}/{paso o evento}/{usuario}`. Estable entre
- * reintentos del job, así que Resend no duplica lo que ya envió.
+ * Clave de idempotencia de un correo: `{tipo}/{paso o evento}/{usuario}`, y en los recordatorios
+ * además `/{fecha UTC}`. Estable entre reintentos del job, así que Resend no duplica lo que ya
+ * envió.
  */
 export function mailKey(notice: Notice, userId: string): string {
-  return `${notice.kind}/${notice.scopeId}/${userId}`;
+  const key = `${notice.kind}/${notice.scopeId}/${userId}`;
+  return notice.keySuffix === null ? key : `${key}/${notice.keySuffix}`;
 }

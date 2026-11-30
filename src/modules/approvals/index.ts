@@ -7,6 +7,14 @@ export {
   type PolicyAdminExtras,
 } from './infrastructure/deps';
 export {
+  recordDueReminders,
+  type RecordedReminder,
+  type RecordRemindersInput,
+  type RecordRemindersOutput,
+} from './application/record-due-reminders';
+export type { RecordRemindersDeps, ReminderStore } from './application/ports';
+export { remindersJobPayloadSchema, type RemindersJobPayload } from './contracts/reminders-job';
+export {
   createApprovalEngine,
   type ApprovalEngine,
   type ApprovalEngineExtras,

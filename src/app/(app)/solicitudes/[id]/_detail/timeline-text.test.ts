@@ -14,6 +14,13 @@ describe('stepTitle', () => {
     expect(stepTitle({ kind: 'step_signed', stepName: null })).toBe('Aprobación parcial');
   });
 
+  it('el recordatorio dice «Recordatorio enviado · paso»', () => {
+    expect(stepTitle({ kind: 'reminder_sent', stepName: 'Almacén' })).toBe(
+      'Recordatorio enviado · Almacén',
+    );
+    expect(stepTitle({ kind: 'reminder_sent', stepName: null })).toBe('Recordatorio enviado');
+  });
+
   it('el paso pendiente o en espera muestra su nombre', () => {
     expect(stepTitle({ kind: 'approval', stepName: 'Gerencia local' })).toBe('Gerencia local');
   });

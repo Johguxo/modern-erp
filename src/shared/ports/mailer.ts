@@ -39,6 +39,10 @@ export interface StepPendingMailData extends RequestMailSummary {
   /** Paso «Reconfirmación» creado por una corrección que subió el total (E4-H4). */
   readonly reconfirmation: boolean;
   readonly submittedAt: string | null;
+  /** Recordatorio de un paso que sigue pendiente (E5-H3). */
+  readonly reminder?: boolean;
+  /** Desde cuándo espera el paso (ISO), solo en los recordatorios. */
+  readonly pendingSince?: string | null;
 }
 
 /** Paso sin aprobadores: a quien administra la política (`approvals.no_assignees`). */

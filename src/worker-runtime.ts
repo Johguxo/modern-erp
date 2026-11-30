@@ -1,10 +1,11 @@
 // Ciclo de vida del worker (ADR-001 regla 8), separado de src/worker.ts para poder probarlo.
 // Crea las colas y registra los consumidores de cada historia (hoy `catalog.import`, E2-H3,
-// `documents.render-pdf`, E5-H1, y `notifications.send-email`, E5-H2; los demás de E5 llegan con su
-// historia). Una cola sin consumidor real no se registra: un consumidor vacío daría por hechos jobs
+// `documents.render-pdf`, E5-H1, `notifications.send-email`, E5-H2, y `approvals.reminders`, E5-H3,
+// con su cron horario). Una cola sin consumidor real no se registra: un consumidor vacío daría por hechos jobs
 // reales.
 import { generateSofPdfDeps } from './composition/documents';
 import { sendNotificationsDeps } from './composition/notifications';
+import { createRemindersJob } from './composition/reminders';
 import { closeDatabases } from './db/admin';
 import { getEnv } from './env';
 import { createImportJobHandler } from './modules/catalog';
@@ -14,6 +15,9 @@ import { createPgBossRuntime, type JobRuntime } from './shared/adapters/pg-boss-
 import { getLogger } from './shared/adapters/pino-logger';
 import { systemClock } from './shared/adapters/system-clock';
 import { QUEUES } from './shared/ports/job-queue';
+
+/** Cron del job de recordatorios: al inicio de cada hora, en UTC (las franjas son horarias). */
+const REMINDERS_CRON = '0 * * * *';
 
 export interface RunningWorker {
   readonly runtime: JobRuntime;
@@ -50,6 +54,12 @@ export async function startWorker(
       deps: (tx) => sendNotificationsDeps(tx, { clock: systemClock, logger }),
     }),
   );
+  await runtime.work(
+    'approvals.reminders',
+    createRemindersJob({ clock: systemClock, logger, queue: runtime.queue }),
+  );
+  // Cada hora en punto (UTC). Va después de ensureQueues: pg-boss exige que la cola exista.
+  await runtime.schedule('approvals.reminders', REMINDERS_CRON, { tenantId: null });
   logger.info({ queues: QUEUES }, 'worker started');
 
   let stopping: Promise<void> | undefined;

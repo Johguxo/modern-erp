@@ -147,6 +147,48 @@ describe('planNotifications', () => {
   });
 });
 
+describe('recordatorios (E5-H3)', () => {
+  const reminder = (data: Record<string, unknown> = {}) =>
+    event('reminder_sent', {
+      id: 'ev-rem',
+      stepId: 's-1',
+      createdAt: new Date('2026-11-21T10:00:03.000Z'),
+      data: { recipientIds: [ANA, ROSA], stepName: 'Almacén', stepKind: 'normal', ...data },
+    });
+
+  it('reminder_sent avisa a los destinatarios del evento, sin excluir a nadie', () => {
+    const [notice, ...rest] = plan([reminder()]);
+
+    expect(rest).toEqual([]);
+    expect(notice).toMatchObject({
+      kind: 'reminder',
+      scopeId: 's-1',
+      reconfirmation: false,
+      excludeUserId: null,
+      keySuffix: '2026-11-21',
+      audience: { type: 'users', userIds: [ANA, ROSA] },
+    });
+  });
+
+  it('un paso de reconfirmación marca el recordatorio como reconfirmación', () => {
+    const [notice] = plan([reminder({ stepKind: 'reconfirmation' })]);
+
+    expect(notice?.reconfirmation).toBe(true);
+  });
+
+  it('la clave lleva la fecha UTC: {tipo}/{paso}/{usuario}/{fecha}', () => {
+    const [notice] = plan([reminder()]);
+
+    expect(notice && mailKey(notice, ANA)).toBe('reminder/s-1/u-ana/2026-11-21');
+  });
+
+  it('sin destinatarios válidos en el evento no hay a quién avisar', () => {
+    const [notice] = plan([reminder({ recipientIds: 'nadie' })]);
+
+    expect(notice && recipientsOf(notice, [])).toEqual([]);
+  });
+});
+
 describe('recipientsOf y mailKey', () => {
   it('deduplica a los asignados y usa los titulares del permiso en el aviso a administradores', () => {
     const [assigned, admins] = plan([

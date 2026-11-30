@@ -18,6 +18,7 @@ import type {
 import type { PlannedStep } from '../domain/plan-instance';
 import type { ApprovalTimelineSource } from '../domain/timeline';
 import type { Policy, PolicyStepSpec } from '../domain/policy';
+import type { ReminderCandidate } from '../domain/reminders';
 import type { DocType } from '../domain/route-preview';
 
 export interface PolicyRepository {
@@ -208,4 +209,41 @@ export interface ApprovalEngineDeps {
   readonly events: ApprovalEventLog;
   readonly clock: Clock;
   readonly logger: Logger;
+}
+
+// ── Recordatorios (E5-H3) ────────────────────────────────────────────────────────────────────
+
+/** Lecturas del tenant para los recordatorios; la transacción es la de `withSystemTenant`. */
+export interface ReminderStore {
+  /**
+   * Toma el lock de recordatorios del tenant hasta el fin de la transacción
+   * (`pg_try_advisory_xact_lock`). false si otra corrida lo tiene: esta se salta al tenant.
+   */
+  tryLock(tenantId: string): Promise<boolean>;
+  /**
+   * Pasos `pending` de rondas `in_progress` con `pending_since <= olderThan` a los que ya les toca
+   * recordatorio en `now` (con `defaultHours` si la política no define `reminder_hours`) y con al
+   * menos un asignado pendiente. El filtro va antes del `limit`, así que un paso nuevo vencido no
+   * queda detrás de pasos antiguos ya recordados. Los más antiguos primero y hasta `limit`: con el
+   * `settings` de su política, la franja del último `reminder_sent` del paso y los asignados que
+   * aún no deciden y siguen activos (membresía y usuario).
+   */
+  candidates(
+    tenantId: string,
+    options: {
+      readonly now: Date;
+      readonly defaultHours: number;
+      readonly olderThan: Date;
+      readonly limit: number;
+    },
+  ): Promise<readonly ReminderCandidate[]>;
+}
+
+export interface RecordRemindersDeps {
+  /** `tenant_settings.notification_channels`; sin `email` no se escribe ningún evento. */
+  channels(tenantId: string): Promise<readonly string[]>;
+  store: ReminderStore;
+  events: Pick<ApprovalEventLog, 'append'>;
+  clock: Clock;
+  logger: Logger;
 }

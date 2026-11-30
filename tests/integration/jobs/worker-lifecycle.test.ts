@@ -75,6 +75,19 @@ describe('ciclo de vida del worker', () => {
   }, 60_000);
 });
 
+describe('cron de recordatorios (E5-H3)', () => {
+  it('arrancar el worker dos veces deja un solo schedule horario en UTC', async () => {
+    for (let run = 0; run < 2; run += 1) {
+      const worker = await startWorker({ schema: SCHEMA, applicationName: APP_NAME });
+      await worker.stop();
+    }
+
+    const rows = await observer<{ name: string; cron: string; timezone: string }[]>`
+      select name, cron, timezone from ${observer(SCHEMA)}.schedule`;
+    expect(rows).toEqual([{ name: 'approvals.reminders', cron: '0 * * * *', timezone: 'UTC' }]);
+  }, 60_000);
+});
+
 /** Solo lo mínimo para que Node arranque; nada del entorno real del desarrollador. */
 function baseEnv(): Record<string, string> {
   const keys = ['PATH', 'SystemRoot', 'windir', 'TEMP', 'TMP', 'HOME'];

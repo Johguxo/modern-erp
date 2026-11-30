@@ -18,7 +18,7 @@ export interface UserScope {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function assertUuid(name: string, value: string): void {
+export function assertUuid(name: string, value: string): void {
   if (!UUID.test(value)) {
     // Error de programación (el ctx siempre trae UUIDs), no un error de dominio.
     throw new Error(`${name} debe ser un UUID.`);

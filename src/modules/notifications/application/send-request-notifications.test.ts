@@ -128,6 +128,33 @@ describe('sendRequestNotifications', () => {
     });
   });
 
+  it('un recordatorio sale como paso pendiente con su marca y una clave por día', async () => {
+    const reminder = event('ev-rem', 'reminder_sent', {
+      stepId: 's-1',
+      createdAt: new Date('2026-11-21T10:00:03.000Z'),
+      data: {
+        recipientIds: [ANA],
+        stepName: 'Almacén',
+        stepKind: 'normal',
+        pendingSince: '2026-11-20T14:00:00.000Z',
+      },
+    });
+    const { deps, sent } = setup({ events: [reminder] });
+
+    await expect(run(['ev-rem'], deps)).resolves.toEqual({ sent: 1, skipped: 0 });
+
+    expect(sent[0]).toMatchObject({
+      template: 'approvals.step_pending',
+      idempotencyKey: 'reminder/s-1/u-ana/2026-11-21',
+      data: {
+        reminder: true,
+        reconfirmation: false,
+        stepName: 'Almacén',
+        pendingSince: '2026-11-20T14:00:00.000Z',
+      },
+    });
+  });
+
   it('sin el canal email no sale nada ni se leen los eventos', async () => {
     const { deps, sent } = setup({ events: [pending], channels: [] });
 

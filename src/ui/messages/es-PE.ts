@@ -506,6 +506,16 @@ export const messages = {
       introReconfirmation: (number: string) =>
         `Se corrigió una línea de la solicitud ${number} y necesitamos que la reconfirmes.`,
       reconfirmationName: 'Reconfirmación',
+      /** Recordatorio de un paso que sigue pendiente (E5-H3). */
+      subjectReminder: (number: string) => `Recordatorio: ${number} espera tu aprobación`,
+      subjectReminderReconfirmation: (number: string) =>
+        `Recordatorio: ${number} necesita tu reconfirmación`,
+      introReminder: (number: string, requester: string) =>
+        `Recordatorio: la solicitud ${number} de ${requester} sigue esperando tu aprobación.`,
+      introReminderReconfirmation: (number: string) =>
+        `Recordatorio: la reconfirmación de la solicitud ${number} sigue esperando tu aprobación.`,
+      previewReminder: (number: string) => `La solicitud ${number} sigue esperando tu aprobación.`,
+      pendingSince: (date: string) => `Pendiente desde ${date}`,
       cta: 'Revisar y aprobar',
     },
     noAssignees: {
@@ -810,6 +820,7 @@ export const messages = {
           changes_requested: 'Se pidieron cambios',
           line_corrected: 'Línea corregida',
           reconfirmation_requested: 'Reconfirmación pedida',
+          reminder_sent: 'Recordatorio enviado',
           approval: 'Aprobación',
           approved: 'Aprobada',
           delivery: 'Entrega en almacén',
@@ -820,6 +831,8 @@ export const messages = {
         approvedBy: (stepName: string) => `Aprobado por ${stepName}`,
         /** Firma parcial de un paso que exige a todos: «Aprobación parcial · Almacén». */
         signedBy: (stepName: string) => `Aprobación parcial · ${stepName}`,
+        /** «Recordatorio enviado · Almacén» (E5-H3). */
+        reminderSent: (stepName: string) => `Recordatorio enviado · ${stepName}`,
         /** «Línea 3 corregida» (E4-H4). */
         lineCorrected: (lineNo: number) => `Línea ${lineNo} corregida`,
         lineAdded: (lineNo: number) => `Línea ${lineNo} agregada`,

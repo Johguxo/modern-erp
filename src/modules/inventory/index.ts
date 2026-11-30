@@ -9,6 +9,7 @@ export type {
   StockRepository,
   StoredMovement,
 } from './application/ports';
+export { createStockReader } from './infrastructure/stock-reader';
 export { recordMovement } from './application/record-movement';
 export { getStockLevels } from './application/get-stock-levels';
 export type { NegativeStockPolicy } from './domain/balance';

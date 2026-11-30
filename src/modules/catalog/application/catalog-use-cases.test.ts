@@ -16,8 +16,10 @@ import type {
   MasterRepository,
   MasterView,
   ProductDeps,
+  ProductSearchDeps,
   ProductFields,
   ProductRepository,
+  StockReader,
   ProductView,
 } from './ports';
 import { searchProducts } from './search-products';
@@ -25,6 +27,9 @@ import { setCostCenterActive } from './set-cost-center-active';
 import { setProductActive } from './set-product-active';
 import { upsertCostCenter } from './upsert-cost-center';
 import { upsertProduct } from './upsert-product';
+
+/** Sin saldos registrados: todos los productos sin stock. */
+const NO_STOCK: StockReader = { levels: () => Promise.resolve(new Map()) };
 
 const MANAGER = makeCtx({ roles: ['admin'], permissions: ['catalog.manage', 'requests.create'] });
 const REQUESTER = makeCtx({ permissions: ['requests.create'] });
@@ -228,7 +233,9 @@ describe('lecturas', () => {
     await expect(
       listProducts(NOBODY, { q: null, status: 'all', page: 1, pageSize: 25 }, s.productDeps),
     ).rejects.toThrow(ForbiddenError);
-    await expect(searchProducts(NOBODY, { q: 'a' }, s.productDeps)).rejects.toThrow(ForbiddenError);
+    await expect(
+      searchProducts(NOBODY, { q: 'a' }, { products: s.products, stock: NO_STOCK }),
+    ).rejects.toThrow(ForbiddenError);
     await expect(
       getDefaultWarehouse(NOBODY, { warehouses: { findDefault: () => Promise.resolve(null) } }),
     ).rejects.toThrow(ForbiddenError);
@@ -243,11 +250,64 @@ describe('lecturas', () => {
           return Promise.resolve([]);
         },
       },
-    } as unknown as Pick<ProductDeps, 'products'>;
+      stock: NO_STOCK,
+    } as unknown as ProductSearchDeps;
 
     await searchProducts(REQUESTER, { q: ' tor ', limit: 500 }, deps);
 
     expect(received).toBe(50);
+  });
+
+  it('searchProducts agrega el stock por producto y null si no hay saldo', async () => {
+    const hit = (id: string) => ({
+      id,
+      code: id,
+      name: id,
+      unit: 'UND',
+      category: null,
+      referencePrice: null,
+      currency: null,
+    });
+    const asked: string[][] = [];
+    const stock: StockReader = {
+      levels: (_ctx, ids) => {
+        asked.push([...ids]);
+        return Promise.resolve(
+          new Map([
+            ['a', '14.000'],
+            ['c', '-2.500'],
+          ]),
+        );
+      },
+    };
+    const deps = {
+      products: { search: () => Promise.resolve([hit('a'), hit('b'), hit('c')]) },
+      stock,
+    } as unknown as ProductSearchDeps;
+
+    const { items } = await searchProducts(REQUESTER, { q: '' }, deps);
+
+    expect(items.map((i) => [i.id, i.stock])).toEqual([
+      ['a', '14.000'],
+      ['b', null],
+      ['c', '-2.500'],
+    ]);
+    expect(asked).toEqual([['a', 'b', 'c']]);
+  });
+
+  it('searchProducts sin resultados no consulta el stock', async () => {
+    let called = false;
+    const deps = {
+      products: { search: () => Promise.resolve([]) },
+      stock: {
+        levels: () => {
+          called = true;
+          return Promise.resolve(new Map());
+        },
+      },
+    } as unknown as ProductSearchDeps;
+    await expect(searchProducts(REQUESTER, { q: 'zzz' }, deps)).resolves.toEqual({ items: [] });
+    expect(called).toBe(false);
   });
 
   it('getDefaultWarehouse también sirve a quien mueve stock', async () => {
@@ -323,7 +383,8 @@ describe('quien solo corrige líneas (requests.correct_line)', () => {
     await expect(
       searchProducts(CORRECTOR, { q: 'tor', limit: 5 }, {
         products: { search: () => Promise.resolve([]) },
-      } as unknown as Pick<ProductDeps, 'products'>),
+        stock: NO_STOCK,
+      } as unknown as ProductSearchDeps),
     ).resolves.toEqual({ items: [] });
     await expect(upsertProduct(CORRECTOR, PRODUCT, s.productDeps)).rejects.toThrow(ForbiddenError);
   });

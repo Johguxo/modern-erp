@@ -32,6 +32,7 @@ const FIL: CatalogItem = {
   category: null,
   referencePrice: '12.5000',
   currency: 'PEN',
+  stock: '14.000',
 };
 const PER: CatalogItem = {
   id: '55555555-5555-4555-8555-555555555552',
@@ -41,6 +42,7 @@ const PER: CatalogItem = {
   category: null,
   referencePrice: '3.3333',
   currency: 'PEN',
+  stock: null,
 };
 const SIN: CatalogItem = {
   id: '55555555-5555-4555-8555-555555555553',
@@ -50,6 +52,7 @@ const SIN: CatalogItem = {
   category: null,
   referencePrice: null,
   currency: null,
+  stock: null,
 };
 
 const run = (actions: readonly EditorAction[], from: EditorState = emptyState()): EditorState =>

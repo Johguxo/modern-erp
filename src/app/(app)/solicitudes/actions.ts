@@ -5,7 +5,8 @@
 // catálogo es de lectura.
 import { createPreviewRouteDeps, previewRoute } from '@/modules/approvals';
 import { previewRouteContract } from '@/modules/approvals/contracts';
-import { createCatalogDeps, searchProducts } from '@/modules/catalog';
+import { createProductSearchDeps } from '@/composition/catalog';
+import { searchProducts } from '@/modules/catalog';
 import { searchProductsContract } from '@/modules/catalog/contracts';
 import {
   cancelRequest,
@@ -87,12 +88,13 @@ export const correctLineAction = action(
 
 // El buscador solo lee: sigue disponible en solo lectura (ADR-006). Lo usan quien crea SOF y quien
 // corrige líneas (E4-H4): la acción solo exige sesión y el caso de uso revisa que tenga
-// `catalog.manage`, `requests.create` o `requests.correct_line`.
+// `catalog.manage`, `requests.create` o `requests.correct_line`. Cada resultado trae el stock del
+// almacén por defecto (E6-H1), unido en la composición.
 export const searchCatalogAction = action(
   searchProductsContract,
   null,
   ({ ctx, input, tx, shared }) =>
-    searchProducts(ctx, input, createCatalogDeps(tx, catalogExtras(shared))),
+    searchProducts(ctx, input, createProductSearchDeps(tx, catalogExtras(shared))),
   { name: 'catalog.searchProducts', access: 'read' },
 );
 

@@ -7,7 +7,7 @@ import { UNKNOWN_CLIENT } from '@/shared/ports/client-info';
 
 import { getCatalogLabels } from './get-catalog-labels';
 import { getCatalogRefs } from './get-catalog-refs';
-import { getDefaultWarehouse } from './get-default-warehouse';
+import { getDefaultWarehouse, warehouseExists } from './get-default-warehouse';
 import { listProducts } from './list-products';
 import type {
   CostCenterFields,
@@ -16,8 +16,10 @@ import type {
   MasterRepository,
   MasterView,
   ProductDeps,
+  ProductSearchDeps,
   ProductFields,
   ProductRepository,
+  StockReader,
   ProductView,
 } from './ports';
 import { searchProducts } from './search-products';
@@ -25,6 +27,9 @@ import { setCostCenterActive } from './set-cost-center-active';
 import { setProductActive } from './set-product-active';
 import { upsertCostCenter } from './upsert-cost-center';
 import { upsertProduct } from './upsert-product';
+
+/** Sin saldos registrados: todos los productos sin stock. */
+const NO_STOCK: StockReader = { levels: () => Promise.resolve(new Map()) };
 
 const MANAGER = makeCtx({ roles: ['admin'], permissions: ['catalog.manage', 'requests.create'] });
 const REQUESTER = makeCtx({ permissions: ['requests.create'] });
@@ -105,6 +110,11 @@ const PRODUCT = {
   category: null,
   referencePrice: '1.5000',
   currency: 'PEN' as const,
+};
+
+const NO_WAREHOUSES = {
+  findDefault: () => Promise.resolve(null),
+  findById: () => Promise.resolve(null),
 };
 
 describe('upsertProduct', () => {
@@ -228,10 +238,12 @@ describe('lecturas', () => {
     await expect(
       listProducts(NOBODY, { q: null, status: 'all', page: 1, pageSize: 25 }, s.productDeps),
     ).rejects.toThrow(ForbiddenError);
-    await expect(searchProducts(NOBODY, { q: 'a' }, s.productDeps)).rejects.toThrow(ForbiddenError);
     await expect(
-      getDefaultWarehouse(NOBODY, { warehouses: { findDefault: () => Promise.resolve(null) } }),
+      searchProducts(NOBODY, { q: 'a' }, { products: s.products, stock: NO_STOCK }),
     ).rejects.toThrow(ForbiddenError);
+    await expect(getDefaultWarehouse(NOBODY, { warehouses: NO_WAREHOUSES })).rejects.toThrow(
+      ForbiddenError,
+    );
   });
 
   it('searchProducts acota el límite a 50', async () => {
@@ -243,17 +255,84 @@ describe('lecturas', () => {
           return Promise.resolve([]);
         },
       },
-    } as unknown as Pick<ProductDeps, 'products'>;
+      stock: NO_STOCK,
+    } as unknown as ProductSearchDeps;
 
     await searchProducts(REQUESTER, { q: ' tor ', limit: 500 }, deps);
 
     expect(received).toBe(50);
   });
 
+  it('searchProducts agrega el stock por producto y null si no hay saldo', async () => {
+    const hit = (id: string) => ({
+      id,
+      code: id,
+      name: id,
+      unit: 'UND',
+      category: null,
+      referencePrice: null,
+      currency: null,
+    });
+    const asked: string[][] = [];
+    const stock: StockReader = {
+      levels: (_ctx, ids) => {
+        asked.push([...ids]);
+        return Promise.resolve(
+          new Map([
+            ['a', '14.000'],
+            ['c', '-2.500'],
+          ]),
+        );
+      },
+    };
+    const deps = {
+      products: { search: () => Promise.resolve([hit('a'), hit('b'), hit('c')]) },
+      stock,
+    } as unknown as ProductSearchDeps;
+
+    const { items } = await searchProducts(REQUESTER, { q: '' }, deps);
+
+    expect(items.map((i) => [i.id, i.stock])).toEqual([
+      ['a', '14.000'],
+      ['b', null],
+      ['c', '-2.500'],
+    ]);
+    expect(asked).toEqual([['a', 'b', 'c']]);
+  });
+
+  it('searchProducts sin resultados no consulta el stock', async () => {
+    let called = false;
+    const deps = {
+      products: { search: () => Promise.resolve([]) },
+      stock: {
+        levels: () => {
+          called = true;
+          return Promise.resolve(new Map());
+        },
+      },
+    } as unknown as ProductSearchDeps;
+    await expect(searchProducts(REQUESTER, { q: 'zzz' }, deps)).resolves.toEqual({ items: [] });
+    expect(called).toBe(false);
+  });
+
+  it('getDefaultWarehouse también sirve a quien mueve stock', async () => {
+    const warehouse = { id: 'w1', code: 'PRINCIPAL', name: 'Principal' };
+    for (const permission of ['inventory.manage', 'requests.deliver'] as const) {
+      await expect(
+        getDefaultWarehouse(makeCtx({ permissions: [permission] }), {
+          warehouses: {
+            findDefault: () => Promise.resolve(warehouse),
+            findById: () => Promise.resolve(warehouse),
+          },
+        }),
+      ).resolves.toEqual(warehouse);
+    }
+  });
+
   it('getDefaultWarehouse: NotFoundError si no hay', async () => {
-    await expect(
-      getDefaultWarehouse(REQUESTER, { warehouses: { findDefault: () => Promise.resolve(null) } }),
-    ).rejects.toThrow(NotFoundError);
+    await expect(getDefaultWarehouse(REQUESTER, { warehouses: NO_WAREHOUSES })).rejects.toThrow(
+      NotFoundError,
+    );
   });
 });
 
@@ -312,7 +391,8 @@ describe('quien solo corrige líneas (requests.correct_line)', () => {
     await expect(
       searchProducts(CORRECTOR, { q: 'tor', limit: 5 }, {
         products: { search: () => Promise.resolve([]) },
-      } as unknown as Pick<ProductDeps, 'products'>),
+        stock: NO_STOCK,
+      } as unknown as ProductSearchDeps),
     ).resolves.toEqual({ items: [] });
     await expect(upsertProduct(CORRECTOR, PRODUCT, s.productDeps)).rejects.toThrow(ForbiddenError);
   });
@@ -324,7 +404,11 @@ describe('quien solo corrige líneas (requests.correct_line)', () => {
     const labels = await getCatalogLabels(
       CORRECTOR,
       { equipmentIds: [], costCenterIds: [costCenterId] },
-      { equipment: memoryRepo<never, never>(), costCenters: s.costCenters },
+      {
+        equipment: memoryRepo<never, never>(),
+        costCenters: s.costCenters,
+        products: s.products,
+      },
     );
     expect(labels.costCenters.map((c) => c.id)).toEqual([costCenterId]);
   });
@@ -341,7 +425,11 @@ describe('getCatalogLabels', () => {
     const labels = await getCatalogLabels(
       READER,
       { equipmentIds: [], costCenterIds: [costCenterId, costCenterId] },
-      { costCenters: s.costCenters, equipment: memoryRepo<never, never>() },
+      {
+        costCenters: s.costCenters,
+        equipment: memoryRepo<never, never>(),
+        products: s.products,
+      },
     );
 
     expect(labels.costCenters).toEqual([{ id: costCenterId, code: 'CC-1', name: 'Centro' }]);
@@ -354,8 +442,29 @@ describe('getCatalogLabels', () => {
       getCatalogLabels(
         NOBODY,
         { equipmentIds: [], costCenterIds: [] },
-        { costCenters: s.costCenters, equipment: memoryRepo<never, never>() },
+        {
+          costCenters: s.costCenters,
+          equipment: memoryRepo<never, never>(),
+          products: s.products,
+        },
       ),
     ).rejects.toThrow(ForbiddenError);
+  });
+});
+
+describe('warehouseExists', () => {
+  it('true solo si el repositorio lo encuentra, y exige permiso', async () => {
+    const warehouse = { id: 'w1', code: 'PRINCIPAL', name: 'Principal' };
+    const found = {
+      findDefault: () => Promise.resolve(warehouse),
+      findById: () => Promise.resolve(warehouse),
+    };
+    await expect(warehouseExists(REQUESTER, 'w1', { warehouses: found })).resolves.toBe(true);
+    await expect(warehouseExists(REQUESTER, 'w2', { warehouses: NO_WAREHOUSES })).resolves.toBe(
+      false,
+    );
+    await expect(warehouseExists(NOBODY, 'w1', { warehouses: found })).rejects.toThrow(
+      ForbiddenError,
+    );
   });
 });

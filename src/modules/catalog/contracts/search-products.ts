@@ -21,6 +21,8 @@ export const outputSchema = z.object({
       /** Texto con 4 decimales; nunca number. */
       referencePrice: z.string().nullable(),
       currency: currencySchema.nullable(),
+      /** Stock del almacén por defecto, 3 decimales; null si no hay saldo registrado. */
+      stock: z.string().nullable(),
     }),
   ),
 });

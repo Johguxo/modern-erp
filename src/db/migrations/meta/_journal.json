@@ -176,6 +176,20 @@
       "when": 1795980835441,
       "tag": "0024_approval_steps_pending_since",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796073461838,
+      "tag": "0025_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796073474760,
+      "tag": "0026_inventory_privileges",
+      "breakpoints": true
     }
   ]
 }

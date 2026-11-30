@@ -71,7 +71,7 @@ El menú tiene un solo ítem «Catálogo» (→ `/configuracion/productos`, acti
 
 **2. Nuevo SOF**
 - Datos generales: solicitante (fijo, el usuario actual), equipo, centro de costo, motivo.
-- Buscador de catálogo con resultados en vivo (debounce de 250 ms): código, nombre, stock, precio, botón "Agregar". Agregar un producto que ya está suma 1 a la cantidad.
+- Buscador de catálogo con resultados en vivo (debounce de 250 ms): código, nombre, stock del almacén por defecto («Stock: 14»; «Stock: —» si no hay datos; en rojo si es negativo; E6-H1), precio, botón "Agregar". Agregar un producto que ya está suma 1 a la cantidad.
 - Tabla de ítems editable: cantidad, equipo por línea (por defecto el de la cabecera), quitar; subtotal y total calculados en el cliente para la vista y **recalculados en el servidor** al guardar.
 - Panel "Ruta de aprobación" con los pasos que aplicarán (`approvals.previewRoute`).
 - Botones: "Enviar a aprobación" (valida que haya al menos 1 ítem) y "Guardar borrador".

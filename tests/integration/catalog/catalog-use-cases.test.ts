@@ -18,6 +18,7 @@ import {
   upsertEquipment,
   upsertProduct,
   type CatalogDeps,
+  type StockReader,
 } from '@/modules/catalog';
 import { upsertProductContract } from '@/modules/catalog/contracts';
 import { ConflictError, ForbiddenError, NotFoundError } from '@/shared/errors';
@@ -39,6 +40,9 @@ const manager = (tenantId: string) =>
   });
 const requester = (tenantId: string) =>
   makeCtx({ tenantId, userId: U, permissions: ['requests.create'] });
+
+/** Estos casos no miran el stock (lo cubre tests/integration/inventory/search-stock.test.ts). */
+const NO_STOCK: StockReader = { levels: () => Promise.resolve(new Map()) };
 
 /** Una transacción de withTenant por llamada, como hace la entrega. */
 function run<T>(tenantId: string, fn: (deps: CatalogDeps) => Promise<T>): Promise<T> {
@@ -300,9 +304,9 @@ describe('searchProducts', () => {
   });
 
   const search = (q: string, limit?: number, tenant = A) =>
-    run(tenant, (d) => searchProducts(requester(tenant), { q, limit }, d)).then((r) =>
-      r.items.map((i) => i.code),
-    );
+    run(tenant, (d) =>
+      searchProducts(requester(tenant), { q, limit }, { products: d.products, stock: NO_STOCK }),
+    ).then((r) => r.items.map((i) => i.code));
 
   it('ordena código exacto, luego los que empiezan con q, luego por nombre', async () => {
     expect(await search('tor')).toEqual(['TOR', 'TOR-100', 'ABR-1']);
@@ -347,14 +351,24 @@ describe('searchProducts', () => {
         productContractInput('PRC-1', 'Con precio', { referencePrice: '3', currency: 'PEN' }),
         d,
       );
-      return searchProducts(requester(A), { q: 'PRC-1' }, d);
+      return searchProducts(
+        requester(A),
+        { q: 'PRC-1' },
+        { products: d.products, stock: NO_STOCK },
+      );
     });
     expect(withPrice.items[0]).toMatchObject({ referencePrice: '3.0000', currency: 'PEN' });
   });
 
   it('exige catalog.manage o requests.create', async () => {
     await expect(
-      run(A, (d) => searchProducts(makeCtx({ tenantId: A, permissions: [] }), { q: 'a' }, d)),
+      run(A, (d) =>
+        searchProducts(
+          makeCtx({ tenantId: A, permissions: [] }),
+          { q: 'a' },
+          { products: d.products, stock: NO_STOCK },
+        ),
+      ),
     ).rejects.toThrow(ForbiddenError);
   });
 });

@@ -99,6 +99,11 @@ describe('los repositorios filtran por tenantId sin RLS', () => {
     expect((await warehouseRepo().findDefault(B))?.id).toBe(idsB.warehouse);
   });
 
+  it('findById no devuelve el almacén de otro tenant', async () => {
+    expect((await warehouseRepo().findById(A, idsA.warehouse))?.id).toBe(idsA.warehouse);
+    expect(await warehouseRepo().findById(A, idsB.warehouse)).toBeNull();
+  });
+
   it('update con un id de otro tenant no modifica nada', async () => {
     await expect(
       productRepo().update(A, idsB.product, {

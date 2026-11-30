@@ -1,6 +1,7 @@
 // Puertos del catálogo (E2-H1). Las implementaciones Drizzle (infrastructure/) usan la transacción
 // de withTenant (RLS) y además filtran SIEMPRE por tenantId (primera defensa).
 import type { AuditLog } from '@/modules/identity';
+import type { Ctx } from '@/shared/context';
 import type { ClientInfo } from '@/shared/ports/client-info';
 
 import type { Currency } from '../domain/money';
@@ -79,6 +80,29 @@ export interface ProductSearchItem {
   readonly currency: Currency | null;
 }
 
+/** Un resultado de búsqueda con el stock del almacén por defecto (E6-H1). */
+export interface ProductSearchResult extends ProductSearchItem {
+  /** numeric(14,3) en texto (puede ser negativo); null si el producto no tiene saldo registrado. */
+  readonly stock: string | null;
+}
+
+/**
+ * Saldo de stock por producto. Es un puerto de catalog (catalog no importa inventory): lo
+ * implementa inventory y la composición los une (src/composition/catalog.ts).
+ */
+export interface StockReader {
+  /**
+   * Saldo del almacén por defecto de los productos pedidos. Los productos sin saldo registrado (o
+   * un tenant sin almacén) no aparecen en el mapa: el stock es desconocido, no cero.
+   */
+  levels(ctx: Ctx, productIds: readonly string[]): Promise<ReadonlyMap<string, string>>;
+}
+
+export interface ProductSearchDeps {
+  readonly products: ProductRepository;
+  readonly stock: StockReader;
+}
+
 export interface ProductRepository extends MasterRepository<ProductView, ProductFields> {
   /** Solo activos; ordena código exacto, prefijo y nombre. Con `q` vacío devuelve los primeros activos. */
   search(tenantId: string, q: string, limit: number): Promise<ProductSearchItem[]>;
@@ -92,6 +116,8 @@ export interface WarehouseView {
 
 export interface WarehouseRepository {
   findDefault(tenantId: string): Promise<WarehouseView | null>;
+  /** Solo si el almacén es del tenant (la FK de otras tablas no mira el tenant). */
+  findById(tenantId: string, id: string): Promise<WarehouseView | null>;
 }
 
 interface AuditDeps {

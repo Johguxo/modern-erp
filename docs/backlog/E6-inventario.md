@@ -4,17 +4,19 @@ Puede ir en paralelo con E5.
 
 ### E6-H1 · Stock y movimientos
 **Criterios de aceptación**
-- [ ] Tablas `stock_levels`, `stock_movements` con RLS; los movimientos son solo insert.
-- [ ] Caso de uso `recordMovement` que inserta el movimiento y actualiza el saldo en la misma transacción (prueba de concurrencia).
-- [ ] `searchProducts` (E2) muestra el stock del almacén por defecto.
+- [x] Tablas `stock_levels`, `stock_movements` con RLS; los movimientos son solo insert.
+- [x] Caso de uso `recordMovement` que inserta el movimiento y actualiza el saldo en la misma transacción (prueba de concurrencia).
+- [x] `searchProducts` (E2) muestra el stock del almacén por defecto.
 
-Estado: pendiente · Issue: [#28](https://github.com/Johguxo/modern-erp/issues/28)
+Estado: en revisión · Issue: [#28](https://github.com/Johguxo/modern-erp/issues/28)
 
 ### E6-H2 · Stock inicial desde Excel
 **Criterios de aceptación**
 - [ ] `/configuracion/stock`: plantilla, subida, vista previa y confirmación (mismo patrón que E2-H3).
 - [ ] Crea movimientos `initial`; si el producto no existe, la fila se marca con error.
 - [ ] Tabla de stock actual con búsqueda.
+
+> Nota (E6-H1): `initial` **suma** como cualquier movimiento; marcar con error las filas de productos que ya tienen movimientos (para no duplicar el stock). Llamar a `inventory.recordMovement` por lotes con la llave `import:<jobId>:<fila>` (idempotente ante reintentos del job; el worker reconstruye el `ctx` del creador con `resolveJobCtx`). El buscador ya muestra «Stock: —» hasta que se cargue el stock inicial.
 
 Estado: pendiente · Issue: [#29](https://github.com/Johguxo/modern-erp/issues/29)
 
@@ -28,5 +30,7 @@ Estado: pendiente · Issue: [#29](https://github.com/Johguxo/modern-erp/issues/2
 - [ ] E2E del flujo completo: crear → aprobar → entregar → ver el stock reducido.
 
 > Nota (E3-H4): el detalle ya muestra «Registrar entrega» (acción `deliver`, deshabilitada) a quien tiene `requests.deliver` en `approved`. Aquí: conectarla en `IMPLEMENTED_ACTIONS`.
+
+> Nota (E6-H1): la entrega llama a `inventory.recordMovement` una sola vez con todas las líneas (tipo `delivery_out`, llave `deliver:<requestLineId>`, `warehouseId` del documento) dentro de la transacción de `deliver`, por un puerto `StockRecorder` de `requests` implementado en `src/composition/requests.ts` (ADR-012). Guardar `negativeProductIds` como advertencia en el evento y pedir el PDF con `PdfScheduler` (ADR-009).
 
 Estado: pendiente · Issue: [#30](https://github.com/Johguxo/modern-erp/issues/30)

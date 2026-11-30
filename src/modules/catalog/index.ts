@@ -17,7 +17,10 @@ export type {
   EquipmentDeps,
   EquipmentView,
   ProductDeps,
+  ProductSearchDeps,
   ProductSearchItem,
+  ProductSearchResult,
+  StockReader,
   ProductView,
   StatusFilter,
   WarehouseDeps,
@@ -33,7 +36,7 @@ export { setEquipmentActive } from './application/set-equipment-active';
 export { listCostCenters } from './application/list-cost-centers';
 export { upsertCostCenter } from './application/upsert-cost-center';
 export { setCostCenterActive } from './application/set-cost-center-active';
-export { getDefaultWarehouse } from './application/get-default-warehouse';
+export { getDefaultWarehouse, warehouseExists } from './application/get-default-warehouse';
 export {
   getCatalogLabels,
   type CatalogLabel,

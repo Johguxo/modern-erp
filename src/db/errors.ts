@@ -4,6 +4,7 @@
 export const PG_UNIQUE_VIOLATION = '23505';
 export const PG_FOREIGN_KEY_VIOLATION = '23503';
 export const PG_INSUFFICIENT_PRIVILEGE = '42501';
+export const PG_NUMERIC_VALUE_OUT_OF_RANGE = '22003';
 
 interface PgErrorFields {
   code?: string;
@@ -37,4 +38,9 @@ export function isUniqueViolation(error: unknown, constraint?: string): boolean 
   const found = findPgError(error);
   if (found?.code !== PG_UNIQUE_VIOLATION) return false;
   return constraint === undefined || found.constraint === constraint;
+}
+
+/** Valor fuera del rango de un numeric (por ejemplo, un saldo que desborda numeric(14,3)). */
+export function isNumericOutOfRange(error: unknown): boolean {
+  return findPgError(error)?.code === PG_NUMERIC_VALUE_OUT_OF_RANGE;
 }

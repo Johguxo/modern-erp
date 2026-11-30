@@ -638,7 +638,8 @@ export const messages = {
       searchPlaceholder: 'Código o nombre del producto',
       add: 'Agregar',
       addItem: (code: string, name: string) => `Agregar ${code} ${name}`,
-      stock: 'Stock: —',
+      /** Stock del almacén por defecto; «—» si el producto no tiene saldo registrado (no es cero). */
+      stock: (quantity: string | null) => `Stock: ${quantity ?? '—'}`,
       noPrice: 'Sin precio',
       otherCurrency: 'Otra moneda',
       cannotAdd: (code: string) => `${code} no se puede agregar: otra moneda`,
@@ -1128,6 +1129,15 @@ export const messages = {
       line_not_found: () => 'Este ítem ya no existe en la solicitud. Recarga la página.',
       line_unchanged: () => 'No cambiaste nada en este ítem.',
       last_line: () => 'La solicitud debe conservar al menos un ítem.',
+      // Inventario (E6-H1).
+      quantity_out_of_range: () => 'La cantidad es demasiado grande. Ingresa un valor menor.',
+      movement_key_reused: () =>
+        'Este movimiento de stock ya se registró con otros datos. Recarga la página y revisa el stock.',
+      insufficient_stock: () => 'No hay stock suficiente para registrar este movimiento.',
+      movement_reference_required: () =>
+        'Este movimiento debe estar ligado a una solicitud y a uno de sus ítems.',
+      warehouse_not_found: () => 'El almacén elegido no existe o no es de tu empresa.',
+      product_not_found: () => 'Este producto no existe en el catálogo de tu empresa.',
       account_disabled: () => 'Tu cuenta está desactivada. Contacta al administrador de LinkUs.',
       // Importación del catálogo (E2-H3): el archivo en sí.
       file_unsupported: () => 'El archivo debe ser un Excel moderno (.xlsx) o un CSV (.csv).',

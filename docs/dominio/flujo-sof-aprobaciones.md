@@ -127,6 +127,7 @@ Es el requisito diferencial del producto. Una corrección **nunca borra** firmas
 
 - `deliver` solo desde `approved`. Por cada línea activa crea un `stock_movement` tipo `delivery_out` y descuenta `stock_levels` en el almacén del documento, en **una sola transacción**.
 - Si el stock no alcanza: el MVP **permite** la entrega dejando el stock negativo y marca una advertencia en el evento (Genrent aún no tiene inventario confiable). Configurable a futuro: `tenant_settings.inventory.allow_negative`.
+- Cómo se escribe (E6-H1, ADR-012): `inventory.recordMovement` recibe **todas las líneas en un lote**, en la transacción de la entrega (orden de bloqueo: solicitud → saldos ordenados por `productId`). Cada movimiento lleva la llave `deliver:<requestLineId>`, así que reintentar no descuenta dos veces. La política de negativos llega por `deps` (`allow` en el MVP) y el resultado marca los productos que quedaron en negativo.
 - Entregas parciales: fuera del MVP (el estado `partially_delivered` queda reservado).
 
 ## 6. Línea de tiempo (`approval_events`)

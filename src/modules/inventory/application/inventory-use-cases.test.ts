@@ -199,10 +199,11 @@ describe('recordMovement', () => {
 
   it('el permiso por tipo se revisa antes de validar los datos', async () => {
     const { deps } = setup();
-    const bad = { type: 'initial', productId: P1, quantity: '0' };
-    await expect(
-      recordMovement(DELIVERER, { items: [bad as never] } as never, deps),
-    ).rejects.toThrow(ForbiddenError);
+    // Cantidad inválida (0) que sí pasaría el permiso: debe ganar el Forbidden.
+    const input = { items: [{ ...parse([initial(P1, '1')]).items[0]!, quantity: '0.000' }] };
+    await expect(recordMovement(DELIVERER, { ...input, warehouseId: null }, deps)).rejects.toThrow(
+      ForbiddenError,
+    );
   });
 
   it('un producto que no es del tenant es NotFoundError y no escribe nada', async () => {

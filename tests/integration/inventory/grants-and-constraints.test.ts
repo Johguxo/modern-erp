@@ -169,21 +169,29 @@ describe('aislamiento entre tenants (RLS)', () => {
 });
 
 describe('checks e índices', () => {
-  const rejects = async (extra: Record<string, unknown>, constraint: string) => {
+  // Una fila puede violar varios checks a la vez; Postgres informa uno de ellos (orden no garantizado),
+  // así que se acepta cualquiera de los que aplican.
+  const rejects = async (extra: Record<string, unknown>, constraint: string | RegExp) => {
     const error = await capturePgError(() => insertMovement(A, extra));
     expect(error.code).toBe('23514');
-    expect(error.message).toContain(constraint);
+    if (typeof constraint === 'string') expect(error.message).toContain(constraint);
+    else expect(error.message).toMatch(constraint);
   };
 
   it('tipo inválido y cantidad cero', async () => {
-    await rejects({ type: 'transfer' }, 'stock_movements_type_check');
+    // Un tipo desconocido viola el check de tipo y también el de signo.
+    await rejects({ type: 'transfer' }, /stock_movements_(type|sign)_check/);
     await rejects({ type: 'adjustment', quantity: '0.000' }, 'stock_movements_quantity_nonzero');
   });
 
   it('el signo depende del tipo', async () => {
     await rejects({ type: 'initial', quantity: '-1.000' }, 'stock_movements_sign_check');
     await rejects({ type: 'receipt', quantity: '-1.000' }, 'stock_movements_sign_check');
-    await rejects({ type: 'delivery_out', quantity: '1.000' }, 'stock_movements_sign_check');
+    // Sin solicitud, una salida positiva viola el signo y también las referencias obligatorias.
+    await rejects(
+      { type: 'delivery_out', quantity: '1.000' },
+      /stock_movements_(sign|delivery_refs)_check/,
+    );
     await insertMovement(A, { type: 'adjustment', quantity: '-2.000' });
     await insertMovement(A, { type: 'adjustment', quantity: '2.000' });
   });

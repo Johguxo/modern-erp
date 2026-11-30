@@ -63,8 +63,8 @@
 
 | Tabla | Columnas clave | Notas |
 |---|---|---|
-| `stock_levels` | PK(`tenant_id`,`warehouse_id`,`product_id`), `quantity` numeric(14,3), `updated_at` | Saldo actual |
-| `stock_movements` | `tenant_id`, `warehouse_id`, `product_id`, `type` (`initial`,`delivery_out`,`adjustment`,`receipt`), `quantity` (signo según tipo), `request_id` null, `request_line_id` null, `actor_user_id`, `note` | Solo insert. El saldo se actualiza en la misma transacción |
+| `stock_levels` | PK(`tenant_id`,`warehouse_id`,`product_id`), `quantity` numeric(14,3), `updated_at` | Saldo actual (E6-H1). Puede quedar negativo (flujo §5). Sin fila = sin datos (se muestra «Stock: —»). `app_user`: sin DELETE; UPDATE solo de `quantity` y `updated_at` (0026, para el upsert atómico). RLS `tenantIsolation` |
+| `stock_movements` | `tenant_id`, `warehouse_id`, `product_id`, `type` (`initial`,`delivery_out`,`adjustment`,`receipt`), `quantity` numeric(14,3) con signo, `request_id` null, `request_line_id` null, `actor_user_id`, `note` null, `idempotency_key` null, `created_at` (`clock_timestamp()`) | Solo insert (`appendOnlyPolicies`; sin UPDATE/DELETE para `app_user`). Checks: tipo válido; `quantity <> 0`; signo según tipo (`initial`/`receipt` > 0, `delivery_out` < 0, `adjustment` cualquiera); `delivery_out` exige solicitud y línea; nota ≤ 500; llave ≤ 120. Índices: kárdex (`tenant_id`,`warehouse_id`,`product_id`,`created_at`), parcial por `request_id`, único parcial (`tenant_id`,`idempotency_key`). El saldo se actualiza en la misma transacción con `inventory.recordMovement` (ADR-012) |
 
 ## Módulo `documents`
 

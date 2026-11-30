@@ -14,7 +14,7 @@ Las épicas se hacen en orden; dentro de cada épica, las historias también, sa
 | E3 | Solicitudes SOF | E2 | En revisión |
 | E4 | Motor de aprobaciones | E3 | En revisión |
 | E5 | Documentos y avisos | E4 | En revisión |
-| E6 | Inventario y entrega | E4 | Pendiente (puede ir en paralelo con E5) |
+| E6 | Inventario y entrega | E4 | En curso |
 | E7 | Calidad, demo y despliegue | E5, E6 | Pendiente |
 
 ## Estado de cada historia

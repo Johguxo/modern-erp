@@ -49,6 +49,8 @@ const itemSchema = z
   });
 
 export const inputSchema = z.object({
+  /** Almacén del documento; sin él, el almacén por defecto del tenant. */
+  warehouseId: z.uuid().nullish(),
   items: z.array(itemSchema).min(1).max(MAX_ITEMS),
 });
 

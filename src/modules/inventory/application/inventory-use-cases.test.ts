@@ -19,6 +19,8 @@ import type {
 import { recordMovement } from './record-movement';
 
 const WAREHOUSE = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+const OTHER_WAREHOUSE = 'dddddddd-dddd-4ddd-8ddd-dddddddddddd';
+const FOREIGN_WAREHOUSE = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee';
 const P1 = '00000000-0000-4000-8000-000000000001';
 const P2 = '00000000-0000-4000-8000-000000000002';
 const P3 = '00000000-0000-4000-8000-000000000003';
@@ -71,6 +73,7 @@ function setup(options: { negativePolicy?: NegativeStockPolicy; known?: string[]
     stock,
     catalog: {
       defaultWarehouseId: () => Promise.resolve(WAREHOUSE),
+      warehouseExists: (_ctx, id) => Promise.resolve(id === WAREHOUSE || id === OTHER_WAREHOUSE),
       existingProductIds: (_ctx, ids) =>
         Promise.resolve(new Set(ids.filter((id) => known.has(id)))),
     },
@@ -161,6 +164,44 @@ describe('recordMovement', () => {
     // Un lote mixto necesita ambos permisos.
     await expect(
       recordMovement(STOCKER, parse([initial(P1, '1'), delivery(P1, '1')]), deps),
+    ).rejects.toThrow(ForbiddenError);
+  });
+
+  it('usa el almacén del lote si es del tenant y el por defecto si no viene', async () => {
+    const { stock, deps } = setup();
+    const chosen = await recordMovement(
+      STOCKER,
+      recordMovementContract.inputSchema.parse({
+        warehouseId: OTHER_WAREHOUSE,
+        items: [initial(P1, '1')],
+      }),
+      deps,
+    );
+    expect(chosen.warehouseId).toBe(OTHER_WAREHOUSE);
+    expect(stock.movements[0]?.warehouseId).toBe(OTHER_WAREHOUSE);
+
+    const byDefault = await recordMovement(STOCKER, parse([initial(P1, '1')]), deps);
+    expect(byDefault.warehouseId).toBe(WAREHOUSE);
+  });
+
+  it('un almacén que no es del tenant es NotFoundError warehouse_not_found y no escribe', async () => {
+    const { stock, deps } = setup();
+    const input = recordMovementContract.inputSchema.parse({
+      warehouseId: FOREIGN_WAREHOUSE,
+      items: [initial(P1, '1')],
+    });
+    await expect(recordMovement(STOCKER, input, deps)).rejects.toMatchObject({
+      name: 'NotFoundError',
+      reason: 'warehouse_not_found',
+    });
+    expect(stock.movements).toEqual([]);
+  });
+
+  it('el permiso por tipo se revisa antes de validar los datos', async () => {
+    const { deps } = setup();
+    const bad = { type: 'initial', productId: P1, quantity: '0' };
+    await expect(
+      recordMovement(DELIVERER, { items: [bad as never] } as never, deps),
     ).rejects.toThrow(ForbiddenError);
   });
 

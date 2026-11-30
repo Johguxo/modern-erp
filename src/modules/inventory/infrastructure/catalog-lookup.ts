@@ -6,6 +6,7 @@ import {
   createCatalogDeps,
   getCatalogLabels,
   getDefaultWarehouse,
+  warehouseExists,
   type CatalogExtras,
 } from '@/modules/catalog';
 
@@ -16,6 +17,10 @@ export function createInventoryCatalog(tx: DbExecutor, extras: CatalogExtras): I
   return {
     async defaultWarehouseId(ctx) {
       return (await getDefaultWarehouse(ctx, deps)).id;
+    },
+
+    warehouseExists(ctx, warehouseId) {
+      return warehouseExists(ctx, warehouseId, deps);
     },
 
     async existingProductIds(ctx, productIds) {

@@ -9,6 +9,8 @@ import type { MovementType } from '../domain/movement';
 export interface InventoryCatalog {
   /** NotFoundError si el tenant no tiene almacén por defecto. */
   defaultWarehouseId(ctx: Ctx): Promise<string>;
+  /** ¿El almacén es del tenant? La FK de los movimientos no mira el tenant. */
+  warehouseExists(ctx: Ctx, warehouseId: string): Promise<boolean>;
   /** Ids de `productIds` que existen en el tenant (activos o no). La FK no mira el tenant. */
   existingProductIds(ctx: Ctx, productIds: readonly string[]): Promise<ReadonlySet<string>>;
 }

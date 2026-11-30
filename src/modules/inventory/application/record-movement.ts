@@ -44,18 +44,21 @@ function prepare(item: Item, index: number): Prepared {
     quantity = parseQuantity(item.quantity);
   } catch {
     throw new ValidationError({
+      reason: 'quantity_invalid',
       message: 'Invalid quantity',
       fieldErrors: { quantity: ['invalid'] },
     });
   }
   if (!isQuantityAllowed(item.type, quantity)) {
     throw new ValidationError({
+      reason: 'quantity_invalid',
       message: `Invalid quantity for ${item.type}`,
       fieldErrors: { quantity: ['invalid'] },
     });
   }
   if (requiresRequestRefs(item.type) && (!item.requestId || !item.requestLineId)) {
     throw new ValidationError({
+      reason: 'movement_reference_required',
       message: `${item.type} requires requestId and requestLineId`,
       fieldErrors: { requestId: ['required'] },
     });
@@ -72,21 +75,42 @@ const sameMovement = (stored: StoredMovement, wanted: NewMovement): boolean =>
   stored.requestLineId === wanted.requestLineId;
 
 export async function recordMovement(ctx: Ctx, input: Input, deps: InventoryDeps): Promise<Output> {
-  const prepared = input.items.map(prepare);
-  for (const type of new Set(prepared.map((p) => p.item.type))) {
+  // Permiso por tipo antes de validar: quien no puede mover stock no aprende nada de las reglas.
+  for (const type of new Set(input.items.map((item) => item.type))) {
     requirePermission(ctx, permissionFor(type));
   }
+  const prepared = input.items.map(prepare);
 
-  const warehouseId = await deps.catalog.defaultWarehouseId(ctx);
+  let warehouseId: string;
+  if (input.warehouseId) {
+    // La FK no mira el tenant: el almacén pedido debe ser del tenant del ctx.
+    if (!(await deps.catalog.warehouseExists(ctx, input.warehouseId))) {
+      throw new NotFoundError({
+        reason: 'warehouse_not_found',
+        message: 'Warehouse not found in tenant',
+      });
+    }
+    warehouseId = input.warehouseId;
+  } else {
+    warehouseId = await deps.catalog.defaultWarehouseId(ctx);
+  }
   const productIds = [...new Set(prepared.map((p) => p.item.productId))];
   const existing = await deps.catalog.existingProductIds(ctx, productIds);
   if (productIds.some((id) => !existing.has(id))) {
-    throw new NotFoundError({ message: 'Product not found in tenant' });
+    throw new NotFoundError({
+      reason: 'product_not_found',
+      message: 'Product not found in tenant',
+    });
   }
 
-  // Orden fijo de locks: por producto y, dentro de un mismo producto, el de la entrada.
+  // Orden fijo de locks, binario y estable (sin localeCompare): producto, llave de idempotencia y
+  // posición en la entrada.
+  const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
   const ordered = [...prepared].sort(
-    (a, b) => a.item.productId.localeCompare(b.item.productId) || a.index - b.index,
+    (a, b) =>
+      cmp(a.item.productId, b.item.productId) ||
+      cmp(a.item.idempotencyKey ?? '', b.item.idempotencyKey ?? '') ||
+      a.index - b.index,
   );
 
   const results = new Map<number, Output['movements'][number]>();

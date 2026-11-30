@@ -82,6 +82,11 @@ export interface Accounts {
   trackTenantSlug(slug: string): void;
   /** E2-H2: producto activo (unidad UND, sin precio) en un tenant ya creado. */
   addProduct(tenantId: string, code: string, name: string): Promise<void>;
+  /**
+   * E6-H1: stock inicial (movimiento `initial` y saldo) de un producto del tenant, en su almacén por
+   * defecto. Requiere `addRequestCatalog` y un miembro del tenant (es el actor del movimiento).
+   */
+  addStock(tenantId: string, productCode: string, quantity: string): Promise<void>;
   /** E4-H4: equipo activo con el código y nombre que se indiquen, en un tenant ya creado. */
   addEquipment(tenantId: string, code: string, name: string): Promise<void>;
   /**
@@ -232,6 +237,28 @@ export function createAccounts(): Accounts {
         values (${tenantId}, ${code}, ${name}, 'UND')`;
     },
 
+    async addStock(tenantId, productCode, quantity) {
+      const [target] = await sql<{ warehouseId: string; productId: string; userId: string }[]>`
+        select w.id as "warehouseId", p.id as "productId", m.user_id as "userId"
+        from warehouses w
+        join products p on p.tenant_id = w.tenant_id and p.code = ${productCode}
+        join memberships m on m.tenant_id = w.tenant_id
+        where w.tenant_id = ${tenantId} and w.is_default
+        limit 1`;
+      if (!target) throw new Error('addStock: faltan almacén, producto o miembro en el tenant');
+      await sql`
+        insert into stock_movements
+          (tenant_id, warehouse_id, product_id, type, quantity, actor_user_id)
+        values
+          (${tenantId}, ${target.warehouseId}, ${target.productId}, 'initial', ${quantity},
+           ${target.userId})`;
+      await sql`
+        insert into stock_levels (tenant_id, warehouse_id, product_id, quantity)
+        values (${tenantId}, ${target.warehouseId}, ${target.productId}, ${quantity})
+        on conflict (tenant_id, warehouse_id, product_id)
+        do update set quantity = stock_levels.quantity + excluded.quantity`;
+    },
+
     async addEquipment(tenantId, code, name) {
       await sql`
         insert into equipment (tenant_id, code, name)
@@ -337,6 +364,8 @@ export function createAccounts(): Accounts {
           await sql`delete from approval_step_assignees where tenant_id in ${sql(tenantIds)}`;
           await sql`delete from approval_steps where tenant_id in ${sql(tenantIds)}`;
           await sql`delete from approval_instances where tenant_id in ${sql(tenantIds)}`;
+          await sql`delete from stock_movements where tenant_id in ${sql(tenantIds)}`;
+          await sql`delete from stock_levels where tenant_id in ${sql(tenantIds)}`;
           await sql`delete from request_line_revisions where tenant_id in ${sql(tenantIds)}`;
           await sql`delete from request_lines where tenant_id in ${sql(tenantIds)}`;
           await sql`delete from requests where tenant_id in ${sql(tenantIds)}`;

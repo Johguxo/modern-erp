@@ -27,6 +27,8 @@ import {
   requestLineRevisions,
   requestLines,
   requests,
+  stockLevels,
+  stockMovements,
   plans,
   subscriptions,
   tenantSettings,
@@ -230,6 +232,9 @@ export function createIdentityFixtures(): IdentityFixtures {
         await admin.delete(approvalInstances).where(inArray(approvalInstances.tenantId, tenantIds));
         // Archivos (E5-H1): apuntan a users (created_by).
         await admin.delete(files).where(inArray(files.tenantId, tenantIds));
+        // Inventario (E6-H1): los movimientos apuntan a solicitudes, líneas, productos y usuarios.
+        await admin.delete(stockMovements).where(inArray(stockMovements.tenantId, tenantIds));
+        await admin.delete(stockLevels).where(inArray(stockLevels.tenantId, tenantIds));
         // Solicitudes (E3-H1): primero, porque apuntan al catálogo y a users.
         await admin
           .delete(requestLineRevisions)

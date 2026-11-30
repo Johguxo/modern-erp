@@ -642,7 +642,8 @@ export const messages = {
       searchPlaceholder: 'Código o nombre del producto',
       add: 'Agregar',
       addItem: (code: string, name: string) => `Agregar ${code} ${name}`,
-      stock: 'Stock: —',
+      /** Stock del almacén por defecto; «—» si el producto no tiene saldo registrado (no es cero). */
+      stock: (quantity: string | null) => `Stock: ${quantity ?? '—'}`,
       noPrice: 'Sin precio',
       otherCurrency: 'Otra moneda',
       cannotAdd: (code: string) => `${code} no se puede agregar: otra moneda`,

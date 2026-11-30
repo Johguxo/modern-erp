@@ -9,6 +9,7 @@ import { Button } from '@/ui/components/button';
 import { Input } from '@/ui/components/input';
 import { Label } from '@/ui/components/label';
 import type { CurrencyCode } from '@/ui/format/money';
+import { formatQuantity, isNegativeQuantity } from '@/ui/format/quantity';
 import { messages } from '@/ui/messages/es-PE';
 
 import { searchCatalogAction } from '../actions';
@@ -113,7 +114,15 @@ export function CatalogSearch({
                   {product.code}
                 </span>
                 <span className="min-w-0 flex-[1_1_200px] text-sm">{product.name}</span>
-                <span className="text-[13px] text-muted-foreground">{t.stock}</span>
+                <span
+                  className={
+                    product.stock !== null && isNegativeQuantity(product.stock)
+                      ? 'text-[13px] text-destructive'
+                      : 'text-[13px] text-muted-foreground'
+                  }
+                >
+                  {t.stock(product.stock === null ? null : formatQuantity(product.stock))}
+                </span>
                 <span className="text-[13px] text-muted-foreground">
                   {product.referencePrice === null ? (
                     t.noPrice

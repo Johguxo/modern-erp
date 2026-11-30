@@ -122,6 +122,20 @@ describe('grants de app_user', () => {
       .where(eq(stockLevels.tenantId, A.tenantId));
     expect(row?.quantity).toBe('7.500');
   });
+
+  it('stock_levels: el upsert del saldo (ON CONFLICT DO UPDATE de cantidad y fecha) funciona', async () => {
+    const upsert = (setClause: ReturnType<typeof sql>) =>
+      withTenant(scope(A), (tx) =>
+        tx.execute(sql`
+          insert into stock_levels (tenant_id, warehouse_id, product_id, quantity)
+          values (${A.tenantId}, ${A.warehouseId}, ${A.productIds.filter}, '1.000')
+          on conflict (tenant_id, warehouse_id, product_id)
+          do update set ${setClause}`),
+      );
+
+    await upsert(sql`quantity = stock_levels.quantity + excluded.quantity, updated_at = now()`);
+    await expectDenied(() => upsert(sql`product_id = excluded.product_id`));
+  });
 });
 
 describe('aislamiento entre tenants (RLS)', () => {

@@ -244,6 +244,7 @@ export function createAccounts(): Accounts {
         join products p on p.tenant_id = w.tenant_id and p.code = ${productCode}
         join memberships m on m.tenant_id = w.tenant_id
         where w.tenant_id = ${tenantId} and w.is_default
+        order by m.created_at, m.user_id
         limit 1`;
       if (!target) throw new Error('addStock: faltan almacén, producto o miembro en el tenant');
       await sql`

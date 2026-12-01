@@ -17,6 +17,13 @@ const timeline = (page: Page) => page.getByRole('complementary', { name: t.timel
 const rowOf = (page: Page, text: string) => page.getByRole('row').filter({ hasText: text });
 // El signo menos puede salir como «-» o como «−» según el formato regional.
 const minus = (value: number) => new RegExp(`[-−]${value}(?!\\d)`);
+// En el diálogo, el saldo «después» va tras la flecha: no confundir con el dígito del código.
+const afterArrow = (value: number) => new RegExp(`→\\s*[-−]${value}(?!\\d)`);
+// En la tabla de stock, el saldo es la última celda de la fila.
+const balanceCell = (page: Page, code: string) => rowOf(page, code).getByRole('cell').last();
+// La cabecera del detalle del SOF (la que tiene las migas), no otro `header` de la página.
+const detailHeader = (page: Page) =>
+  page.locator('header').filter({ has: page.getByRole('navigation', { name: t.breadcrumbLabel }) });
 
 /** Sin scroll horizontal de la página. */
 async function expectNoPageOverflow(page: Page) {
@@ -109,11 +116,11 @@ test('crear, aprobar dos veces y entregar con la advertencia de stock negativo',
   await expect(warning.getByRole('listitem')).toHaveCount(2);
   const filRow = warning.getByRole('listitem').filter({ hasText: 'FIL-1' });
   await expect(filRow).toContainText('Filtro de aceite');
-  await expect(filRow).toContainText(minus(1));
+  await expect(filRow).toContainText(afterArrow(1));
   // PER-2 no tiene fila de saldo: el actual se muestra como «—».
   const perRow = warning.getByRole('listitem').filter({ hasText: 'PER-2' });
   await expect(perRow).toContainText(`${messages.stock.noStock} →`);
-  await expect(perRow).toContainText(minus(3));
+  await expect(perRow).toContainText(afterArrow(3));
   await expectNoPageOverflow(page);
 
   // «Volver» cierra sin entregar.
@@ -126,7 +133,7 @@ test('crear, aprobar dos veces y entregar con la advertencia de stock negativo',
   await dialog.getByRole('button', { name: deliver.submit, exact: true }).click();
   await expect(page).toHaveURL(/\?entregado=1$/);
   await expect(page.getByText(t.deliveredNotice('SOF-0001'))).toBeVisible();
-  await expect(page.locator('header').filter({ hasText: messages.status.delivered })).toBeVisible();
+  await expect(detailHeader(page)).toContainText(messages.status.delivered);
   await expect(button(page, t.actions.deliver)).toHaveCount(0);
   const delivery = timeline(page)
     .getByRole('listitem')
@@ -140,9 +147,9 @@ test('crear, aprobar dos veces y entregar con la advertencia de stock negativo',
 
   // El stock quedó reducido (y en negativo) en /configuracion/stock.
   await page.goto('/configuracion/stock');
-  await expect(rowOf(page, 'FIL-1')).toContainText(minus(1));
-  await expect(rowOf(page, 'PER-2')).toContainText(minus(3));
-  await expect(rowOf(page, 'SIN-3')).toContainText(messages.stock.noStock);
+  await expect(balanceCell(page, 'FIL-1')).toHaveText(minus(1));
+  await expect(balanceCell(page, 'PER-2')).toHaveText(minus(3));
+  await expect(balanceCell(page, 'SIN-3')).toHaveText(messages.stock.noStock);
 });
 
 test('el solicitante no ve el botón de entrega en su SOF aprobado', async ({ page, accounts }) => {
@@ -159,7 +166,7 @@ test('el solicitante no ve el botón de entrega en su SOF aprobado', async ({ pa
   await signIn(page, requester, /\/bandeja$/);
   await page.goto(`/solicitudes/${approvedId}`);
   await expect(page.getByRole('heading', { level: 1, name: /SOF-0701/ })).toBeVisible();
-  await expect(page.locator('header').filter({ hasText: messages.status.approved })).toBeVisible();
+  await expect(detailHeader(page)).toContainText(messages.status.approved);
   await expect(page.getByRole('button', { name: t.actions.deliver })).toHaveCount(0);
   await expect(page.getByText(t.actions.soon)).toHaveCount(0);
   await expectNoPageOverflow(page);

@@ -9,10 +9,15 @@
 // importan entre sí.
 import type { DbExecutor } from '@/db';
 import { createApprovalEngine } from '@/modules/approvals';
-import { createInventoryDeps, getStockLevels, recordMovement } from '@/modules/inventory';
-import { recordMovementContract } from '@/modules/inventory/contracts';
+import {
+  createInventoryDeps,
+  getStockLevels,
+  recordMovement,
+  recordMovementContract,
+} from '@/modules/inventory';
 import type { RequestsExtras, StockRecorder } from '@/modules/requests';
 import { UNKNOWN_CLIENT, type ClientInfo } from '@/shared/ports/client-info';
+import type { Ctx } from '@/shared/context';
 import type { Clock } from '@/shared/ports/clock';
 import type { Logger } from '@/shared/ports/logger';
 
@@ -29,56 +34,74 @@ export function createStockRecorder(
   extras: { readonly client: ClientInfo },
 ): StockRecorder {
   const deps = createInventoryDeps(tx, extras);
-  const levels: StockRecorder['levels'] = async (ctx, input) => {
-    const productIds = [...new Set(input.productIds)];
-    const found: { productId: string; quantity: string }[] = [];
-    for (let i = 0; i < productIds.length; i += LEVELS_BATCH) {
-      const batch = productIds.slice(i, i + LEVELS_BATCH);
-      const result = await getStockLevels(
-        ctx,
-        { warehouseId: input.warehouseId, productIds: batch },
-        deps,
-      );
-      found.push(...result.levels);
-    }
-    return found;
-  };
+  const levels = batchedLevels(async (ctx, input) => {
+    const result = await getStockLevels(ctx, input, deps);
+    return result.levels;
+  });
   return {
     levels,
     async deliver(ctx, input) {
-      const result = await recordMovement(
-        ctx,
-        recordMovementContract.inputSchema.parse({
-          warehouseId: input.warehouseId,
-          items: input.lines.map((line) => ({
-            type: 'delivery_out',
-            productId: line.productId,
-            quantity: line.quantity,
-            requestId: input.requestId,
-            requestLineId: line.lineId,
-            note: input.requestNumber,
-            idempotencyKey: `deliver:${line.lineId}`,
-          })),
-        }),
-        deps,
-      );
-      // El saldo final de cada producto negativo (un producto con varias líneas tiene varios
-      // movimientos): se lee tras el lote, con los locks aún tomados.
-      const negativeProductIds = result.negativeProductIds;
-      const finals = await levels(ctx, {
-        warehouseId: result.warehouseId,
-        productIds: negativeProductIds,
+      const parsed = recordMovementContract.inputSchema.safeParse({
+        warehouseId: input.warehouseId,
+        items: input.lines.map((line) => ({
+          type: 'delivery_out',
+          productId: line.productId,
+          quantity: line.quantity,
+          requestId: input.requestId,
+          requestLineId: line.lineId,
+          note: input.requestNumber,
+          idempotencyKey: `deliver:${line.lineId}`,
+        })),
       });
+      if (!parsed.success) {
+        throw new Error(
+          `El lote de la entrega ${input.requestNumber} no cumple el contrato de recordMovement: ${parsed.error.message}`,
+          { cause: parsed.error },
+        );
+      }
+      const result = await recordMovement(ctx, parsed.data, deps);
+      // El saldo final de cada producto negativo es el balance de su último movimiento del lote
+      // (un producto con varias líneas tiene varios): sin releer, con los locks aún tomados.
+      const lastBalance = new Map<string, string>();
+      for (const movement of result.movements)
+        lastBalance.set(movement.productId, movement.balance);
+      const negativeProductIds = result.negativeProductIds;
       return {
         negativeProductIds,
         negativeBalances: Object.fromEntries(
-          finals
-            .filter((level) => negativeProductIds.includes(level.productId))
-            .map((level) => [level.productId, level.quantity]),
+          negativeProductIds.flatMap((productId) => {
+            const balance = lastBalance.get(productId);
+            return balance === undefined ? [] : [[productId, balance]];
+          }),
         ),
         replayed: result.movements.some((movement) => movement.replayed),
       };
     },
+  };
+}
+
+/**
+ * Parte la consulta de saldos en lotes de `LEVELS_BATCH` productos distintos (el máximo de
+ * `getStockLevels`) y junta las respuestas.
+ */
+export function batchedLevels(
+  fetchBatch: (
+    ctx: Ctx,
+    input: { warehouseId: string; productIds: string[] },
+  ) => Promise<readonly { productId: string; quantity: string }[]>,
+): StockRecorder['levels'] {
+  return async (ctx, input) => {
+    const productIds = [...new Set(input.productIds)];
+    const found: { productId: string; quantity: string }[] = [];
+    for (let i = 0; i < productIds.length; i += LEVELS_BATCH) {
+      found.push(
+        ...(await fetchBatch(ctx, {
+          warehouseId: input.warehouseId,
+          productIds: productIds.slice(i, i + LEVELS_BATCH),
+        })),
+      );
+    }
+    return found;
   };
 }
 

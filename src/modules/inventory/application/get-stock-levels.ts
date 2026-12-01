@@ -1,5 +1,6 @@
-// Saldo de un almacén (por defecto, el almacén por defecto) para hasta 50 productos. Solo lectura: lo usan quien administra
-// inventario o catálogo, quien crea o corrige SOF y quien entrega.
+// Saldo de un almacén (por defecto, el almacén por defecto) para hasta 50 productos.
+// Solo lectura: lo usan quien administra inventario o catálogo, quien crea o corrige SOF
+// y quien entrega.
 import type { z } from 'zod';
 
 import { requireAnyPermission } from '@/shared/authorization';

@@ -45,7 +45,7 @@ async function main(): Promise<number> {
   if (!isLocalTarget(env)) {
     if (!allowProduction) {
       process.stderr.write(
-        'La base o el Auth de Supabase no son locales. Si de verdad quieres sembrar datos de demo ahí, vuelve a correr con --allow-production.\n',
+        'Las conexiones a la base o el Auth de Supabase no son locales. Si de verdad quieres sembrar datos de demo ahí, vuelve a correr con --allow-production.\n',
       );
       return 1;
     }

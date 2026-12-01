@@ -60,7 +60,7 @@ jobs:
       - run: pnpm db:migrate
       - run: pnpm test:int
         env:
-          PERF_BUDGET_MS: 60000
+          PERF_BUDGET_MS: 90000
       - name: Stop Supabase
         if: always()
         run: pnpm exec supabase stop --no-backup

@@ -4,16 +4,18 @@
 // seed-requests.ts. Las cuentas de Auth se crean por el puerto AuthAdmin (falso en las pruebas).
 import { randomUUID } from 'node:crypto';
 
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 
 import type { AppDatabase } from '@/db';
 import { withTenant } from '@/db';
 import {
   costCenters,
+  documentSequences,
   equipment,
   memberships,
   plans,
   products,
+  requests,
   subscriptions,
   tenantSettings,
   tenants,
@@ -104,13 +106,44 @@ export function seedCtx(tenant: SeededTenant, user: SeededUser): Ctx {
   };
 }
 
-async function isAlreadySeeded(deps: SeedDemoDeps): Promise<boolean> {
+/** Secuencia SOF de Genrent al terminar todo el seed (SOF-0139 a 0142 emitidos). */
+const GENRENT_FINAL_NEXT_NUMBER = 143;
+
+async function tenantIdBySlug(deps: SeedDemoDeps, slug: string): Promise<string | undefined> {
   const [row] = await deps.db
     .select({ id: tenants.id })
     .from(tenants)
-    .where(eq(tenants.slug, taggedSlug(GENRENT_DEMO.slug, deps.tag)))
+    .where(eq(tenants.slug, taggedSlug(slug, deps.tag)))
     .limit(1);
-  return row !== undefined;
+  return row?.id;
+}
+
+/**
+ * ¿Ya está todo sembrado? Completo = Genrent con su secuencia SOF en 143 y Empresa prueba con su
+ * SOF-0001. Si existe algo pero no todo, el seed quedó a medias y hay que resetear.
+ */
+async function isAlreadySeeded(deps: SeedDemoDeps): Promise<boolean> {
+  const genrentId = await tenantIdBySlug(deps, GENRENT_DEMO.slug);
+  const pruebaId = await tenantIdBySlug(deps, EMPRESA_PRUEBA.slug);
+  if (genrentId === undefined && pruebaId === undefined) return false;
+
+  let complete = false;
+  if (genrentId !== undefined && pruebaId !== undefined) {
+    const [sequence] = await deps.db
+      .select({ nextNumber: documentSequences.nextNumber })
+      .from(documentSequences)
+      .where(and(eq(documentSequences.tenantId, genrentId), eq(documentSequences.docType, 'SOF')));
+    const [firstPrueba] = await deps.db
+      .select({ id: requests.id })
+      .from(requests)
+      .where(and(eq(requests.tenantId, pruebaId), eq(requests.number, 'SOF-0001')))
+      .limit(1);
+    complete = sequence?.nextNumber === GENRENT_FINAL_NEXT_NUMBER && firstPrueba !== undefined;
+  }
+  if (!complete) {
+    throw new SeedError(`El seed anterior quedó a medias (datos incompletos). ${RESET_HINT}`);
+  }
+  return true;
 }
 
 async function ensureSuperAdmin(deps: SeedDemoDeps): Promise<void> {
@@ -122,7 +155,9 @@ async function ensureSuperAdmin(deps: SeedDemoDeps): Promise<void> {
   } catch (error) {
     if (error instanceof BootstrapError) {
       throw new SeedError(
-        `No se pudo crear el SuperAdmin: la cuenta de Auth ya existe sin usuario en la plataforma. ${RESET_HINT}`,
+        error.reason === 'weak_password'
+          ? 'Auth rechazó la contraseña del SuperAdmin (demasiado débil). Cambia SEED_DEFAULT_PASSWORD.'
+          : `No se pudo crear el SuperAdmin: la cuenta de Auth ya existe sin usuario en la plataforma. ${RESET_HINT}`,
         { cause: error },
       );
     }
@@ -157,99 +192,100 @@ async function createAuthAccounts(
   return result;
 }
 
+type DbTransaction = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
+
 async function insertTenant(
   deps: SeedDemoDeps,
+  tx: DbTransaction,
   tenant: DemoTenant,
   authIds: ReadonlyMap<string, string>,
 ): Promise<SeededTenant> {
-  return deps.db.transaction(async (tx) => {
-    const slug = taggedSlug(tenant.slug, deps.tag);
-    const [plan] = await tx
-      .select({ id: plans.id })
-      .from(plans)
-      .where(eq(plans.code, tenant.planCode));
-    if (!plan) throw new SeedError(`No existe el plan ${tenant.planCode}. ${RESET_HINT}`);
+  const slug = taggedSlug(tenant.slug, deps.tag);
+  const [plan] = await tx
+    .select({ id: plans.id })
+    .from(plans)
+    .where(eq(plans.code, tenant.planCode));
+  if (!plan) throw new SeedError(`No existe el plan ${tenant.planCode}. ${RESET_HINT}`);
 
-    const [tenantRow] = await tx
-      .insert(tenants)
-      .values({ name: taggedName(tenant.name, deps.tag), slug })
-      .returning({ id: tenants.id });
-    if (!tenantRow) throw new Error('tenant no creado');
-    const tenantId = tenantRow.id;
+  const [tenantRow] = await tx
+    .insert(tenants)
+    .values({ name: taggedName(tenant.name, deps.tag), slug })
+    .returning({ id: tenants.id });
+  if (!tenantRow) throw new Error('tenant no creado');
+  const tenantId = tenantRow.id;
 
-    const [settings] = await tx
-      .insert(tenantSettings)
-      .values({ tenantId, currency: 'PEN', timezone: 'America/Lima' })
-      .returning({ timezone: tenantSettings.timezone });
-    await tx
-      .insert(subscriptions)
-      .values({ tenantId, planId: plan.id, status: 'active', overrides: {} });
+  const [settings] = await tx
+    .insert(tenantSettings)
+    .values({ tenantId, currency: 'PEN', timezone: 'America/Lima' })
+    .returning({ timezone: tenantSettings.timezone });
+  await tx
+    .insert(subscriptions)
+    .values({ tenantId, planId: plan.id, status: 'active', overrides: {} });
 
-    // Los mismos pasos que el alta desde la consola de plataforma.
-    await defaultWarehouseSetupStep(tx).run({ tenantId });
-    await documentSequenceSetupStep(tenant.sequence)(tx).run({ tenantId });
-    await standardPolicySetupStep(tx).run({ tenantId });
+  // Los mismos pasos que el alta desde la consola de plataforma.
+  await defaultWarehouseSetupStep(tx).run({ tenantId });
+  await documentSequenceSetupStep(tenant.sequence)(tx).run({ tenantId });
+  await standardPolicySetupStep(tx).run({ tenantId });
 
-    const seededUsers: Record<string, SeededUser> = {};
-    for (const user of tenant.users) {
-      const email = taggedEmail(user.email, deps.tag);
-      const [row] = await tx
-        .insert(users)
-        .values({
-          authUserId: authIds.get(user.key) ?? null,
-          email,
-          fullName: user.fullName,
-        })
-        .returning({ id: users.id });
-      if (!row) throw new Error('usuario no creado');
-      await tx.insert(memberships).values({
-        tenantId,
-        userId: row.id,
-        roles: [...user.roles],
-        status: 'active',
-      });
-      seededUsers[user.key] = { id: row.id, email, fullName: user.fullName, roles: user.roles };
-    }
-
-    const centerRows = await tx
-      .insert(costCenters)
-      .values(tenant.costCenters.map((c) => ({ tenantId, code: c.code, name: c.name })))
-      .returning({ id: costCenters.id, code: costCenters.code });
-    const equipmentRows = await tx
-      .insert(equipment)
-      .values(tenant.equipment.map((e) => ({ tenantId, code: e.code, name: e.name, type: e.type })))
-      .returning({ id: equipment.id, code: equipment.code });
-    const productRows = await tx
-      .insert(products)
-      .values(
-        tenant.products.map((p) => ({
-          tenantId,
-          code: p.code,
-          name: p.name,
-          unit: p.unit,
-          category: p.category,
-          referencePrice: p.price,
-          currency: p.price === null ? null : 'PEN',
-        })),
-      )
-      .returning({ id: products.id, code: products.code });
-    const [warehouse] = await tx
-      .select({ id: warehouses.id })
-      .from(warehouses)
-      .where(eq(warehouses.tenantId, tenantId));
-    if (!warehouse) throw new Error('almacén por defecto no creado');
-
-    return {
+  const seededUsers: Record<string, SeededUser> = {};
+  for (const user of tenant.users) {
+    const email = taggedEmail(user.email, deps.tag);
+    const [row] = await tx
+      .insert(users)
+      .values({
+        authUserId: authIds.get(user.key) ?? null,
+        email,
+        fullName: user.fullName,
+      })
+      .returning({ id: users.id });
+    if (!row) throw new Error('usuario no creado');
+    await tx.insert(memberships).values({
       tenantId,
-      slug,
-      timezone: settings?.timezone ?? 'America/Lima',
-      warehouseId: warehouse.id,
-      users: seededUsers,
-      productIds: Object.fromEntries(productRows.map((r) => [r.code, r.id])),
-      equipmentIds: Object.fromEntries(equipmentRows.map((r) => [r.code, r.id])),
-      costCenterIds: Object.fromEntries(centerRows.map((r) => [r.code, r.id])),
-    };
-  });
+      userId: row.id,
+      roles: [...user.roles],
+      status: 'active',
+    });
+    seededUsers[user.key] = { id: row.id, email, fullName: user.fullName, roles: user.roles };
+  }
+
+  const centerRows = await tx
+    .insert(costCenters)
+    .values(tenant.costCenters.map((c) => ({ tenantId, code: c.code, name: c.name })))
+    .returning({ id: costCenters.id, code: costCenters.code });
+  const equipmentRows = await tx
+    .insert(equipment)
+    .values(tenant.equipment.map((e) => ({ tenantId, code: e.code, name: e.name, type: e.type })))
+    .returning({ id: equipment.id, code: equipment.code });
+  const productRows = await tx
+    .insert(products)
+    .values(
+      tenant.products.map((p) => ({
+        tenantId,
+        code: p.code,
+        name: p.name,
+        unit: p.unit,
+        category: p.category,
+        referencePrice: p.price,
+        currency: p.price === null ? null : 'PEN',
+      })),
+    )
+    .returning({ id: products.id, code: products.code });
+  const [warehouse] = await tx
+    .select({ id: warehouses.id })
+    .from(warehouses)
+    .where(eq(warehouses.tenantId, tenantId));
+  if (!warehouse) throw new Error('almacén por defecto no creado');
+
+  return {
+    tenantId,
+    slug,
+    timezone: settings?.timezone ?? 'America/Lima',
+    warehouseId: warehouse.id,
+    users: seededUsers,
+    productIds: Object.fromEntries(productRows.map((r) => [r.code, r.id])),
+    equipmentIds: Object.fromEntries(equipmentRows.map((r) => [r.code, r.id])),
+    costCenterIds: Object.fromEntries(centerRows.map((r) => [r.code, r.id])),
+  };
 }
 
 /** Stock inicial con el caso de uso real, como el usuario de almacén del tenant. */
@@ -288,8 +324,11 @@ export async function seedDemo(deps: SeedDemoDeps): Promise<SeedDemoResult> {
   try {
     const genrentAuth = await createAuthAccounts(deps, GENRENT_DEMO, created);
     const pruebaAuth = await createAuthAccounts(deps, EMPRESA_PRUEBA, created);
-    genrent = await insertTenant(deps, GENRENT_DEMO, genrentAuth);
-    pruebaTenant = await insertTenant(deps, EMPRESA_PRUEBA, pruebaAuth);
+    // Una sola transacción: si algo falla no queda ningún tenant y se borran las cuentas de Auth.
+    [genrent, pruebaTenant] = await deps.db.transaction(async (tx) => [
+      await insertTenant(deps, tx, GENRENT_DEMO, genrentAuth),
+      await insertTenant(deps, tx, EMPRESA_PRUEBA, pruebaAuth),
+    ]);
   } catch (error) {
     // Compensación: no dejar cuentas de Auth huérfanas.
     for (const authUserId of created) {

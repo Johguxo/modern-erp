@@ -10,7 +10,14 @@ import type { PlatformStore } from './ports';
 
 export type BootstrapResult = 'created' | 'granted' | 'unchanged';
 
-export class BootstrapError extends Error {}
+export class BootstrapError extends Error {
+  constructor(
+    message: string,
+    readonly reason: 'email_exists' | 'weak_password',
+  ) {
+    super(message);
+  }
+}
 
 export async function bootstrapPlatformAdmin(
   input: { email: string; password: string; fullName: string },
@@ -37,6 +44,7 @@ export async function bootstrapPlatformAdmin(
       auth.reason === 'email_exists'
         ? 'The email already has an Auth account without a platform user; link it manually.'
         : 'The password was rejected by Auth (weak password).',
+      auth.reason === 'email_exists' ? 'email_exists' : 'weak_password',
     );
   }
 

@@ -9,6 +9,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 
 import { EMPRESA_PRUEBA, GENRENT_DEMO, taggedEmail } from '@/composition/seed/demo-data';
 import { seedDemo, SeedError, type SeedDemoResult } from '@/composition/seed/seed-demo';
+import { seedRequests } from '@/composition/seed/seed-requests';
 import { closeDatabases, getDbAdmin } from '@/db/admin';
 import {
   approvalPolicies,
@@ -236,7 +237,15 @@ describe('seedDemo', () => {
 
   it('una segunda corrida devuelve already_seeded sin crear nada', async () => {
     const tag = newTag();
-    const { authAdmin, createUser } = await seeded(tag);
+    const { result, authAdmin, createUser } = await seeded(tag);
+    // El seed completo incluye los SOF: sin ellos la demo se considera a medias.
+    await seedRequests(
+      {
+        clock: new FixedClock(new Date('2026-11-25T15:00:00.000Z')),
+        logger: new CapturingLogger(),
+      },
+      { genrent: result.genrent, prueba: result.pruebaTenant },
+    );
     const before = createUser.mock.calls.length;
     const second = await run(tag, authAdmin);
     expect(second.status).toBe('already_seeded');
@@ -262,5 +271,36 @@ describe('seedDemo', () => {
       .from(tenants)
       .where(eq(tenants.slug, `genrent-demo-${tag}`));
     expect(found).toHaveLength(0);
+  });
+
+  it('si falla el segundo tenant, no quedan tenants y se borran las cuentas de Auth creadas', async () => {
+    const tag = newTag();
+    const { authAdmin, createUser, deleteUser } = fakeAuth();
+    // Falla controlada: un usuario con el correo de Empresa prueba rompe el índice único al insertarla.
+    const clash = taggedEmail(required(EMPRESA_PRUEBA.users[0]).email, tag);
+    fx.trackUserEmail(clash);
+    await getDbAdmin().insert(users).values({ email: clash, fullName: 'Choque' });
+
+    await expect(run(tag, authAdmin)).rejects.toThrow();
+    const found = await getDbAdmin()
+      .select({ id: tenants.id })
+      .from(tenants)
+      .where(inArray(tenants.slug, [`genrent-demo-${tag}`, `empresa-prueba-${tag}`]));
+    expect(found).toHaveLength(0);
+    // Todas las cuentas de usuarios de los tenants se crearon y se borraron (el SuperAdmin no).
+    const tenantAccounts = GENRENT_DEMO.users.length + EMPRESA_PRUEBA.users.length;
+    expect(createUser).toHaveBeenCalledTimes(tenantAccounts + 1);
+    expect(deleteUser).toHaveBeenCalledTimes(tenantAccounts);
+  });
+
+  it('con un seed a medias (maestros sin SOF), la siguiente corrida pide db:reset', async () => {
+    const tag = newTag();
+    const { authAdmin, createUser } = await seeded(tag);
+    const before = createUser.mock.calls.length;
+
+    const failure = await run(tag, authAdmin).catch((error: unknown) => error);
+    expect(failure).toBeInstanceOf(SeedError);
+    expect((failure as SeedError).message).toMatch(/pnpm db:reset/);
+    expect(createUser).toHaveBeenCalledTimes(before);
   });
 });

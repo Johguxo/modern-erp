@@ -6,6 +6,7 @@ export * as submitRequestContract from './submit-request';
 export * as cancelRequestContract from './cancel-request';
 export * as decideRequestContract from './decide-request';
 export * as deliverRequestContract from './deliver-request';
+export * as getDeliveryPreviewContract from './get-delivery-preview';
 export * as correctLineContract from './correct-line';
 export * as getRequestContract from './get-request';
 export * as getRequestDetailContract from './get-request-detail';

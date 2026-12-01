@@ -63,6 +63,7 @@ export {
   type DecideRequestInput,
   type DecideRequestOutput,
 } from './application/decide-request';
+export { getDeliveryPreview } from './application/get-delivery-preview';
 export {
   deliverRequest,
   type DeliverRequestInput,

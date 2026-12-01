@@ -490,9 +490,7 @@ export interface DeliverDeps extends AuditDeps {
 }
 
 /** Vista previa de saldos antes de entregar (E6-H3): solo lectura. */
-export interface DeliveryPreviewDeps {
-  readonly requests: Pick<RequestRepository, 'find'>;
-  readonly assignments: ApprovalAssignments;
+export interface DeliveryPreviewDeps extends GetRequestDeps {
   readonly stock: Pick<StockRecorder, 'levels'>;
 }
 

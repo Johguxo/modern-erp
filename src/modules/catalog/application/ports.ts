@@ -104,6 +104,8 @@ export interface ProductSearchDeps {
 }
 
 export interface ProductRepository extends MasterRepository<ProductView, ProductFields> {
+  /** Los del tenant cuyo código está en `codes` (ya normalizados), activos o no. Sin bloqueo. */
+  findByCodes(tenantId: string, codes: readonly string[]): Promise<ProductView[]>;
   /** Solo activos; ordena código exacto, prefijo y nombre. Con `q` vacío devuelve los primeros activos. */
   search(tenantId: string, q: string, limit: number): Promise<ProductSearchItem[]>;
 }

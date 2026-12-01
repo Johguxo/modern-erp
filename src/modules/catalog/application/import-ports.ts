@@ -6,7 +6,7 @@ import type { ClientInfo } from '@/shared/ports/client-info';
 import type { Clock } from '@/shared/ports/clock';
 import type { JobQueue } from '@/shared/ports/job-queue';
 
-import type { ImportKind } from '../domain/import';
+import type { ImportJobKind } from '../domain/import';
 import type { Currency } from '../domain/money';
 
 import type { EquipmentFields, ProductFields } from './ports';
@@ -33,7 +33,7 @@ export type ImportJobStatus = 'pending' | 'processing' | 'completed' | 'failed';
 
 export interface ImportJobRecord {
   readonly id: string;
-  readonly kind: ImportKind;
+  readonly kind: ImportJobKind;
   readonly status: ImportJobStatus;
   readonly createdBy: string | null;
   /** Filas sin validar; null cuando el trabajo ya terminó. */
@@ -48,7 +48,7 @@ export interface ImportJobRepository {
   /** Trabajo `pending` con su payload. */
   create(
     tenantId: string,
-    input: { kind: ImportKind; createdBy: string; payload: unknown },
+    input: { kind: ImportJobKind; createdBy: string; payload: unknown },
   ): Promise<{ id: string }>;
   /** SELECT … FOR UPDATE: un solo proceso trabaja el job. */
   lockById(tenantId: string, id: string): Promise<ImportJobRecord | null>;

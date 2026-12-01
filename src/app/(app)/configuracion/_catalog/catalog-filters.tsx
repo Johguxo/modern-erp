@@ -24,7 +24,14 @@ import type { ListParams } from './list-params';
 const t = messages.catalog;
 const DEBOUNCE_MS = 250;
 
-export function CatalogFilters({ params }: { params: Pick<ListParams, 'q' | 'status'> }) {
+export function CatalogFilters({
+  params,
+  hideStatus = false,
+}: {
+  params: Pick<ListParams, 'q' | 'status'>;
+  /** Sin el filtro de estado (p. ej. la tabla de stock muestra todos los productos). */
+  hideStatus?: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchId = useId();
@@ -76,27 +83,29 @@ export function CatalogFilters({ params }: { params: Pick<ListParams, 'q' | 'sta
           }}
         />
       </div>
-      <div className="grid gap-2 sm:w-48">
-        <Label htmlFor={statusId}>{t.statusFilter}</Label>
-        <Select
-          value={params.status}
-          onValueChange={(value) => {
-            clearTimeout(timer.current);
-            replace({ status: value });
-          }}
-        >
-          <SelectTrigger id={statusId} className="w-full">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_FILTERS.map((status) => (
-              <SelectItem key={status} value={status}>
-                {t.statusOptions[status]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      {hideStatus ? null : (
+        <div className="grid gap-2 sm:w-48">
+          <Label htmlFor={statusId}>{t.statusFilter}</Label>
+          <Select
+            value={params.status}
+            onValueChange={(value) => {
+              clearTimeout(timer.current);
+              replace({ status: value });
+            }}
+          >
+            <SelectTrigger id={statusId} className="w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_FILTERS.map((status) => (
+                <SelectItem key={status} value={status}>
+                  {t.statusOptions[status]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      )}
     </div>
   );
 }

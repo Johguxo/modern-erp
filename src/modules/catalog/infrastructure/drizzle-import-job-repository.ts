@@ -1,7 +1,7 @@
 // Trabajos de importación (E2-H3) con la transacción de withTenant: RLS y filtro explícito por
 // tenantId. app_user solo actualiza status, summary, errors, payload, finished_at y updated_at
 // (grants de 0009); no hay DELETE.
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 
 import type { DbExecutor } from '@/db';
 import { importJobs } from '@/db/schema';
@@ -11,7 +11,7 @@ import type {
   ImportJobRepository,
   ImportJobStatus,
 } from '../application/import-ports';
-import { IMPORT_KINDS, type ImportKind } from '../domain/import';
+import { IMPORT_JOB_KINDS, type ImportJobKind } from '../domain/import';
 
 /** Sin el payload: puede pesar hasta 5 MB y solo lo necesita el worker. */
 const viewColumns = {
@@ -41,19 +41,31 @@ type Row = {
 };
 
 function toRecord(row: Row): ImportJobRecord | null {
-  const kind = IMPORT_KINDS.find((value) => value === row.kind);
+  const kind = IMPORT_JOB_KINDS.find((value) => value === row.kind);
   const status = STATUSES.find((value) => value === row.status);
-  // 'stock' (E6-H2) aún no se importa: no es un trabajo que esta historia pueda mostrar o procesar.
   if (!kind || !status) return null;
-  return { ...row, kind: kind satisfies ImportKind, status };
+  return { ...row, kind, status };
 }
 
-export function createDrizzleImportJobRepository(db: DbExecutor): ImportJobRepository {
+/**
+ * Almacén de trabajos de importación, limitado a los `kinds` que su dueño procesa: un trabajo de
+ * otro tipo no se ve, no se bloquea ni se modifica (catálogo no toca los de stock y viceversa).
+ */
+export function createImportJobStore(
+  db: DbExecutor,
+  kinds: readonly ImportJobKind[],
+): ImportJobRepository {
   const where = (tenantId: string, id: string) =>
-    and(eq(importJobs.tenantId, tenantId), eq(importJobs.id, id));
+    and(
+      eq(importJobs.tenantId, tenantId),
+      eq(importJobs.id, id),
+      inArray(importJobs.kind, [...kinds]),
+    );
 
   return {
     async create(tenantId, input) {
+      if (!kinds.includes(input.kind))
+        throw new Error(`Import job kind not allowed: ${input.kind}`);
       const [row] = await db
         .insert(importJobs)
         .values({

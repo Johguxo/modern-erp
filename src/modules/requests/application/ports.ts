@@ -229,6 +229,8 @@ export interface HeaderPatch {
   readonly submittedAt?: Date;
   /** Aprobación del último paso (E4-H2); null cuando una corrección la devuelve a aprobación. */
   readonly approvedAt?: Date | null;
+  /** Fecha de la entrega al registrarla (E6-H3). */
+  readonly deliveredAt?: Date;
   /** Cierre por anulación (fecha, autor y comentario, E3-H5) o por rechazo (solo la fecha). */
   readonly closedAt?: Date;
   readonly closedBy?: string;

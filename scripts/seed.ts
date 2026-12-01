@@ -1,0 +1,67 @@
+// Datos de demo (E7-H1): Genrent (demo), Empresa prueba y el SuperAdmin.
+//   pnpm db:seed                          → solo en local; contraseña = SEED_DEFAULT_PASSWORD
+//   pnpm db:seed --allow-production       → fuera de local (usa la misma contraseña: cámbiala después)
+// Lee .env.local (si existe) y las variables del entorno. Nunca imprime contraseñas ni claves.
+import { isLocalTarget } from '@/composition/seed/local-target';
+import { seedDemo, SeedError } from '@/composition/seed/seed-demo';
+import { closeDatabases, getDbAdmin } from '@/db/admin';
+import { getEnv, parseSeedEnv } from '@/env';
+import { createSupabaseAuthAdmin } from '@/shared/adapters/supabase-auth-admin';
+import { getLogger } from '@/shared/adapters/pino-logger';
+import { systemClock } from '@/shared/adapters/system-clock';
+
+function out(text: string): void {
+  process.stdout.write(`${text}\n`);
+}
+
+async function main(): Promise<number> {
+  const allowProduction = process.argv.includes('--allow-production');
+  const env = getEnv();
+  const seed = parseSeedEnv();
+
+  if (!isLocalTarget(env)) {
+    if (!allowProduction) {
+      process.stderr.write(
+        'La base o el Auth de Supabase no son locales. Si de verdad quieres sembrar datos de demo ahí, vuelve a correr con --allow-production.\n',
+      );
+      return 1;
+    }
+    out(
+      'Aviso: sembrando fuera de local con SEED_DEFAULT_PASSWORD. Cambia las contraseñas de las cuentas de demo.',
+    );
+  }
+
+  try {
+    const result = await seedDemo({
+      db: getDbAdmin(),
+      authAdmin: createSupabaseAuthAdmin(),
+      logger: getLogger(),
+      clock: systemClock,
+      password: seed.SEED_DEFAULT_PASSWORD,
+      superAdminEmail: seed.SEED_SUPERADMIN_EMAIL,
+    });
+    if (result.status === 'already_seeded') {
+      out('La demo ya está sembrada. Para resembrar: pnpm db:reset && pnpm db:seed');
+      return 0;
+    }
+    out('Datos de demo creados: Genrent (demo) y Empresa prueba.');
+    return 0;
+  } catch (error) {
+    if (error instanceof SeedError) {
+      process.stderr.write(`${error.message}\n`);
+      return 1;
+    }
+    throw error;
+  } finally {
+    await closeDatabases();
+  }
+}
+
+main().then(
+  (code) => process.exit(code),
+  (error: unknown) => {
+    const reason = error instanceof Error ? error.message : 'error desconocido';
+    process.stderr.write(`No se pudo sembrar la demo: ${reason}\n`);
+    process.exit(1);
+  },
+);

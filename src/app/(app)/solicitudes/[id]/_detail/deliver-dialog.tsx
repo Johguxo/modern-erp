@@ -5,7 +5,8 @@
 // real queda en la línea de tiempo). Al registrar, la página se recarga con ?entregado=1. Si el
 // documento cambió (conflicto o cambio de estado), ofrece «Recargar» en vez de reintentar a ciegas.
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { TriangleAlert } from 'lucide-react';
+import { useRef, useState } from 'react';
 
 import { Button } from '@/ui/components/button';
 import {
@@ -52,6 +53,7 @@ export function DeliverDialog({
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<{ message: string; reload: boolean } | null>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
   const negatives = negativeItems(preview);
 
   async function deliver() {
@@ -89,7 +91,13 @@ export function DeliverDialog({
           {t.actions.deliver}
         </Button>
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent
+        onOpenAutoFocus={(event) => {
+          // El foco inicial va a «Volver»: «Registrar entrega» es irreversible.
+          event.preventDefault();
+          backRef.current?.focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{t.deliver.title(number)}</DialogTitle>
           <DialogDescription>{t.deliver.description}</DialogDescription>
@@ -101,8 +109,14 @@ export function DeliverDialog({
               role="status"
               className="rounded-md border border-warning-border bg-warning-bg px-3 py-2 text-[13px] text-warning-text"
             >
-              <p className="font-semibold">{t.deliver.warningTitle(negatives.length)}</p>
-              <ul className="m-0 mt-2 flex max-h-56 list-none flex-col gap-1.5 overflow-y-auto p-0">
+              <p className="flex items-center gap-2 font-semibold">
+                <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
+                {t.deliver.warningTitle(negatives.length)}
+              </p>
+              <ul
+                role="list"
+                className="m-0 mt-2 flex max-h-56 list-none flex-col gap-1.5 overflow-y-auto p-0"
+              >
                 {negatives.map((item) => (
                   <li
                     key={item.productId}
@@ -128,7 +142,7 @@ export function DeliverDialog({
             <Button type="button" disabled={busy} onClick={() => void deliver()}>
               {busy ? t.deliver.submitting : t.deliver.submit}
             </Button>
-            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+            <Button ref={backRef} type="button" variant="outline" onClick={() => setOpen(false)}>
               {t.deliver.back}
             </Button>
             {error?.reload ? (

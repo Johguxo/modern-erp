@@ -4,6 +4,7 @@ import { ForbiddenError, InvalidTransitionError, ValidationError } from '@/share
 
 import {
   balanceText,
+  deliveredByViewer,
   isNoPreviewError,
   negativeItems,
   shouldReload,
@@ -73,5 +74,24 @@ describe('isNoPreviewError', () => {
     expect(isNoPreviewError(new ValidationError({ reason: 'other' }))).toBe(false);
     expect(isNoPreviewError(new ForbiddenError())).toBe(false);
     expect(isNoPreviewError(new Error('boom'))).toBe(false);
+  });
+});
+
+describe('deliveredByViewer', () => {
+  const ME = 'user-1';
+  const delivered = (actorId: string | null) => ({ kind: 'delivery', state: 'done', actorId });
+
+  it('es verdadero solo si el evento de entrega hecho es de quien mira', () => {
+    expect(deliveredByViewer([delivered(ME)], ME)).toBe(true);
+    expect(deliveredByViewer([delivered('user-2')], ME)).toBe(false);
+    expect(deliveredByViewer([delivered(null)], ME)).toBe(false);
+  });
+
+  it('sin evento de entrega hecho no hay aviso', () => {
+    expect(deliveredByViewer([], ME)).toBe(false);
+    expect(deliveredByViewer([{ kind: 'delivery', state: 'upcoming', actorId: ME }], ME)).toBe(
+      false,
+    );
+    expect(deliveredByViewer([{ kind: 'approved', state: 'done', actorId: ME }], ME)).toBe(false);
   });
 });

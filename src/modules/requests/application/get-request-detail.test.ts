@@ -171,8 +171,12 @@ describe('getRequestDetail', () => {
       'approval:pending',
       'delivery:upcoming',
     ]);
-    expect(detail.timeline[0]).toMatchObject({ actorName: 'Ana Torres', at: T.toISOString() });
-    expect(detail.timeline[2]).toMatchObject({ actorName: null, at: null });
+    expect(detail.timeline[0]).toMatchObject({
+      actorId: ANA,
+      actorName: 'Ana Torres',
+      at: T.toISOString(),
+    });
+    expect(detail.timeline[2]).toMatchObject({ actorId: null, actorName: null, at: null });
     // No se piden rótulos de las líneas quitadas.
     expect(areaIds[0]?.equipmentIds).not.toContain(EQ_GONE);
     // La salida respeta el contrato.

@@ -1050,8 +1050,8 @@ export const messages = {
             ? '1 producto quedaría con stock negativo'
             : `${count} productos quedarían con stock negativo`,
         warningHint: 'La entrega se registra igual y el stock queda en negativo.',
-        /** «actual → después»; sin fila de saldo el actual es «—». */
-        balance: (current: string | null, after: string) => `${current ?? '—'} → ${after}`,
+        /** «actual → después»; sin fila de saldo, quien llama pasa `stock.noStock` como actual. */
+        balance: (current: string, after: string) => `${current} → ${after}`,
         submit: 'Registrar entrega',
         submitting: 'Registrando…',
         back: 'Volver',

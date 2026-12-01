@@ -45,7 +45,10 @@ export interface TimelineItem {
   readonly rule: 'any' | 'all' | null;
   /** Solo en un paso `approval` pendiente: los asignados que aún no deciden. */
   readonly assigneeIds: readonly string[];
-  /** `data` del evento en `line_corrected`, `reconfirmation_requested` (E4-H4) y la entrega (E6-H3); si no, null. */
+  /**
+   * `data` del evento en `line_corrected`, `reconfirmation_requested` (E4-H4) y la entrega (E6-H3);
+   * si no, null.
+   */
   readonly data: Readonly<Record<string, unknown>> | null;
 }
 

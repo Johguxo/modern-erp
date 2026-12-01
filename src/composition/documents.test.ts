@@ -88,6 +88,7 @@ describe('toSofSource', () => {
           kind: 'step_approved',
           state: 'done',
           at: '2026-11-21T10:00:00.000Z',
+          actorId: null,
           actorName: 'Beto',
           comment: null,
           stepName: 'Almacén',

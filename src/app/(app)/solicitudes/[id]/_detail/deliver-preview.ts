@@ -23,8 +23,18 @@ export function negativeItems(
 /** «12 → −2»; un producto sin fila de saldo muestra «— → −2». */
 export function balanceText(item: Pick<DeliveryPreviewItem, 'current' | 'after'>): string {
   return t.balance(
-    item.current === null ? null : formatQuantity(item.current),
+    item.current === null ? messages.stock.noStock : formatQuantity(item.current),
     formatQuantity(item.after),
+  );
+}
+
+/** ¿Quien mira fue quien registró la entrega? Sin evento `delivery` hecho, no. */
+export function deliveredByViewer(
+  timeline: readonly { kind: string; state: string; actorId: string | null }[],
+  userId: string,
+): boolean {
+  return timeline.some(
+    (item) => item.kind === 'delivery' && item.state === 'done' && item.actorId === userId,
   );
 }
 

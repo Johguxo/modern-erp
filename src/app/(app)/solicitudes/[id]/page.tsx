@@ -21,7 +21,11 @@ import { toOption } from '../_editor/load-editor-data';
 
 import { CorrectionNotice } from './_detail/correction-notice';
 import { SOON_NOTE_ID, soonNoteId } from './_detail/detail-actions';
-import { isNoPreviewError, type DeliveryPreviewView } from './_detail/deliver-preview';
+import {
+  deliveredByViewer,
+  isNoPreviewError,
+  type DeliveryPreviewView,
+} from './_detail/deliver-preview';
 import { DetailHeader } from './_detail/detail-header';
 import { DetailItems } from './_detail/detail-items';
 import { DocumentCard } from './_detail/document-card';
@@ -107,7 +111,7 @@ export default async function RequestPage({
             ? ({ tone: 'success', text: t.cancelledNotice(detail.number) } as const)
             : entregado === '1' &&
                 detail.status === 'delivered' &&
-                ctx.permissions.has('requests.deliver')
+                deliveredByViewer(detail.timeline, ctx.userId)
               ? ({ tone: 'success', text: t.deliveredNotice(detail.number) } as const)
               : decidedNotice(
                   decision,

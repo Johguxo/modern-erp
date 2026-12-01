@@ -136,6 +136,8 @@ export interface TimelineItemView {
   readonly state: TimelineState;
   /** ISO 8601 (UTC); null si aún no ocurre. */
   readonly at: string | null;
+  /** Quién lo hizo; el detalle lo usa para saber si quien mira fue él (p. ej. quien entregó). */
+  readonly actorId: string | null;
   readonly actorName: string | null;
   /** Comentario del hito (la anulación guarda el suyo); null si no tiene. */
   readonly comment: string | null;
@@ -196,6 +198,7 @@ export function toTimelineItems(
     kind: item.kind,
     state: item.state,
     at: iso(item.at),
+    actorId: item.actorId,
     actorName: item.actorId ? (names.get(item.actorId) ?? null) : null,
     comment: item.comment,
     stepName: item.stepName,

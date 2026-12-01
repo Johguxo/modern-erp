@@ -64,6 +64,11 @@ export {
   type DecideRequestOutput,
 } from './application/decide-request';
 export {
+  deliverRequest,
+  type DeliverRequestInput,
+  type DeliverRequestOutput,
+} from './application/deliver-request';
+export {
   correctLine,
   type CorrectLineInput,
   type CorrectLineOutput,

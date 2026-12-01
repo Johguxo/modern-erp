@@ -24,6 +24,7 @@ export type { ApprovalTimelineView } from './application/approval-timeline';
 export type { ApprovalTimelineEntry, TimelineEntryKind } from './domain/timeline';
 export type { DecideApprovalInput, DecideApprovalOutput } from './application/decide-approval-step';
 export type { StartApprovalInput, StartApprovalOutput } from './application/start-approval';
+export type { RecordDeliveryInput } from './application/record-delivery';
 export type { CancelApprovalInput } from './application/cancel-approval';
 export type { RecordCorrectionInput, RecordCorrectionOutput } from './application/correct-approval';
 export type {

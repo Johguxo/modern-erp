@@ -58,6 +58,8 @@ export const APPROVAL_EVENT_TYPES = [
   'reconfirmation_requested',
   /** Recordatorio de un paso pendiente (E5-H3): lo escribe el sistema, sin usuario. */
   'reminder_sent',
+  /** Entrega registrada (E6-H3): lo escribe el motor a pedido de requests. */
+  'delivered',
 ] as const;
 export type ApprovalEventType = (typeof APPROVAL_EVENT_TYPES)[number];
 

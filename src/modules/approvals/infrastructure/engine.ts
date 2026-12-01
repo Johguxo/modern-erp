@@ -1,6 +1,6 @@
 // Motor de aprobaciones sobre la transacción de withTenant (E4-H2). Implementa por estructura los
 // puertos que requests define (ApprovalStarter, ApprovalCanceller, ApprovalDecider,
-// ApprovalCorrector y ApprovalAssignments): approvals no importa requests, y solo
+// ApprovalCorrector, ApprovalDeliveryLog y ApprovalAssignments): approvals no importa requests, y solo
 // src/app/_lib/requests.ts une los dos módulos (ADR-008).
 import type { DbExecutor } from '@/db';
 import type { Ctx } from '@/shared/context';
@@ -22,6 +22,7 @@ import {
   type RecordCorrectionInput,
   type RecordCorrectionOutput,
 } from '../application/correct-approval';
+import { recordDelivery, type RecordDeliveryInput } from '../application/record-delivery';
 import {
   decideApproval,
   type DecideApprovalInput,
@@ -56,6 +57,10 @@ export interface ApprovalEngine {
     ): Promise<{ readonly tolerancePct: string }>;
     record(ctx: Ctx, input: RecordCorrectionInput): Promise<RecordCorrectionOutput>;
   };
+  /** Evento `delivered` de la entrega de un SOF (E6-H3). */
+  readonly delivery: {
+    recordDelivered(ctx: Ctx, input: RecordDeliveryInput): Promise<{ readonly eventId: string }>;
+  };
   readonly assignments: ApprovalAssignmentsView;
   readonly timeline: ApprovalTimelineView;
   /** Lector de eventos por id (E5-H2): el worker arma los avisos con ellos. */
@@ -85,6 +90,7 @@ export function createApprovalEngine(db: DbExecutor, extras: ApprovalEngineExtra
       tolerance: (ctx, input) => readTolerance(ctx, input, deps),
       record: (ctx, input) => recordCorrection(ctx, input, deps),
     },
+    delivery: { recordDelivered: (ctx, input) => recordDelivery(ctx, input, deps) },
     assignments: createApprovalAssignments(queries),
     timeline: createApprovalTimeline(queries),
     events: {

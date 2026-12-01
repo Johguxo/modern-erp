@@ -34,10 +34,29 @@ import { cn } from '@/ui/lib/utils';
 import { messages } from '@/ui/messages/es-PE';
 
 /** Textos del flujo; cada pantalla aporta los suyos (título, plantilla y campos van aparte). */
-export type ImportDialogTexts = Omit<
-  typeof messages.catalog.importer,
-  'title' | 'existingHint' | 'fields'
->;
+export interface ImportDialogTexts {
+  description: string;
+  downloadTemplate: string;
+  fileLabel: string;
+  fileHint: string;
+  review: string;
+  reviewing: string;
+  chooseAnother: string;
+  confirm: string;
+  confirming: string;
+  cancel: string;
+  chooseFile: string;
+  previewTitle: string;
+  previewTotals: (total: number, valid: number, failed: number) => string;
+  previewShowing: (shown: number, total: number) => string;
+  previewTableLabel: string;
+  rowColumn: string;
+  errorsTitle: string;
+  errorsHint: string;
+  errorsMore: (count: number) => string;
+  noValidRows: string;
+  queueFailed: string;
+}
 
 /** Un error de la vista previa (misma forma que los de las importaciones del servidor). */
 export interface ImportRowError {

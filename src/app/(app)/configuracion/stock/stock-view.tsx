@@ -15,6 +15,7 @@ import { messages } from '@/ui/messages/es-PE';
 import { CatalogFilters } from '../_catalog/catalog-filters';
 import { pageCountOf } from '../_catalog/list-params';
 
+import { StockImportDialog } from './import-dialog';
 import type { StockParams } from './stock-params';
 
 const t = messages.stock;
@@ -68,15 +69,21 @@ export function StockView({
   items,
   total,
   params,
+  readOnly,
 }: {
   items: readonly StockRow[];
   total: number;
   params: StockParams;
+  readOnly: boolean;
 }) {
   const showEmpty = total === 0 && params.q === null;
   return (
     <>
-      <PageHeader title={t.title} description={t.description} />
+      <PageHeader
+        title={t.title}
+        description={t.description}
+        actions={showEmpty ? null : <StockImportDialog readOnly={readOnly} />}
+      />
       {showEmpty ? (
         <EmptyState title={t.emptyTitle} description={t.emptyDescription} />
       ) : (

@@ -8,7 +8,12 @@ import { createSpreadsheetWriter } from '@/shared/adapters/spreadsheet-writer';
 import type { Ctx } from '@/shared/context';
 import { messages } from '@/ui/messages/es-PE';
 
-import { catalogTemplateSpec, createTemplateRoute, templateSheets } from './import-template';
+import {
+  catalogTemplateSpec,
+  createTemplateRoute,
+  stockTemplateSpec,
+  templateSheets,
+} from './import-template';
 
 const MANAGER = makeCtx({ roles: ['admin'], permissions: ['catalog.manage'] });
 const REQUESTER = makeCtx({ permissions: ['requests.create'] });
@@ -69,5 +74,37 @@ describe('plantillas de importación', () => {
     expect(lines).toContain(t.instructionsTitle);
     expect(lines).toContain(t.equipment[0]);
     expect(lines).toContain(t.common[0]);
+  });
+});
+
+describe('plantilla del stock inicial', () => {
+  const STOCKER = makeCtx({ roles: ['warehouse'], permissions: ['inventory.manage'] });
+  const stockRoute = (ctx: Ctx | null) =>
+    createTemplateRoute(stockTemplateSpec(), { resolveCtx: () => Promise.resolve(ctx), writer });
+  const s = messages.stock.importer.template;
+
+  it('sin sesión → 401; sin inventory.manage → 404 (aunque tenga catalog.manage)', async () => {
+    expect((await stockRoute(null)()).status).toBe(401);
+    expect((await stockRoute(REQUESTER)()).status).toBe(404);
+    expect((await stockRoute(MANAGER)()).status).toBe(404);
+  });
+
+  it('con permiso descarga un .xlsx con Código y Cantidad y la advertencia de que no se corrige', async () => {
+    const response = await stockRoute(STOCKER)();
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('Content-Disposition')).toBe(
+      'attachment; filename="plantilla-stock.xlsx"',
+    );
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    expect(Array.from(bytes.subarray(0, 2))).toEqual([0x50, 0x4b]);
+
+    const rows = await createSpreadsheetReader().readFirstSheet({ name: 'p.xlsx', bytes });
+    expect(rows).toEqual([['Código *', 'Cantidad *']]);
+    const sheets = stockTemplateSpec().sheets();
+    expect(sheets.map((sheet) => sheet.name)).toEqual([s.sheets.stock, s.sheets.instructions]);
+    const lines = sheets[1]?.rows.map((row) => row[0]) ?? [];
+    expect(lines.some((line) => line?.includes('no se puede corregir'))).toBe(true);
   });
 });

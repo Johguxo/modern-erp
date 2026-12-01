@@ -30,5 +30,7 @@ export default async function StockPage({
     ),
   );
   redirectIfOutOfRange('/configuracion/stock', { ...params, status: 'all' }, page.total);
-  return <StockView items={page.items} total={page.total} params={params} />;
+  return (
+    <StockView items={page.items} total={page.total} params={params} readOnly={ctx.readOnly} />
+  );
 }

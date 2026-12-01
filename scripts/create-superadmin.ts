@@ -5,7 +5,7 @@
 // Lee .env.local (si existe) y las variables del entorno. Nunca imprime contraseñas ni claves.
 import { randomBytes } from 'node:crypto';
 
-import { isLocalTarget } from '@/db/seed/local-target';
+import { isLocalTarget } from '@/composition/seed/local-target';
 import { getEnv, parseSeedEnv } from '@/env';
 import { bootstrapPlatformAdmin, BootstrapError, createPlatformStore } from '@/modules/identity';
 import { createSupabaseAuthAdmin } from '@/shared/adapters/supabase-auth-admin';

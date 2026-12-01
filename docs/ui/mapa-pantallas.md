@@ -30,7 +30,8 @@
 | Centros de costo | `/configuracion/centros-de-costo` | `catalog.manage` | `catalog.listCostCenters()`, `catalog.upsertCostCenter()` |
 
 El menú tiene un solo ítem «Catálogo» (→ `/configuracion/productos`, activo en las tres rutas) y dentro, pestañas «Productos · Equipos · Centros de costo» (E2-H2).
-| Stock (menú «Stock», después de Catálogo) | `/configuracion/stock` | `inventory.manage` | `inventory.listStock()` (tabla de todos los productos con búsqueda y paginación, «—» sin saldo, etiqueta «Inactivo»); importación del stock inicial en E6-H2b |
+| Stock (menú «Stock», después de Catálogo) | `/configuracion/stock` | `inventory.manage` | `inventory.listStock()` (tabla de todos los productos con búsqueda y paginación, «—» sin saldo, etiqueta «Inactivo»); importar stock inicial (plantilla `/configuracion/stock/plantilla`, vista previa y confirmación como E2-H3; job `inventory.import-stock`) |
+| Resultado de importación de stock | `/configuracion/stock/importaciones/[id]` | `inventory.manage` | `inventory.getStockImportJob(id)` (registrados, con error y detalle por fila) |
 | Aprobaciones | `/configuracion/aprobaciones` | `approval_policies.manage` | `approvals.getPolicy(docType)`, `approvals.updatePolicySteps()` |
 | Empresa | `/configuracion/empresa` | `settings.manage` | `identity.getSettings()`, `identity.updateSettings()` (marca), `requests.getDocumentSequence()`, `requests.updateDocumentSequence()` (numeración de SOF) |
 

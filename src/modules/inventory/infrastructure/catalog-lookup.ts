@@ -6,7 +6,7 @@ import {
   createCatalogDeps,
   getCatalogLabels,
   getDefaultWarehouse,
-  listProducts,
+  listProductsForStock,
   warehouseExists,
   type CatalogExtras,
 } from '@/modules/catalog';
@@ -17,7 +17,7 @@ export function createInventoryCatalog(tx: DbExecutor, extras: CatalogExtras): I
   const deps = createCatalogDeps(tx, extras);
   return {
     async listProducts(ctx, input) {
-      const page = await listProducts(ctx, { ...input, status: 'all' }, deps);
+      const page = await listProductsForStock(ctx, input, deps);
       return {
         items: page.items.map(({ id, code, name, unit, active }) => ({
           id,

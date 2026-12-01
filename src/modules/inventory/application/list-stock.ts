@@ -21,16 +21,17 @@ async function levelsOf(
   deps: Pick<InventoryDeps, 'stock' | 'catalog'>,
 ): Promise<Map<string, string>> {
   if (productIds.length === 0) return new Map();
+  let warehouseId: string;
   try {
-    const warehouseId = await deps.catalog.defaultWarehouseId(ctx);
-    const levels = await deps.stock.levels(ctx.tenantId, warehouseId, productIds);
-    return new Map(
-      levels.map((level) => [level.productId, formatQuantity(parseQuantity(level.quantity))]),
-    );
+    warehouseId = await deps.catalog.defaultWarehouseId(ctx);
   } catch (error) {
     if (isDomainError(error) && error.code === 'NOT_FOUND') return new Map();
     throw error;
   }
+  const levels = await deps.stock.levels(ctx.tenantId, warehouseId, productIds);
+  return new Map(
+    levels.map((level) => [level.productId, formatQuantity(parseQuantity(level.quantity))]),
+  );
 }
 
 export async function listStock(

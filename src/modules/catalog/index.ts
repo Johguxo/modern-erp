@@ -29,6 +29,7 @@ export type {
   WarehouseView,
 } from './application/ports';
 export { listProducts } from './application/list-products';
+export { listProductsForStock } from './application/list-products-for-stock';
 export { upsertProduct } from './application/upsert-product';
 export { setProductActive } from './application/set-product-active';
 export { findProductsByCodes, type ProductCodeMatch } from './application/find-products-by-codes';

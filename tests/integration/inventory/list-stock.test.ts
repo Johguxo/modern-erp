@@ -17,12 +17,11 @@ const fx = createIdentityFixtures();
 let A: RequestsWorld;
 let B: RequestsWorld;
 
-// catalog.manage lo exige el listado de productos del catálogo (rol almacén).
 const ctxOf = (world: RequestsWorld) =>
   makeCtx({
     tenantId: world.tenantId,
     userId: world.userId,
-    permissions: ['inventory.manage', 'catalog.manage'],
+    permissions: ['inventory.manage'],
   });
 const list = (world: RequestsWorld, input: Record<string, unknown> = {}) => {
   const ctx = ctxOf(world);
@@ -92,5 +91,8 @@ describe('listStock', () => {
     expect((await list(A)).items.find((i) => i.code === 'FIL-1')?.stock).toBe('14.000');
     expect((await list(B)).items.find((i) => i.code === 'FIL-1')?.stock).toBe('99.000');
     expect((await list(B)).total).toBe(4);
+    const idsOfA = (await list(A)).items.map((i) => i.id);
+    expect(idsOfA).not.toContain(B.productIds.filter);
+    expect(idsOfA).toContain(A.productIds.filter);
   });
 });

@@ -18,6 +18,7 @@ export type {
   EquipmentDeps,
   EquipmentView,
   ProductDeps,
+  ProductRepository,
   ProductSearchDeps,
   ProductSearchItem,
   ProductSearchResult,
@@ -30,6 +31,8 @@ export type {
 export { listProducts } from './application/list-products';
 export { upsertProduct } from './application/upsert-product';
 export { setProductActive } from './application/set-product-active';
+export { findProductsByCodes, type ProductCodeMatch } from './application/find-products-by-codes';
+export { listProductLabels, type ProductLabel } from './application/list-product-labels';
 export { searchProducts } from './application/search-products';
 export { listEquipment } from './application/list-equipment';
 export { upsertEquipment } from './application/upsert-equipment';

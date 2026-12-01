@@ -90,6 +90,7 @@ function setup() {
   const audit: { action: string; entityId: string | null; data: Record<string, unknown> }[] = [];
   const products = Object.assign(memoryRepo<ProductView, ProductFields>(), {
     search: () => Promise.resolve([]),
+    findByCodes: () => Promise.resolve([]),
   }) as ProductRepository & ReturnType<typeof memoryRepo<ProductView, ProductFields>>;
   const costCenters = memoryRepo<CostCenterView, CostCenterFields>();
   const log = {

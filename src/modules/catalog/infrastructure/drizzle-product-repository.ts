@@ -133,6 +133,16 @@ export function createDrizzleProductRepository(db: DbExecutor): ProductRepositor
       return rows.map(toView);
     },
 
+    async findByCodes(tenantId, codes) {
+      if (codes.length === 0) return [];
+      const rows = await db
+        .select(columns)
+        .from(products)
+        .where(and(eq(products.tenantId, tenantId), inArray(products.code, [...codes])))
+        .orderBy(asc(products.code));
+      return rows.map(toView);
+    },
+
     async findActiveByIds(tenantId, ids) {
       if (ids.length === 0) return [];
       const rows = await db

@@ -87,3 +87,19 @@ describe('isNavItemActive', () => {
     expect(isNavItemActive(guarded, '/bandeja/1')).toBe(true);
   });
 });
+
+describe('Stock (E6-H2)', () => {
+  const stock = APP_NAV.find((item) => item.href === '/configuracion/stock');
+
+  it('va después de Catálogo y exige inventory.manage', () => {
+    expect(stock?.permission).toBe('inventory.manage');
+    expect(APP_NAV[3]).toBe(stock);
+  });
+
+  it('lo ve quien administra inventario y no quien solo administra el catálogo', () => {
+    expect(stock && visibleNavItems(APP_NAV, new Set<Permission>(['inventory.manage']))).toContain(
+      stock,
+    );
+    expect(visibleNavItems(APP_NAV, new Set<Permission>(['catalog.manage']))).not.toContain(stock);
+  });
+});

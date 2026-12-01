@@ -33,6 +33,7 @@ export const APP_NAV: readonly NavItem[] = [
     permission: 'catalog.manage',
     activePrefixes: ['/configuracion/equipos', '/configuracion/centros-de-costo'],
   },
+  { href: '/configuracion/stock', label: messages.nav.stock, permission: 'inventory.manage' },
   { href: '/configuracion/usuarios', label: messages.nav.users, permission: 'users.manage' },
   {
     href: '/configuracion/aprobaciones',

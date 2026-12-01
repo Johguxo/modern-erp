@@ -22,6 +22,7 @@ export const messages = {
     users: 'Usuarios',
     company: 'Empresa',
     catalog: 'Catálogo',
+    stock: 'Stock',
     approvals: 'Aprobaciones',
   },
   /** Etiquetas de los roles del cliente (ADR-002). */
@@ -171,6 +172,17 @@ export const messages = {
       inactiveUsers: (names: string) =>
         `Hay usuarios desactivados en este paso (${names}). No recibirán la solicitud; quítalos o reactívalos.`,
     },
+  },
+  /** Tabla de stock actual (E6-H2). */
+  stock: {
+    title: 'Stock',
+    description: 'Existencias actuales de cada producto en tu almacén principal.',
+    columns: { code: 'Código', name: 'Nombre', unit: 'Unidad', stock: 'Stock' },
+    /** Producto sin saldo registrado: se desconoce, no es cero. */
+    noStock: '—',
+    emptyTitle: 'Aún no hay productos',
+    emptyDescription: 'Crea tus productos en el catálogo para ver aquí sus existencias.',
+    noResultsDescription: 'Prueba con otro código o nombre.',
   },
   catalog: {
     title: 'Catálogo',

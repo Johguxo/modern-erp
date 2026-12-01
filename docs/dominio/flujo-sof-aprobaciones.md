@@ -128,6 +128,8 @@ Es el requisito diferencial del producto. Una corrección **nunca borra** firmas
 - `deliver` solo desde `approved`. Por cada línea activa crea un `stock_movement` tipo `delivery_out` y descuenta `stock_levels` en el almacén del documento, en **una sola transacción**.
 - Si el stock no alcanza: el MVP **permite** la entrega dejando el stock negativo y marca una advertencia en el evento (Genrent aún no tiene inventario confiable). Configurable a futuro: `tenant_settings.inventory.allow_negative`.
 - Cómo se escribe (E6-H1, ADR-012): `inventory.recordMovement` recibe **todas las líneas en un lote**, en la transacción de la entrega (orden de bloqueo: solicitud → saldos ordenados por `productId`). Cada movimiento lleva la llave `deliver:<requestLineId>`, así que reintentar no descuenta dos veces. La política de negativos llega por `deps` (`allow` en el MVP) y el resultado marca los productos que quedaron en negativo.
+- Cómo se registra (E6-H3): `deliverRequest` bloquea la solicitud, valida estado y `version`, llama a `recordMovement`, pasa a `delivered` con `delivered_at`, escribe el evento `delivered` por el motor de aprobaciones (con `negativeProductIds` y `negativeBalances`), pide el PDF de la nueva versión y audita `request.delivered`. No envía correo. Antes de confirmar, el diálogo muestra qué productos quedarían negativos (vista previa informativa: un producto sin saldo cuenta desde 0).
+- Sin reversión de entregas en el MVP.
 - Entregas parciales: fuera del MVP (el estado `partially_delivered` queda reservado).
 
 ## 6. Línea de tiempo (`approval_events`)
@@ -138,6 +140,7 @@ Cómo se arma (E4-H3):
 - **Orden:** primero «Solicitud creada»; luego los eventos de todas las rondas, ordenados por `created_at`; al final, el paso `pending` de la ronda vigente con los asignados que faltan («Ruby o Sergio» si basta uno, «Ruby y Sergio» si deben aprobar todos) y los pasos `waiting`, en gris. La entrega va como próxima mientras no esté entregada.
 - **Qué no se dibuja:** `step_pending`, los pasos `skipped` y los tipos que la pantalla aún no conoce.
 - **Regla `all`:** una firma que no cierra el paso se muestra como «Aprobación parcial · {paso}»; cuando firma el último, sale «Aprobado por {paso}».
+- **Entrega (E6-H3):** el evento `delivered` se dibuja como «Entrega en almacén · autor · fecha» y, si hubo negativos, «N productos quedaron con stock negativo». Sin evento (datos antiguos) se deriva de `delivered_at`.
 - **Rondas anteriores:** un pedido de cambios queda detenido, seguido de «Reenviada a aprobación». Mientras el SOF está en «Cambios solicitados», la aprobación figura como próxima.
 - **Sin instancia** (borradores, anulados antes de enviar): la línea se deriva de las fechas de la solicitud.
 

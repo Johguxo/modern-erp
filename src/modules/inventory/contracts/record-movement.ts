@@ -70,6 +70,8 @@ export const outputSchema = z.object({
       replayed: z.boolean(),
     }),
   ),
+  /** Saldo final de cada producto del lote (por productId), 3 decimales. */
+  balances: z.record(z.uuid(), z.string()),
   /** Productos que quedaron con saldo negativo (la entrega guarda la advertencia). */
   negativeProductIds: z.array(z.uuid()),
 });

@@ -48,6 +48,7 @@ export const timelineItemSchema = z.object({
   kind: z.enum(TIMELINE_KINDS),
   state: z.enum(TIMELINE_STATES),
   at: z.iso.datetime().nullable(),
+  actorId: z.uuid().nullable(),
   actorName: z.string().nullable(),
   comment: z.string().nullable(),
   stepName: z.string().nullable(),

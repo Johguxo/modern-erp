@@ -19,6 +19,7 @@ export const TIMELINE_ENTRY_KINDS = [
   'line_corrected',
   'reconfirmation_requested',
   'reminder_sent',
+  'delivered',
   'step_pending',
   'step_waiting',
 ] as const;
@@ -36,8 +37,8 @@ export interface ApprovalTimelineEntry {
   /** Solo en `step_pending`: los asignados con usuario que aún no deciden. */
   readonly assigneeIds: readonly string[];
   /**
-   * `data` del evento, solo en `line_corrected` y `reconfirmation_requested` (E4-H4): requests lo
-   * valida y lo lee. En los demás, null.
+   * `data` del evento, solo en `line_corrected`, `reconfirmation_requested` (E4-H4) y `delivered`
+   * (E6-H3): requests lo valida y lo lee. En los demás, null.
    */
   readonly data: Readonly<Record<string, unknown>> | null;
 }
@@ -89,10 +90,15 @@ const DRAWN: ReadonlySet<string> = new Set<TimelineEntryKind>([
   'line_corrected',
   'reconfirmation_requested',
   'reminder_sent',
+  'delivered',
 ]);
 
-/** Eventos cuyo `data` se entrega a requests (qué línea, antes y después). */
-const WITH_DATA: ReadonlySet<string> = new Set(['line_corrected', 'reconfirmation_requested']);
+/** Eventos cuyo `data` se entrega a requests (qué línea, antes y después; qué productos quedaron negativos). */
+const WITH_DATA: ReadonlySet<string> = new Set([
+  'line_corrected',
+  'reconfirmation_requested',
+  'delivered',
+]);
 
 const isDrawn = (type: string): type is TimelineEntryKind => DRAWN.has(type);
 

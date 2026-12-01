@@ -8,12 +8,11 @@ import {
   isImplemented,
   panelActions,
   showsSoonNote,
-  SOON_NOTE_ID,
   soonNoteId,
 } from './detail-actions';
 
 describe('isActionEnabled', () => {
-  it('editar, anular, decidir, corregir una línea y descargar el PDF funcionan hoy', () => {
+  it('editar, anular, decidir, corregir una línea, entregar y descargar el PDF funcionan hoy', () => {
     expect(IMPLEMENTED_ACTIONS).toEqual([
       'edit_draft',
       'cancel',
@@ -22,6 +21,7 @@ describe('isActionEnabled', () => {
       'reject',
       'resubmit',
       'correct_line',
+      'deliver',
       'download_pdf',
     ]);
     for (const action of REQUEST_ACTIONS) {
@@ -55,12 +55,14 @@ describe('panelActions y showsSoonNote', () => {
   it('la nota aparece si alguna acción visible (panel, ítems o documento) está sin conectar', () => {
     expect(showsSoonNote(['edit_draft', 'cancel'])).toBe(false);
     expect(showsSoonNote(['edit_draft', 'download_pdf'])).toBe(false);
-    expect(showsSoonNote(['edit_draft', 'deliver'])).toBe(true);
-    expect(showsSoonNote(['correct_line', 'deliver'])).toBe(true);
+    expect(showsSoonNote(['edit_draft', 'deliver'])).toBe(false);
+    expect(showsSoonNote(['correct_line', 'deliver'])).toBe(false);
     expect(showsSoonNote(['correct_line'])).toBe(false);
     expect(showsSoonNote(['approve', 'request_changes', 'reject'])).toBe(false);
-    expect(showsSoonNote(['approve', 'request_changes', 'reject', 'deliver'])).toBe(true);
+    expect(showsSoonNote(['approve', 'request_changes', 'reject', 'deliver'])).toBe(false);
     expect(soonNoteId(['edit_draft'])).toBeUndefined();
-    expect(soonNoteId(['cancel', 'deliver'])).toBe(SOON_NOTE_ID);
+    expect(soonNoteId(['cancel', 'deliver'])).toBeUndefined();
+    // Con todas las acciones conectadas, la nota «se habilita pronto» ya no aparece.
+    expect(showsSoonNote(REQUEST_ACTIONS)).toBe(false);
   });
 });

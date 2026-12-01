@@ -26,13 +26,15 @@ Estado: en revisión · Issue: [#29](https://github.com/Johguxo/modern-erp/issue
 **Como** almacén **quiero** registrar la entrega de un SOF aprobado **para** que el stock se descuente solo.
 
 **Criterios de aceptación**
-- [ ] Botón "Registrar entrega" en la pantalla 3 (permiso `requests.deliver`, estado `approved`).
-- [ ] En una transacción: movimientos `delivery_out` por línea activa, saldos actualizados, estado `delivered`, evento `delivered`.
-- [ ] Si algún saldo queda negativo, se permite (configuración por defecto) y el evento guarda la advertencia; la interfaz la muestra antes de confirmar.
-- [ ] E2E del flujo completo: crear → aprobar → entregar → ver el stock reducido.
+- [x] Botón "Registrar entrega" en la pantalla 3 (permiso `requests.deliver`, estado `approved`).
+- [x] En una transacción: movimientos `delivery_out` por línea activa, saldos actualizados, estado `delivered`, evento `delivered`.
+- [x] Si algún saldo queda negativo, se permite (configuración por defecto) y el evento guarda la advertencia; la interfaz la muestra antes de confirmar.
+- [x] E2E del flujo completo: crear → aprobar → entregar → ver el stock reducido.
 
 > Nota (E3-H4): el detalle ya muestra «Registrar entrega» (acción `deliver`, deshabilitada) a quien tiene `requests.deliver` en `approved`. Aquí: conectarla en `IMPLEMENTED_ACTIONS`.
 
 > Nota (E6-H1): la entrega llama a `inventory.recordMovement` una sola vez con todas las líneas (tipo `delivery_out`, llave `deliver:<requestLineId>`, `warehouseId` del documento) dentro de la transacción de `deliver`, por un puerto `StockRecorder` de `requests` implementado en `src/composition/requests.ts` (ADR-012). Guardar `negativeProductIds` como advertencia en el evento y pedir el PDF con `PdfScheduler` (ADR-009).
 
-Estado: pendiente · Issue: [#30](https://github.com/Johguxo/modern-erp/issues/30)
+> Hecho (E6-H3): en dos PRs (backend y pantalla). El evento `delivered` lo escribe el motor de aprobaciones por el puerto `ApprovalDeliveryLog` (acepta SOF sin instancia). La vista previa de negativos es informativa y se calcula al cargar el detalle; un producto sin saldo cuenta desde 0. La entrega no envía correo y **no se puede revertir en el MVP** (pendiente de confirmar con el PO). Limitación conocida: un SOF aprobado sin instancia de aprobación (solo datos sembrados) deriva su línea de tiempo y no muestra el evento `delivered` ni su advertencia, aunque el evento sí se guarda.
+
+Estado: en revisión · Issue: [#30](https://github.com/Johguxo/modern-erp/issues/30)

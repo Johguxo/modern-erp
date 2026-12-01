@@ -251,13 +251,13 @@ test('almacén ve sus botones deshabilitados, lee lo enviado y no ve borradores 
   await expect(page.getByRole('button', { name: t.actions.approve })).toHaveCount(0);
   await expect(page.getByRole('button', { name: t.actions.deliver })).toHaveCount(0);
 
-  // Aprobado: puede registrar la entrega (deshabilitado) con la nota única.
+  // Aprobado: puede registrar la entrega (E6-H3): el botón funciona y ya no hay nota «pronto».
   await page.goto(`/solicitudes/${approvedId}`);
   await expect(page.getByRole('heading', { level: 1, name: /SOF-0202/ })).toBeVisible();
   const deliver = button(page, t.actions.deliver);
-  await expect(deliver).toBeDisabled();
+  await expect(deliver).toBeEnabled();
   expect((await deliver.boundingBox())?.height ?? 0).toBeGreaterThanOrEqual(44);
-  await expect(page.getByText(t.actions.soon)).toHaveCount(1);
+  await expect(page.getByText(t.actions.soon)).toHaveCount(0);
   await expect(page.getByRole('button', { name: t.actions.correct_line })).toBeEnabled();
   await expect(page.getByRole('button', { name: t.actions.cancel })).toHaveCount(0);
   await expect(page.getByRole('link', { name: t.actions.edit_draft })).toHaveCount(0);

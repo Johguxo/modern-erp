@@ -144,6 +144,34 @@ describe('recordMovement', () => {
     expect(stock.movements.at(-1)?.requestId).toBe(REQUEST);
   });
 
+  it('balances trae el saldo final por producto aunque las llaves se apliquen al revés de la entrada', async () => {
+    const { deps } = setup();
+    // La llave 'a' se aplica antes que la 'b' pese a venir después en la entrada.
+    const result = await recordMovement(
+      DELIVERER,
+      parse([
+        delivery(P1, '1', { idempotencyKey: 'deliver:b' }),
+        delivery(P1, '2', { idempotencyKey: 'deliver:a' }),
+        delivery(P2, '4', { idempotencyKey: 'deliver:c' }),
+      ]),
+      deps,
+    );
+
+    // Orden de aplicación: a (-2 → -2), b (-1 → -3). El último de la entrada (a) trae el saldo
+    // intermedio; `balances` debe traer el final.
+    expect(result.movements[1]?.balance).toBe('-2.000');
+    expect(result.balances).toEqual({ [P1]: '-3.000', [P2]: '-4.000' });
+  });
+
+  it('en una repetición, balances trae el saldo actual del producto', async () => {
+    const { deps } = setup();
+    const items = parse([delivery(P1, '1', { idempotencyKey: 'deliver:a' })]);
+    await recordMovement(DELIVERER, items, deps);
+    const again = await recordMovement(DELIVERER, items, deps);
+    expect(again.movements[0]?.replayed).toBe(true);
+    expect(again.balances).toEqual({ [P1]: '-1.000' });
+  });
+
   it('con la política reject lanza ConflictError insufficient_stock', async () => {
     const { deps } = setup({ negativePolicy: 'reject' });
     await expect(recordMovement(DELIVERER, parse([delivery(P1, '1')]), deps)).rejects.toMatchObject(

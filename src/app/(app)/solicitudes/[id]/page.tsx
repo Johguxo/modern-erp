@@ -2,7 +2,12 @@ import { notFound } from 'next/navigation';
 
 import { withTenant } from '@/db';
 import { createCatalogDeps, listEquipment } from '@/modules/catalog';
-import { createGetRequestDetailDeps, getRequestDetail } from '@/modules/requests';
+import {
+  createDeliveryPreviewDeps,
+  createGetRequestDetailDeps,
+  getDeliveryPreview,
+  getRequestDetail,
+} from '@/modules/requests';
 import { getRequestDetailContract } from '@/modules/requests/contracts';
 import { isDomainError } from '@/shared/errors';
 import { NoticeBanner } from '@/ui/base/notice-banner';
@@ -16,6 +21,11 @@ import { toOption } from '../_editor/load-editor-data';
 
 import { CorrectionNotice } from './_detail/correction-notice';
 import { SOON_NOTE_ID, soonNoteId } from './_detail/detail-actions';
+import {
+  deliveredByViewer,
+  isNoPreviewError,
+  type DeliveryPreviewView,
+} from './_detail/deliver-preview';
 import { DetailHeader } from './_detail/detail-header';
 import { DetailItems } from './_detail/detail-items';
 import { DocumentCard } from './_detail/document-card';
@@ -37,11 +47,11 @@ export default async function RequestPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { id } = await params;
-  const { enviado, anulado, decision, reenviado, corregido } = await searchParams;
+  const { enviado, anulado, decision, reenviado, corregido, entregado } = await searchParams;
   const { ctx } = await requireCtx();
   if (!getRequestDetailContract.inputSchema.safeParse({ id }).success) notFound();
 
-  const { detail, equipment } = await withTenant(ctx, async (tx) => {
+  const { detail, equipment, deliveryPreview } = await withTenant(ctx, async (tx) => {
     const found = await getRequestDetail(
       ctx,
       { id },
@@ -56,9 +66,24 @@ export default async function RequestPage({
             createCatalogDeps(tx, readOnlyCatalogExtras()),
           )
         : null;
+    // La vista previa de la entrega solo hace falta si «Registrar entrega» está disponible. Es
+    // informativa: si no se puede calcular, el detalle sigue y el diálogo se abre sin la lista.
+    let preview: DeliveryPreviewView | null = null;
+    if (found.actions.includes('deliver') && !ctx.readOnly) {
+      try {
+        preview = await getDeliveryPreview(
+          ctx,
+          { id },
+          createDeliveryPreviewDeps(tx, readOnlyRequestsExtras(tx)),
+        );
+      } catch (error) {
+        if (!isNoPreviewError(error)) throw error;
+      }
+    }
     return {
       detail: found,
       equipment: (active?.items ?? []).map(toOption),
+      deliveryPreview: preview,
     };
   }).catch((error: unknown) => {
     if (isDomainError(error) && (error.code === 'NOT_FOUND' || error.code === 'FORBIDDEN')) {
@@ -84,12 +109,16 @@ export default async function RequestPage({
           ? ({ tone: 'success', text: t.correctLine.savedNotice(detail.number) } as const)
           : anulado === '1' && detail.status === 'cancelled' && detail.closedById === ctx.userId
             ? ({ tone: 'success', text: t.cancelledNotice(detail.number) } as const)
-            : decidedNotice(
-                decision,
-                detail.status,
-                detail.requesterId !== ctx.userId,
-                detail.number,
-              );
+            : entregado === '1' &&
+                detail.status === 'delivered' &&
+                deliveredByViewer(detail.timeline, ctx.userId)
+              ? ({ tone: 'success', text: t.deliveredNotice(detail.number) } as const)
+              : decidedNotice(
+                  decision,
+                  detail.status,
+                  detail.requesterId !== ctx.userId,
+                  detail.number,
+                );
 
   const mobileBar = showsMobileBar(detail, ctx.readOnly);
 
@@ -121,6 +150,7 @@ export default async function RequestPage({
           timeZone={ctx.timezone}
           readOnly={ctx.readOnly}
           mobileBar={mobileBar}
+          deliveryPreview={deliveryPreview}
         />
       </div>
       {mobileBar ? <MobileDecisionBar detail={detail} /> : null}

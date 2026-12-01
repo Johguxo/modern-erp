@@ -10,7 +10,8 @@ import { messages } from '@/ui/messages/es-PE';
 
 import { ActionButton } from './action-button';
 import { panelActions, soonNoteId } from './detail-actions';
-import { itemComment, pendingHint, stepTitle } from './timeline-text';
+import type { DeliveryPreviewView } from './deliver-preview';
+import { deliveryWarning, itemComment, pendingHint, stepTitle } from './timeline-text';
 
 const t = messages.requests.detail;
 
@@ -92,12 +93,15 @@ export function TimelinePanel({
   timeZone,
   readOnly,
   mobileBar = false,
+  deliveryPreview = null,
 }: {
   detail: RequestDetail;
   timeZone: string;
   readOnly: boolean;
   /** La barra del celular ya ofrece Aprobar y Rechazar: el panel las oculta bajo `md`. */
   mobileBar?: boolean;
+  /** Vista previa de la entrega (solo si «Registrar entrega» está disponible); null si no hay. */
+  deliveryPreview?: DeliveryPreviewView | null;
 }) {
   const panel = panelActions(detail.actions);
   const noteId = soonNoteId(detail.actions);
@@ -117,6 +121,7 @@ export function TimelinePanel({
           const last = index === detail.timeline.length - 1;
           const hint = stepHint(item, timeZone);
           const comment = itemComment(item);
+          const warning = deliveryWarning(item);
           return (
             <li
               key={`${item.kind}-${index}`}
@@ -132,6 +137,9 @@ export function TimelinePanel({
                 {stepTitle(item)}
               </p>
               {hint ? <p className="mt-0.5 text-[13px] text-muted-foreground">{hint}</p> : null}
+              {warning ? (
+                <p className="mt-1 text-[13px] font-medium text-status-pending-fg">{warning}</p>
+              ) : null}
               {comment ? (
                 <p className="mt-1 text-[13px] break-words whitespace-pre-wrap text-foreground">
                   <span className="sr-only">{comment.label}: </span>
@@ -192,6 +200,7 @@ export function TimelinePanel({
               version={detail.version}
               number={detail.number}
               status={detail.status}
+              deliveryPreview={deliveryPreview}
             />
           ))}
         </div>

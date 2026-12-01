@@ -60,17 +60,14 @@ export function createStockRecorder(
         );
       }
       const result = await recordMovement(ctx, parsed.data, deps);
-      // El saldo final de cada producto negativo es el balance de su último movimiento del lote
-      // (un producto con varias líneas tiene varios): sin releer, con los locks aún tomados.
-      const lastBalance = new Map<string, string>();
-      for (const movement of result.movements)
-        lastBalance.set(movement.productId, movement.balance);
+      // El saldo final de cada producto lo devuelve recordMovement (`balances`): el orden de
+      // `movements` es el de entrada, no el de aplicación, así que no sirve para saber el último.
       const negativeProductIds = result.negativeProductIds;
       return {
         negativeProductIds,
         negativeBalances: Object.fromEntries(
           negativeProductIds.flatMap((productId) => {
-            const balance = lastBalance.get(productId);
+            const balance = result.balances[productId];
             return balance === undefined ? [] : [[productId, balance]];
           }),
         ),

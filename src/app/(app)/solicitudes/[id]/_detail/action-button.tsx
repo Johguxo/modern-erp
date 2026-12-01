@@ -14,6 +14,8 @@ import type { SelectOption } from '../../_editor/load-editor-data';
 import { CancelRequestDialog } from './cancel-request-dialog';
 import { CorrectLineDialog } from './correct-line-dialog';
 import { DecisionDialog } from './decision-dialog';
+import type { DeliveryPreviewView } from './deliver-preview';
+import { DeliverDialog } from './deliver-dialog';
 import { ResubmitButton } from './resubmit-button';
 import { isActionEnabled, isImplemented } from './detail-actions';
 
@@ -42,6 +44,7 @@ export function ActionButton({
   number = null,
   status,
   stepId = null,
+  deliveryPreview = null,
   correction,
 }: {
   action: RequestAction;
@@ -59,7 +62,9 @@ export function ActionButton({
   status?: RequestStatus;
   /** El paso pendiente del usuario: las decisiones lo necesitan. */
   stepId?: string | null;
-  /** Lo que necesita «Corregir una línea»: las líneas, los equipos activos y la moneda. */
+  /** La vista previa de la entrega: «Registrar entrega» la muestra en su diálogo; null si no hay. */
+  deliveryPreview?: DeliveryPreviewView | null;
+  /** Lo que necesita «Corregir una línea": las líneas, los equipos activos y la moneda. */
   correction?: {
     lines: readonly RequestDetailLine[];
     equipment: readonly SelectOption[];
@@ -114,6 +119,18 @@ export function ActionButton({
         lines={correction.lines}
         equipment={correction.equipment}
         currency={correction.currency}
+        large={large}
+        className={classes}
+      />
+    );
+  }
+  if (isActionEnabled(action, readOnly) && action === 'deliver' && version !== undefined) {
+    return (
+      <DeliverDialog
+        requestId={requestId}
+        version={version}
+        number={number}
+        preview={deliveryPreview}
         large={large}
         className={classes}
       />

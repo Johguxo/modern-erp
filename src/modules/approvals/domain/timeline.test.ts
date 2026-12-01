@@ -37,6 +37,19 @@ const open = (order: number, overrides: Partial<OpenStepRow> = {}): OpenStepRow 
 const shape = (entries: ReturnType<typeof buildApprovalTimeline>) =>
   entries.map((entry) => `${entry.kind}${entry.stepName ? `:${entry.stepName}` : ''}`);
 
+describe('buildApprovalTimeline · entrega (E6-H3)', () => {
+  it('dibuja el evento delivered con su data y el actor', () => {
+    const data = { negativeProductIds: ['p1', 'p2'] };
+    const entries = buildApprovalTimeline({
+      instanceStatus: 'approved',
+      events: [event('e1', 'approved', 1), event('e2', 'delivered', 2, { actorUserId: ANA, data })],
+      openSteps: [],
+    });
+    expect(shape(entries)).toEqual(['approved', 'delivered']);
+    expect(entries[1]).toMatchObject({ actorId: ANA, data });
+  });
+});
+
 describe('buildApprovalTimeline', () => {
   it('en curso: eventos, el paso pendiente con sus asignados y los que esperan', () => {
     const entries = buildApprovalTimeline({

@@ -10,6 +10,7 @@ export const IMPLEMENTED_ACTIONS: readonly RequestAction[] = [
   'reject',
   'resubmit',
   'correct_line',
+  'deliver',
   'download_pdf',
 ];
 

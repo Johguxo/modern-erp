@@ -5,7 +5,7 @@ import type { Request, RequestLine } from '../domain/request';
 import type { RequestAction } from '../domain/request-actions';
 import type { TimelineItem, TimelineKind, TimelineState } from '../domain/request-timeline';
 
-import { changeTypeOf, lineNosOf } from './correction-data';
+import { changeTypeOf, lineNosOf, negativeCountOf } from './correction-data';
 
 export type RequestLineView = RequestLine;
 
@@ -136,6 +136,8 @@ export interface TimelineItemView {
   readonly state: TimelineState;
   /** ISO 8601 (UTC); null si aún no ocurre. */
   readonly at: string | null;
+  /** Quién lo hizo; el detalle lo usa para saber si quien mira fue él (p. ej. quien entregó). */
+  readonly actorId: string | null;
   readonly actorName: string | null;
   /** Comentario del hito (la anulación guarda el suyo); null si no tiene. */
   readonly comment: string | null;
@@ -151,6 +153,8 @@ export interface TimelineItemView {
   readonly lineNos: number[];
   /** Solo en `line_corrected`: si la línea se actualizó, se agregó o se quitó. */
   readonly changeType: 'update' | 'add' | 'remove' | null;
+  /** Solo en la entrega (E6-H3): cuántos productos quedaron con stock negativo; 0 en los demás. */
+  readonly negativeCount: number;
 }
 
 export interface RequestDetail {
@@ -194,6 +198,7 @@ export function toTimelineItems(
     kind: item.kind,
     state: item.state,
     at: iso(item.at),
+    actorId: item.actorId,
     actorName: item.actorId ? (names.get(item.actorId) ?? null) : null,
     comment: item.comment,
     stepName: item.stepName,
@@ -207,5 +212,6 @@ export function toTimelineItems(
     assigneeCount: item.assigneeIds.length,
     lineNos: lineNosOf(item),
     changeType: changeTypeOf(item),
+    negativeCount: negativeCountOf(item),
   }));
 }

@@ -115,6 +115,7 @@ export async function recordMovement(ctx: Ctx, input: Input, deps: InventoryDeps
 
   const results = new Map<number, Output['movements'][number]>();
   const finalBalances = new Map<string, Decimal>();
+  const reportedBalances = new Map<string, Decimal>();
   for (const { index, item, delta } of ordered) {
     const movement: NewMovement = {
       warehouseId,
@@ -144,6 +145,7 @@ export async function recordMovement(ctx: Ctx, input: Input, deps: InventoryDeps
         });
       }
       finalBalances.set(item.productId, balanceValue);
+      reportedBalances.set(item.productId, balanceValue);
       results.set(index, {
         id: inserted.id,
         productId: item.productId,
@@ -166,18 +168,25 @@ export async function recordMovement(ctx: Ctx, input: Input, deps: InventoryDeps
       });
     }
     const [level] = await deps.stock.levels(ctx.tenantId, warehouseId, [item.productId]);
+    const replayBalance = parseQuantity(level?.quantity ?? '0');
+    // Una repetición no cuenta como negativo nuevo (finalBalances), pero sí informa el saldo actual
+    // salvo que el producto ya se haya movido en este lote.
+    if (!reportedBalances.has(item.productId)) reportedBalances.set(item.productId, replayBalance);
     results.set(index, {
       id: stored.id,
       productId: item.productId,
       type: item.type,
       quantity: stored.quantity,
-      balance: formatQuantity(parseQuantity(level?.quantity ?? '0')),
+      balance: formatQuantity(replayBalance),
       replayed: true,
     });
   }
 
   return {
     warehouseId,
+    balances: Object.fromEntries(
+      [...reportedBalances].map(([productId, quantity]) => [productId, formatQuantity(quantity)]),
+    ),
     movements: prepared.map((p) => {
       const result = results.get(p.index);
       if (!result) throw new Error('Movement result missing');

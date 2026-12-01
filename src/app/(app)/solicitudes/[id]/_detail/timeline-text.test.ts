@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { assigneeList, itemComment, pendingHint, stepTitle } from './timeline-text';
+import {
+  assigneeList,
+  deliveryWarning,
+  itemComment,
+  pendingHint,
+  stepTitle,
+} from './timeline-text';
 
 describe('stepTitle', () => {
   it('el paso aprobado lleva el nombre del paso tal como se escribió', () => {
@@ -149,5 +155,21 @@ describe('pendingHint', () => {
       kind: 'message',
       text: 'Esperando la decisión de los aprobadores.',
     });
+  });
+});
+
+describe('deliveryWarning (E6-H3)', () => {
+  it('singular, plural y sin advertencia', () => {
+    expect(deliveryWarning({ kind: 'delivery', negativeCount: 1 })).toBe(
+      '1 producto quedó con stock negativo',
+    );
+    expect(deliveryWarning({ kind: 'delivery', negativeCount: 3 })).toBe(
+      '3 productos quedaron con stock negativo',
+    );
+    expect(deliveryWarning({ kind: 'delivery', negativeCount: 0 })).toBeNull();
+  });
+
+  it('solo aplica al hito de entrega', () => {
+    expect(deliveryWarning({ kind: 'approved', negativeCount: 2 })).toBeNull();
   });
 });

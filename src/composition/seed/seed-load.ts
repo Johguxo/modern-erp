@@ -6,7 +6,7 @@
 import { and, count, eq, inArray, like, sql } from 'drizzle-orm';
 
 import type { AppDatabase } from '@/db';
-import { requests, tenants, users, warehouses } from '@/db/schema';
+import { products, requests, tenants, users, warehouses } from '@/db/schema';
 import type { Clock } from '@/shared/ports/clock';
 import type { Logger } from '@/shared/ports/logger';
 
@@ -72,6 +72,14 @@ export async function seedLoad(deps: SeedLoadDeps): Promise<SeedLoadResult> {
     .from(warehouses)
     .where(and(eq(warehouses.tenantId, tenantId), eq(warehouses.isDefault, true)));
   if (!warehouse) throw new SeedError(MISSING_DEMO);
+
+  const [activeProducts] = await db
+    .select({ n: count() })
+    .from(products)
+    .where(and(eq(products.tenantId, tenantId), eq(products.active, true)));
+  if ((activeProducts?.n ?? 0) === 0) {
+    throw new SeedError('Genrent (demo) no tiene productos activos para armar las líneas.');
+  }
 
   const now = deps.clock.now().toISOString();
   const requesterArray = sql`array[${sql.join(
@@ -152,7 +160,8 @@ export async function seedLoad(deps: SeedLoadDeps): Promise<SeedLoadResult> {
       set total_amount = (
         select coalesce(sum(l.subtotal), 0) from request_lines l where l.request_id = r.id
       )
-      where r.tenant_id = ${tenantId}::uuid and r.reason like 'Solicitud de carga %'
+      where r.tenant_id = ${tenantId}::uuid
+        and r.id in (select md5(${tenantId}::text || ':carga:' || g)::uuid from generate_series(1, ${total}) as g)
     `);
   });
 

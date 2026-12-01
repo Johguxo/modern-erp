@@ -8,10 +8,11 @@ import { and, eq, like, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { EMPRESA_PRUEBA, GENRENT_DEMO, taggedEmail } from '@/composition/seed/demo-data';
-import { seedDemo, SeedError, type SeededTenant } from '@/composition/seed/seed-demo';
+import { seedCtx, seedDemo, SeedError, type SeededTenant } from '@/composition/seed/seed-demo';
 import { seedLoad } from '@/composition/seed/seed-load';
 import { closeDatabases, getDbAdmin } from '@/db/admin';
 import { auditEvents, documentSequences, requestLines, requests } from '@/db/schema';
+import { withTenant } from '@/db/with-tenant';
 import type { AuthAdmin } from '@/shared/ports/auth-admin';
 
 import { createIdentityFixtures } from '../helpers/identity-fixtures';
@@ -21,8 +22,14 @@ const clock = new FixedClock(new Date('2026-11-25T15:00:00.000Z'));
 const logger = new CapturingLogger();
 const COUNT = 60;
 
+function required<T>(value: T | undefined): T {
+  if (value === undefined) throw new Error('valor ausente');
+  return value;
+}
+
 let tag: string;
 let genrent: SeededTenant;
+let prueba: SeededTenant;
 let pruebaId: string;
 
 beforeAll(async () => {
@@ -47,7 +54,8 @@ beforeAll(async () => {
   });
   if (result.status !== 'seeded') throw new Error('se esperaba status seeded');
   genrent = result.genrent;
-  pruebaId = result.pruebaTenant.tenantId;
+  prueba = result.pruebaTenant;
+  pruebaId = prueba.tenantId;
   fx.trackTenant(genrent.tenantId);
   fx.trackTenant(pruebaId);
 });
@@ -109,6 +117,15 @@ describe('seedLoad', () => {
     expect(seq).toMatchObject({ nextNumber: 139, lastIssuedNumber: null });
     const other = await getDbAdmin().select().from(requests).where(eq(requests.tenantId, pruebaId));
     expect(other).toHaveLength(0);
+  });
+
+  it('Empresa prueba no ve ninguna solicitud CARGA-*', async () => {
+    const admin = seedCtx(prueba, required(prueba.users['admin']));
+    const visible = await withTenant(admin, (tx) =>
+      tx.select({ number: requests.number }).from(requests),
+    );
+    expect(visible.filter((r) => r.number?.startsWith('CARGA-'))).toHaveLength(0);
+    expect(visible).toHaveLength(0);
   });
 
   it('una segunda corrida no duplica', async () => {

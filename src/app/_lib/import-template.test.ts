@@ -8,7 +8,7 @@ import { createSpreadsheetWriter } from '@/shared/adapters/spreadsheet-writer';
 import type { Ctx } from '@/shared/context';
 import { messages } from '@/ui/messages/es-PE';
 
-import { createTemplateRoute, templateSheets } from './import-template';
+import { catalogTemplateSpec, createTemplateRoute, templateSheets } from './import-template';
 
 const MANAGER = makeCtx({ roles: ['admin'], permissions: ['catalog.manage'] });
 const REQUESTER = makeCtx({ permissions: ['requests.create'] });
@@ -16,7 +16,10 @@ const writer = createSpreadsheetWriter();
 const t = messages.catalog.importer.template;
 
 const route = (kind: 'products' | 'equipment', ctx: Ctx | null) =>
-  createTemplateRoute(kind, { resolveCtx: () => Promise.resolve(ctx), writer });
+  createTemplateRoute(catalogTemplateSpec(kind), {
+    resolveCtx: () => Promise.resolve(ctx),
+    writer,
+  });
 
 describe('plantillas de importación', () => {
   it('sin sesión → 401 y nada en caché', async () => {

@@ -50,7 +50,7 @@ async function main(): Promise<number> {
       return 1;
     }
     out(
-      'Aviso: sembrando fuera de local con SEED_DEFAULT_PASSWORD. Cambia las contraseñas de las cuentas de demo.',
+      'Aviso: sembrando fuera de local con SEED_DEFAULT_PASSWORD. Cambia las contraseñas de las cuentas de demo. Los SOF pendientes entrarán a los recordatorios del worker y enviarán correos a las cuentas demo.',
     );
   }
 

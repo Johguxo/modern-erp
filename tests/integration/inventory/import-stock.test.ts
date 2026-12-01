@@ -1,9 +1,10 @@
 // E6-H2 · Importación del stock inicial con la base real, sin Storage ni pg-boss: el trabajo se crea
 // con el caso de uso (lector real sobre un CSV o un .xlsx) y el consumidor se llama directo. Cubre
 // los movimientos `initial` con su llave, el saldo contra el libro, product_not_found y
-// already_has_stock, reentrega, atomicidad, dos trabajos a la vez, 2,000 filas y aislamiento A/B.
+// already_has_stock, reentrega, atomicidad, dos trabajos a la vez, y aislamiento A/B (las 2,000 filas, en import-stock-perf.test.ts).
 import { makeCtx } from '@tests/support/ctx';
 import { CapturingLogger } from '@tests/support/fakes/capturing-logger';
+import Decimal from 'decimal.js';
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -30,7 +31,6 @@ import {
 } from '@/modules/inventory';
 import { recordMovementContract } from '@/modules/inventory/contracts';
 import { createSpreadsheetReader } from '@/shared/adapters/spreadsheet-reader';
-import { createSpreadsheetWriter } from '@/shared/adapters/spreadsheet-writer';
 import { systemClock } from '@/shared/adapters/system-clock';
 import { NotFoundError } from '@/shared/errors';
 import { UNKNOWN_CLIENT } from '@/shared/ports/client-info';
@@ -222,7 +222,7 @@ describe('registro del stock inicial', () => {
       [A.productIds.usd, '0.000'],
     ] as const) {
       expect(await readLevel(A, productId)).toBe(expected);
-      expect(Number(await sumMovements(A, productId))).toBe(Number(expected));
+      expect(new Decimal(await sumMovements(A, productId)).toFixed(3)).toBe(expected);
     }
 
     const audits = await completedAudits(A.tenantId, jobId);
@@ -364,21 +364,47 @@ describe('fallos', () => {
 });
 
 describe('concurrencia', () => {
-  it('dos trabajos a la vez del mismo tenant: uno registra y el otro ve already_has_stock', async () => {
+  it('con el lock del tenant tomado, el trabajo espera; al soltarlo se procesa y ve already_has_stock', async () => {
     const w = await world();
     // Los dos se crean antes de que alguno corra, así que ambos pasan la validación de la creación.
     const first = await createJob(w, csv('FIL-1,10', 'PER-2,1'));
     const second = await createJob(w, csv('FIL-1,20', 'SIN-3,2'));
+    await runJob(w, first);
 
-    await Promise.all([runJob(w, first), runJob(w, second)]);
+    // Otra conexión toma a mano el mismo lock que usa el job y lo retiene.
+    let release: () => void = () => undefined;
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let locked: () => void = () => undefined;
+    const lockTaken = new Promise<void>((resolve) => {
+      locked = resolve;
+    });
+    const holder = getDbAdmin().transaction(async (tx) => {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtext('stock-import:' || ${w.tenantId}::text))`,
+      );
+      locked();
+      await held;
+    });
+    await lockTaken;
 
-    const jobs = [await jobRow(first), await jobRow(second)];
-    expect(jobs.map((j) => j?.status)).toEqual(['completed', 'completed']);
-    const summaries = jobs.map((j) => j?.summary as { recorded: number; failed: number });
-    expect(summaries.reduce((n, s) => n + s.recorded, 0)).toBe(3);
-    expect(summaries.reduce((n, s) => n + s.failed, 0)).toBe(1);
-    const errors = jobs.flatMap((j) => j?.errors as { reason: string; code: string }[]);
-    expect(errors).toEqual([
+    const running = runJob(w, second);
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    // Bloqueado en lockTenant: ni terminó ni dejó movimientos del segundo trabajo.
+    expect((await jobRow(second))?.status).toBe('pending');
+    expect(await movementsOf(w.tenantId)).toHaveLength(2);
+
+    release();
+    await holder;
+    await running;
+
+    expect((await jobRow(first))?.status).toBe('completed');
+    expect(await jobRow(second)).toMatchObject({
+      status: 'completed',
+      summary: { total: 2, recorded: 1, failed: 1 },
+    });
+    expect((await jobRow(second))?.errors).toEqual([
       expect.objectContaining({ reason: 'already_has_stock', code: 'FIL-1' }),
     ]);
 
@@ -457,38 +483,4 @@ describe('aislamiento entre tenants', () => {
     expect(await movementsOf(a.tenantId)).toEqual([]);
     expect(await movementsOf(b.tenantId)).toEqual([]);
   });
-});
-
-describe('rendimiento', () => {
-  it('2,000 filas en un .xlsx: leer + crear el trabajo + procesarlo en menos de 30 segundos', async () => {
-    const w = await world();
-    const codes = await insertProducts(w.tenantId, 2000, 'PERF');
-    const xlsx = await createSpreadsheetWriter().writeWorkbook([
-      {
-        name: 'Stock',
-        rows: [['Código', 'Cantidad'], ...codes.map((code, i) => [code, `${(i % 500) + 0.25}`])],
-        textColumns: [0, 1],
-      },
-    ]);
-
-    const started = performance.now();
-    const jobId = await createJob(w, xlsx, 'stock.xlsx');
-    await runJob(w, jobId);
-    const elapsedMs = performance.now() - started;
-
-    expect(await jobRow(jobId)).toMatchObject({
-      status: 'completed',
-      summary: { total: 2000, recorded: 2000, failed: 0 },
-    });
-    expect(elapsedMs).toBeLessThan(30_000);
-    const movements = await movementsOf(w.tenantId);
-    expect(movements).toHaveLength(2000);
-    expect(movements.every((m) => m.type === 'initial')).toBe(true);
-    // El libro y el saldo coinciden en conjunto.
-    const [totals] = await getDbAdmin().execute(sql`
-      select
-        (select coalesce(sum(quantity), 0)::text from stock_movements where tenant_id = ${w.tenantId}) as ledger,
-        (select coalesce(sum(quantity), 0)::text from stock_levels where tenant_id = ${w.tenantId}) as levels`);
-    expect(totals?.ledger).toBe(totals?.levels);
-  }, 120_000);
 });

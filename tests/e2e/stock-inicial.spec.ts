@@ -132,3 +132,13 @@ test('un usuario sin inventory.manage no ve la plantilla ni el resultado de una 
   await expect(page.getByText(messages.states.notFoundTitle)).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: imp.job.title })).toHaveCount(0);
 });
+
+test('en solo lectura el botón de importar está deshabilitado', async ({ page, accounts }) => {
+  const admin = await accounts.create('suspended');
+  await accounts.addRequestCatalog(admin.tenants[0]?.id ?? '');
+  await signIn(page, admin, /\/bandeja$/);
+  await page.goto('/configuracion/stock');
+
+  await expect(page.getByRole('heading', { level: 1, name: t.title })).toBeVisible();
+  await expect(page.getByRole('button', { name: t.import })).toBeDisabled();
+});

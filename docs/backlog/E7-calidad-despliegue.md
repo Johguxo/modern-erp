@@ -2,11 +2,13 @@
 
 ### E7-H1 · Datos de demo
 **Criterios de aceptación**
-- [ ] `pnpm db:seed` crea lo descrito en `docs/dominio/modelo-datos.md` §Datos semilla, incluyendo los documentos del prototipo (SOF-0142, SOF-0141, SOF-0139 en distintos estados) para la demo.
-- [ ] Usuarios de prueba por rol con contraseñas de `SEED_DEFAULT_PASSWORD`; nunca se ejecuta en producción salvo con `--allow-production`.
-- [ ] Opción `--load` que genera 5,000 solicitudes para probar rendimiento.
+- [x] `pnpm db:seed` crea lo descrito en `docs/dominio/modelo-datos.md` §Datos semilla, incluyendo los documentos del prototipo (SOF-0142, SOF-0141, SOF-0139 en distintos estados) para la demo.
+- [x] Usuarios de prueba por rol con contraseñas de `SEED_DEFAULT_PASSWORD`; nunca se ejecuta en producción salvo con `--allow-production`.
+- [x] Opción `--load` que genera 5,000 solicitudes para probar rendimiento.
 
-Estado: pendiente · Issue: [#31](https://github.com/Johguxo/modern-erp/issues/31)
+> Hecho (E7-H1): los SOF se crean con los casos de uso reales, así que tienen instancia, eventos y movimientos (cierra la limitación anotada en E6-H3). Nombres y correos `@demo.linkus.pe` inventados; el PO puede cambiarlos en `src/composition/seed/demo-data.ts`. Con `--allow-production` las cuentas usan `SEED_DEFAULT_PASSWORD` (hay que cambiarla). Las `CARGA-*` no tienen instancia de aprobación.
+
+Estado: en revisión · Issue: [#31](https://github.com/Johguxo/modern-erp/issues/31)
 
 ### E7-H2 · Suite E2E de la demo
 **Criterios de aceptación**

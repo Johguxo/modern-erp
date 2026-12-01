@@ -109,6 +109,9 @@ tenants ─┬─ subscriptions ── plans
 
 ## Datos semilla (`pnpm db:seed`, solo demo)
 
-- Tenant **"Genrent (demo)"** con plan `business`, almacén por defecto, centros de costo, 20 productos y 5 equipos de ejemplo (los del prototipo: `FLT-9009`, `ACE-1540`, `COR-3310`, `EMP-0712`, `GEN-045`…), política "SOF estándar" (Almacén → Gerencia local) y usuarios de prueba por rol.
-- Tenant **"Empresa prueba"** para verificar el aislamiento.
+- Tenant **"Genrent (demo)"** con plan `business`, almacén por defecto, 3 centros de costo, 20 productos (los del prototipo: `FLT-9009`, `ACE-1540`, `COR-3310`, `EMP-0712`…) con stock inicial, 5 equipos (`GEN-045`, `GEN-046`, `GEN-112`, `GEN-031`, `GEN-078`), política "SOF estándar" (Almacén → Gerencia local) y usuarios de prueba por rol.
+- SOF del prototipo creados con los casos de uso reales (con instancia, eventos y movimientos): SOF-0139 `approved`, SOF-0140 `delivered`, SOF-0141 pendiente en Almacén y SOF-0142 pendiente en Gerencia local. La secuencia queda en 143. Las fechas son las del momento del seed.
+- Tenant **"Empresa prueba"** para verificar el aislamiento, con un SOF-0001 en aprobación.
+- `--load`: 5,000 solicitudes `CARGA-00001…` en Genrent (demo), insertadas por SQL sin instancia de aprobación (solo para rendimiento).
+- Idempotente por tenant: si `genrent-demo` existe, no hace nada; `--load` no repite si ya hay `CARGA-*`. Fuera de local exige `--allow-production`. Código en `src/composition/seed/` y `scripts/seed.ts`.
 - Un SuperAdmin cuyo correo viene de la variable `SEED_SUPERADMIN_EMAIL`.

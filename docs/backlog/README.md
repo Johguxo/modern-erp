@@ -15,7 +15,7 @@ Las épicas se hacen en orden; dentro de cada épica, las historias también, sa
 | E4 | Motor de aprobaciones | E3 | En revisión |
 | E5 | Documentos y avisos | E4 | En revisión |
 | E6 | Inventario y entrega | E4 | En revisión |
-| E7 | Calidad, demo y despliegue | E5, E6 | Pendiente |
+| E7 | Calidad, demo y despliegue | E5, E6 | En curso |
 
 ## Estado de cada historia
 

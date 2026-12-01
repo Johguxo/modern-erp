@@ -5,33 +5,21 @@
 // Lee .env.local (si existe) y las variables del entorno. Nunca imprime contraseñas ni claves.
 import { randomBytes } from 'node:crypto';
 
+import { isLocalTarget } from '@/composition/seed/local-target';
 import { getEnv, parseSeedEnv } from '@/env';
 import { bootstrapPlatformAdmin, BootstrapError, createPlatformStore } from '@/modules/identity';
 import { createSupabaseAuthAdmin } from '@/shared/adapters/supabase-auth-admin';
-
-const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
-
-function isLocalHost(url: string): boolean {
-  try {
-    return LOCAL_HOSTS.has(new URL(url).hostname);
-  } catch {
-    return false;
-  }
-}
 
 async function main(): Promise<number> {
   const allowProduction = process.argv.includes('--allow-production');
   const env = getEnv();
   const seed = parseSeedEnv();
   // Local solo si la base y el Auth de Supabase son locales.
-  const local =
-    env.NODE_ENV !== 'production' &&
-    isLocalHost(env.DATABASE_URL_ADMIN) &&
-    isLocalHost(env.NEXT_PUBLIC_SUPABASE_URL);
+  const local = isLocalTarget(env);
 
   if (!local && !allowProduction) {
     process.stderr.write(
-      'La base o el Auth de Supabase no son locales. Si de verdad quieres crear el SuperAdmin ahí, vuelve a correr con --allow-production.\n',
+      'Las conexiones a la base o el Auth de Supabase no son locales. Si de verdad quieres crear el SuperAdmin ahí, vuelve a correr con --allow-production.\n',
     );
     return 1;
   }

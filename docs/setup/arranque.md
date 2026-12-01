@@ -72,6 +72,31 @@ pnpm admin:create-superadmin   # usa SEED_SUPERADMIN_EMAIL y SEED_DEFAULT_PASSWO
 - Con esa cuenta entras a `/admin/clientes` para crear clientes; cada alta invita a su primer administrador (el correo llega a Mailpit en local).
 - **Fuera de local** (base remota o `NODE_ENV=production`) se niega salvo que pases `--allow-production`. En ese modo ignora `SEED_DEFAULT_PASSWORD` y pone una contraseña aleatoria que no se muestra: fíjala con «¿Olvidaste tu contraseña?» (requiere el SMTP de producción).
 
+### Datos de demo
+
+```bash
+pnpm db:seed          # Genrent (demo), Empresa prueba y el SuperAdmin; usa SEED_SUPERADMIN_EMAIL y SEED_DEFAULT_PASSWORD
+pnpm db:seed --load   # además, 5,000 solicitudes CARGA-* en Genrent (demo) para probar rendimiento
+```
+
+- Todas las cuentas usan `SEED_DEFAULT_PASSWORD`. Ninguna envía correo ni genera PDF al sembrar (el PDF se genera al descargarlo).
+- **Genrent (demo)**, `genrent-demo`:
+
+  | Persona | Correo | Rol |
+  |---|---|---|
+  | Ana Torres | `ana.torres@demo.linkus.pe` | admin |
+  | Carlos Mendoza | `carlos.mendoza@demo.linkus.pe` | solicitante |
+  | Luis Ramírez | `luis.ramirez@demo.linkus.pe` | solicitante |
+  | Jhony Paredes | `jhony.paredes@demo.linkus.pe` | almacén |
+  | Ruby Salas | `ruby.salas@demo.linkus.pe` | aprobador |
+  | Sergio Vargas | `sergio.vargas@demo.linkus.pe` | aprobador |
+
+  SOF-0139 aprobado (al entregarlo, FUS-0063 queda en negativo), SOF-0140 entregado, SOF-0141 pendiente en «Almacén» y SOF-0142 pendiente en «Gerencia local» (su línea 3 está en GEN-046, para mostrar «Corregir línea»).
+- **Empresa prueba**, `empresa-prueba`: `admin@prueba.demo.linkus.pe` (admin, almacén y aprobador) y `solicitante@prueba.demo.linkus.pe`, con un SOF-0001 en aprobación. Sirve para comprobar el aislamiento.
+- Correrlo otra vez no duplica nada: avisa y termina. Para empezar de cero: `pnpm db:reset && pnpm exec supabase seed buckets && pnpm db:seed`. Si falla a la mitad, haz lo mismo (las cuentas de Auth ya creadas chocarían).
+- Las solicitudes `CARGA-*` no tienen instancia de aprobación: sirven para medir la bandeja, no para aprobarlas.
+- **Fuera de local** se niega salvo con `--allow-production`; en ese modo usa igual `SEED_DEFAULT_PASSWORD` y avisa que hay que cambiarla.
+
 ### Worker (jobs)
 
 ```bash

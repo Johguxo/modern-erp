@@ -14,6 +14,7 @@ import {
   createDraft,
   createRequestsDeps,
   decideRequest,
+  deliverRequest,
   submitRequest,
   updateDraft,
 } from '@/modules/requests';
@@ -22,6 +23,7 @@ import {
   correctLineContract,
   createDraftContract,
   decideRequestContract,
+  deliverRequestContract,
   submitRequestContract,
   updateDraftContract,
 } from '@/modules/requests/contracts';
@@ -84,6 +86,17 @@ export const correctLineAction = action(
   ({ ctx, input, tx, shared }) =>
     correctLine(ctx, input, createRequestsDeps(tx, requestsExtras(shared, tx))),
   { name: 'requests.correctLine' },
+);
+
+// Registrar la entrega (E6-H3): el permiso `requests.deliver` lo revisan la acción y el caso de uso,
+// que además revisa versión, estado y visibilidad. Descuenta stock: escribe y no corre en solo
+// lectura.
+export const deliverRequestAction = action(
+  deliverRequestContract,
+  'requests.deliver',
+  ({ ctx, input, tx, shared }) =>
+    deliverRequest(ctx, input, createRequestsDeps(tx, requestsExtras(shared, tx))),
+  { name: 'requests.deliverRequest' },
 );
 
 // El buscador solo lee: sigue disponible en solo lectura (ADR-006). Lo usan quien crea SOF y quien

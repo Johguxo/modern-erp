@@ -10,6 +10,7 @@ import { messages } from '@/ui/messages/es-PE';
 
 import { ActionButton } from './action-button';
 import { panelActions, soonNoteId } from './detail-actions';
+import type { DeliveryPreviewView } from './deliver-preview';
 import { deliveryWarning, itemComment, pendingHint, stepTitle } from './timeline-text';
 
 const t = messages.requests.detail;
@@ -92,12 +93,15 @@ export function TimelinePanel({
   timeZone,
   readOnly,
   mobileBar = false,
+  deliveryPreview = null,
 }: {
   detail: RequestDetail;
   timeZone: string;
   readOnly: boolean;
   /** La barra del celular ya ofrece Aprobar y Rechazar: el panel las oculta bajo `md`. */
   mobileBar?: boolean;
+  /** Vista previa de la entrega (solo si «Registrar entrega» está disponible); null si no hay. */
+  deliveryPreview?: DeliveryPreviewView | null;
 }) {
   const panel = panelActions(detail.actions);
   const noteId = soonNoteId(detail.actions);
@@ -196,6 +200,7 @@ export function TimelinePanel({
               version={detail.version}
               number={detail.number}
               status={detail.status}
+              deliveryPreview={deliveryPreview}
             />
           ))}
         </div>

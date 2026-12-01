@@ -829,6 +829,8 @@ export const messages = {
       },
       resubmittedNotice: (number: string | null) =>
         `Reenviaste ${number ?? 'la solicitud'} a aprobación.`,
+      deliveredNotice: (number: string | null) =>
+        `Registraste la entrega de ${number ?? 'la solicitud'}.`,
       cancelledNotice: (number: string | null) =>
         number === null ? 'Anulaste el borrador.' : `Anulaste ${number}.`,
       noValue: '—',
@@ -1035,6 +1037,23 @@ export const messages = {
             : `Quedan ${left} ${left === 1 ? 'carácter' : 'caracteres'}`,
         submit: 'Anular solicitud',
         submitting: 'Anulando…',
+        back: 'Volver',
+        reload: 'Recargar',
+      },
+      /** Diálogo «Registrar entrega» (E6-H3). */
+      deliver: {
+        title: (number: string | null) => `Registrar entrega de ${number ?? 'la solicitud'}`,
+        description:
+          'La entrega descuenta del stock del almacén todas las líneas de la solicitud y no se puede deshacer.',
+        warningTitle: (count: number) =>
+          count === 1
+            ? '1 producto quedaría con stock negativo'
+            : `${count} productos quedarían con stock negativo`,
+        warningHint: 'La entrega se registra igual y el stock queda en negativo.',
+        /** «actual → después»; sin fila de saldo el actual es «—». */
+        balance: (current: string | null, after: string) => `${current ?? '—'} → ${after}`,
+        submit: 'Registrar entrega',
+        submitting: 'Registrando…',
         back: 'Volver',
         reload: 'Recargar',
       },

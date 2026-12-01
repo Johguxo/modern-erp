@@ -4,6 +4,7 @@
 // Lee .env.local (si existe) y las variables del entorno. Nunca imprime contraseñas ni claves.
 import { isLocalTarget } from '@/composition/seed/local-target';
 import { seedDemo, SeedError } from '@/composition/seed/seed-demo';
+import { seedRequests } from '@/composition/seed/seed-requests';
 import { closeDatabases, getDbAdmin } from '@/db/admin';
 import { getEnv, parseSeedEnv } from '@/env';
 import { createSupabaseAuthAdmin } from '@/shared/adapters/supabase-auth-admin';
@@ -32,10 +33,11 @@ async function main(): Promise<number> {
   }
 
   try {
+    const logger = getLogger();
     const result = await seedDemo({
       db: getDbAdmin(),
       authAdmin: createSupabaseAuthAdmin(),
-      logger: getLogger(),
+      logger,
       clock: systemClock,
       password: seed.SEED_DEFAULT_PASSWORD,
       superAdminEmail: seed.SEED_SUPERADMIN_EMAIL,
@@ -43,6 +45,18 @@ async function main(): Promise<number> {
     if (result.status === 'already_seeded') {
       out('La demo ya está sembrada. Para resembrar: pnpm db:reset && pnpm db:seed');
       return 0;
+    }
+    try {
+      await seedRequests(
+        { clock: systemClock, logger },
+        { genrent: result.genrent, prueba: result.pruebaTenant },
+      );
+    } catch (error) {
+      logger.error({ err: error }, 'seed: fallaron las solicitudes');
+      throw new SeedError(
+        'El seed quedó a medias (solicitudes). Corre `pnpm db:reset` y vuelve a intentar.',
+        { cause: error },
+      );
     }
     out('Datos de demo creados: Genrent (demo) y Empresa prueba.');
     return 0;

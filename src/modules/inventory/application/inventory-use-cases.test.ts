@@ -72,6 +72,7 @@ function setup(options: { negativePolicy?: NegativeStockPolicy; known?: string[]
   const deps: InventoryDeps = {
     stock,
     catalog: {
+      listProducts: () => Promise.resolve({ items: [], total: 0 }),
       defaultWarehouseId: () => Promise.resolve(WAREHOUSE),
       warehouseExists: (_ctx, id) => Promise.resolve(id === WAREHOUSE || id === OTHER_WAREHOUSE),
       existingProductIds: (_ctx, ids) =>

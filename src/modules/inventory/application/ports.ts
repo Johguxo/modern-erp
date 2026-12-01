@@ -5,8 +5,22 @@ import type { Ctx } from '@/shared/context';
 import type { NegativeStockPolicy } from '../domain/balance';
 import type { MovementType } from '../domain/movement';
 
+/** Un producto del catálogo tal como lo ve la tabla de stock. */
+export interface CatalogProduct {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly unit: string;
+  readonly active: boolean;
+}
+
 /** Lo que inventory necesita del catálogo (otro módulo, solo por su index). */
 export interface InventoryCatalog {
+  /** Una página de productos (activos o no) ordenada por código; `q` busca en código y nombre. */
+  listProducts(
+    ctx: Ctx,
+    input: { readonly q: string | null; readonly page: number; readonly pageSize: number },
+  ): Promise<{ items: readonly CatalogProduct[]; total: number }>;
   /** NotFoundError si el tenant no tiene almacén por defecto. */
   defaultWarehouseId(ctx: Ctx): Promise<string>;
   /** ¿El almacén es del tenant? La FK de los movimientos no mira el tenant. */

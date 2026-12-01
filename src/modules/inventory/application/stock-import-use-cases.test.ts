@@ -454,6 +454,37 @@ describe('processStockImportJob', () => {
     expect(stock.calls).toEqual([500, 500, 200]);
   });
 
+  it('ordena las filas por producto antes de partir en lotes, sin cambiar la llave por fila', async () => {
+    const { deps, jobs, stock } = processDeps();
+    const count = 700;
+    // El id baja a medida que sube la fila: el orden del archivo es el inverso del de los ids.
+    const idOf = (i: number) => productId(5000 - i);
+    const many = new Map(Array.from({ length: count }, (_, i) => [`Q${i + 1}`, idOf(i)]));
+    const withMany: StockImportProcessDeps = {
+      ...deps,
+      catalog: {
+        ...deps.catalog,
+        findProductsByCodes: (_ctx, wanted) =>
+          Promise.resolve(wanted.map((code) => ({ id: many.get(code) ?? '', code }))),
+      },
+    };
+    const id = pendingJob(
+      jobs,
+      Array.from({ length: count }, (_, i) => row(i + 2, `Q${i + 1}`, '1')),
+    );
+
+    await processStockImportJob(MANAGER, { tenantId: MANAGER.tenantId, jobId: id }, withMany);
+
+    const ids = stock.movements.map((m) => m.productId);
+    expect(ids).toHaveLength(count);
+    expect(ids).toEqual([...ids].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
+    // La primera fila del archivo (id más alto) se registra al final y conserva su llave.
+    expect(stock.movements.at(-1)).toMatchObject({
+      productId: idOf(0),
+      idempotencyKey: `import:${id}:2`,
+    });
+  });
+
   it('un job que no está pendiente (segunda entrega) se omite sin tocar nada', async () => {
     const { deps, jobs, stock, events } = processDeps();
     const id = pendingJob(jobs, [row(2, 'A', '1')]);

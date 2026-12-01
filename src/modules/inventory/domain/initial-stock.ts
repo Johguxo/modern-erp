@@ -41,6 +41,8 @@ export const STOCK_ROW_REASONS = {
   alreadyHasStock: 'already_has_stock',
 } as const;
 
+export type StockRowReason = (typeof STOCK_ROW_REASONS)[keyof typeof STOCK_ROW_REASONS];
+
 export type StockField = 'code' | 'quantity';
 
 export interface StockRowError {
@@ -49,7 +51,7 @@ export interface StockRowError {
   /** Código leído de esa fila, si lo hay. */
   readonly code: string | null;
   readonly field: StockField | null;
-  readonly reason: string;
+  readonly reason: StockRowReason;
   readonly params: Readonly<Record<string, string | number>>;
 }
 
@@ -82,7 +84,7 @@ const CODE_DISPLAY_MAX = 40;
 
 type QuantityCheck =
   | { readonly ok: true; readonly quantity: string }
-  | { readonly ok: false; readonly reason: string };
+  | { readonly ok: false; readonly reason: StockRowReason };
 
 function checkQuantity(raw: string | null): QuantityCheck {
   const text = raw?.trim() ?? '';

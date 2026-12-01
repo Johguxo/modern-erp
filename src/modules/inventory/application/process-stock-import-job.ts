@@ -68,7 +68,12 @@ export async function processStockImportJob(
   await deps.lock.lockTenant(tenantId);
   const validation = await validateStockImport(ctx, rows, deps);
 
-  for (const batch of chunks(validation.resolved, STOCK_IMPORT_LIMITS.batchSize)) {
+  // Orden global de locks entre lotes: por producto, comparación binaria como recordMovement
+  // (ADR-012). La llave de idempotencia sigue siendo la fila del archivo.
+  const ordered = [...validation.resolved].sort((a, b) =>
+    a.productId < b.productId ? -1 : a.productId > b.productId ? 1 : 0,
+  );
+  for (const batch of chunks(ordered, STOCK_IMPORT_LIMITS.batchSize)) {
     await recordMovement(
       ctx,
       {

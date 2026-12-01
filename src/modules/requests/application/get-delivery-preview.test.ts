@@ -139,7 +139,7 @@ describe('getDeliveryPreview', () => {
     await expect(getDeliveryPreview(STRANGER, { id: REQ }, s.deps)).rejects.toThrow(NotFoundError);
   });
 
-  it.each(['in_approval', 'delivered', 'cancelled'] as const)(
+  it.each(['draft', 'in_approval', 'rejected', 'delivered', 'cancelled'] as const)(
     'desde %s: InvalidTransition',
     async (status) => {
       const s = setup(status, [line(1, P1, '1.000')]);

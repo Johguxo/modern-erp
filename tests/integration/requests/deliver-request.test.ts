@@ -3,7 +3,7 @@
 // saldo; aislamiento entre dos tenants (A y B); dos entregas en paralelo; idempotencia del
 // StockRecorder; sin deadlock con lotes cruzados y rollback si falla el evento.
 import { createStockRecorder } from '@/composition/requests';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { closeDatabases, getDbAdmin } from '@/db/admin';
@@ -13,6 +13,7 @@ import { recordMovement } from '@/modules/inventory';
 import { recordMovementContract } from '@/modules/inventory/contracts';
 import {
   createDeliveryPreviewDeps,
+  createRequestsDeps,
   deliverRequest,
   getDeliveryPreview,
   type ApprovalDeliveryLog,
@@ -306,6 +307,19 @@ describe('aislamiento entre tenants', () => {
     expect(await movementsOf(sof.id)).toHaveLength(0);
   });
 
+  it('la vista previa del SOF de A pedida desde B: 404', async () => {
+    const sof = await seedApproved(A, [{ productId: A.productIds.filter, quantity: '1.000' }]);
+    await expect(
+      withTenant(bDeliverer.ctx, (tx) =>
+        getDeliveryPreview(
+          bDeliverer.ctx,
+          { id: sof.id },
+          createDeliveryPreviewDeps(tx, requestsExtras(testShared(), tx)),
+        ),
+      ),
+    ).rejects.toMatchObject({ code: 'NOT_FOUND' });
+  });
+
   it('un warehouse_id ajeno revierte todo: sin movimientos, estado ni evento', async () => {
     const { filter } = A.productIds;
     const sof = await seedApproved(A, [{ productId: filter, quantity: '1.000' }]);
@@ -329,6 +343,19 @@ describe('aislamiento entre tenants', () => {
   });
 });
 
+/** Espera (con límite) a que alguna sesión esté bloqueada esperando un lock de fila o de transacción. */
+async function waitForLockWaiter(timeoutMs = 10_000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const rows = await getDbAdmin().execute(
+      sql`select 1 from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()`,
+    );
+    if (rows.length > 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  throw new Error('La segunda entrega nunca quedó bloqueada en el lock de la solicitud.');
+}
+
 describe('concurrencia', () => {
   it('dos entregas del mismo SOF en paralelo: una va bien y la otra da INVALID_TRANSITION', async () => {
     const { bolt } = A.productIds;
@@ -336,7 +363,31 @@ describe('concurrencia', () => {
     const before = Number(await readLevel(A, bolt));
     const sof = await seedApproved(A, [{ productId: bolt, quantity: '3.000' }]);
 
-    const results = await Promise.allSettled([deliver(deliverer, sof), deliver(deliverer, sof)]);
+    // La primera entrega espera, ya con el lock de la solicitud y antes de cerrar, a que la segunda
+    // esté bloqueada en ese lock: el cruce ocurre siempre.
+    const holdUntilSecondIsBlocked = (real: ApprovalDeliveryLog): ApprovalDeliveryLog => ({
+      async recordDelivered(ctx, input) {
+        await waitForLockWaiter();
+        return real.recordDelivered(ctx, input);
+      },
+    });
+    const first = withTenant(deliverer.ctx, (tx) => {
+      const composed = requestsExtras(testShared(), tx);
+      return deliverRequest(
+        deliverer.ctx,
+        sof,
+        createRequestsDeps(tx, {
+          ...composed,
+          delivery: holdUntilSecondIsBlocked(composed.delivery as ApprovalDeliveryLog),
+        }),
+      );
+    });
+    const second = (async () => {
+      // La segunda arranca cuando la primera ya tiene su transacción abierta.
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      return deliver(deliverer, sof);
+    })();
+    const results = await Promise.allSettled([first, second]);
 
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
     const failed = results.find((r) => r.status === 'rejected');

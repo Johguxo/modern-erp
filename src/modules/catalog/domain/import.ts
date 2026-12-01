@@ -3,9 +3,16 @@
 // SpreadsheetReader entrega `string | null` por celda.
 import { ValidationError } from '@/shared/errors';
 
-/** `stock` (E6-H2) usará el mismo patrón; hoy solo existen estos dos tipos. */
+/** Tipos de importación del catálogo. */
 export const IMPORT_KINDS = ['products', 'equipment'] as const;
 export type ImportKind = (typeof IMPORT_KINDS)[number];
+
+/**
+ * Tipos de trabajo que admite `import_jobs.kind`. `stock` (E6-H2) lo procesa `inventory` con el
+ * mismo almacén de trabajos, filtrado por tipo.
+ */
+export const IMPORT_JOB_KINDS = ['products', 'equipment', 'stock'] as const;
+export type ImportJobKind = (typeof IMPORT_JOB_KINDS)[number];
 
 export const IMPORT_LIMITS = {
   /** Filas de datos por archivo (sin contar el encabezado ni las filas vacías). */
@@ -101,7 +108,14 @@ export function extractRows(
   sheet: readonly (readonly (string | null)[])[],
   kind: ImportKind,
 ): ImportRow[] {
-  const specs = columnsOf(kind);
+  return extractRowsWith(sheet, columnsOf(kind));
+}
+
+/** Igual que `extractRows`, con las columnas que defina quien llama (p. ej. el stock inicial). */
+export function extractRowsWith(
+  sheet: readonly (readonly (string | null)[])[],
+  specs: readonly ColumnSpec[],
+): ImportRow[] {
   const { index, missing } = mapColumns(sheet[0] ?? [], specs);
   if (missing.length > 0) {
     throw new ValidationError({

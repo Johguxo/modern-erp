@@ -10,7 +10,7 @@ import {
   type ImportSummary,
   type RowError,
 } from '../contracts/import';
-import type { ImportKind } from '../domain/import';
+import { IMPORT_KINDS, type ImportKind } from '../domain/import';
 
 import type { ImportJobStatus, ImportQueryDeps } from './import-ports';
 
@@ -40,13 +40,14 @@ export async function getImportJob(
 ): Promise<ImportJobView> {
   requirePermission(ctx, 'catalog.manage');
   const job = await deps.importJobs.findById(ctx.tenantId, input.id);
-  if (!job) throw new NotFoundError({ message: 'Import job not found' });
+  const kind = job ? IMPORT_KINDS.find((value) => value === job.kind) : undefined;
+  if (!job || !kind) throw new NotFoundError({ message: 'Import job not found' });
 
   const summary = importSummarySchema.safeParse(job.summary);
   const errors = rowErrorSchema.array().safeParse(job.errors);
   return {
     id: job.id,
-    kind: job.kind,
+    kind,
     status: job.status,
     // E5: limpieza de payload de jobs estancados
     stalled:

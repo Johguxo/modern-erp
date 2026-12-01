@@ -9,6 +9,7 @@ import {
   IMPORT_LIMITS,
   PRODUCT_COLUMNS,
   extractRows,
+  extractRowsWith,
   mapColumns,
   normalizeHeader,
 } from './import';
@@ -114,5 +115,34 @@ describe('extractRows', () => {
     expect(
       reasonOf(() => extractRows([HEADER, ...body(IMPORT_LIMITS.maxRows + 1)], 'equipment')),
     ).toEqual({ reason: 'too_many_rows', params: { max: IMPORT_LIMITS.maxRows } });
+  });
+});
+
+describe('extractRowsWith', () => {
+  const specs = [
+    { key: 'code', required: true, header: 'Código', aliases: ['codigo'] },
+    { key: 'quantity', required: true, header: 'Cantidad', aliases: ['cantidad'] },
+  ];
+
+  it('extracts rows with caller-defined columns and sheet numbering', () => {
+    const rows = extractRowsWith(
+      [
+        ['Cantidad', 'Código'],
+        ['5', 'A1'],
+        [null, null],
+        ['2', 'B2'],
+      ],
+      specs,
+    );
+    expect(rows).toEqual([
+      { row: 2, values: { code: 'A1', quantity: '5' } },
+      { row: 4, values: { code: 'B2', quantity: '2' } },
+    ]);
+  });
+
+  it('reports missing required columns', () => {
+    expect(reasonOf(() => extractRowsWith([['Código'], ['A1']], specs)).reason).toBe(
+      'missing_columns',
+    );
   });
 });

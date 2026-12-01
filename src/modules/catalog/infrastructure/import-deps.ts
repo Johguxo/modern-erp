@@ -12,12 +12,13 @@ import type {
   ImportQueryDeps,
   ImportReadDeps,
 } from '../application/import-ports';
+import { IMPORT_KINDS } from '../domain/import';
 
 import {
   createDrizzleEquipmentBulkUpsert,
   createDrizzleProductBulkUpsert,
 } from './drizzle-bulk-upsert';
-import { createDrizzleImportJobRepository } from './drizzle-import-job-repository';
+import { createImportJobStore } from './drizzle-import-job-repository';
 
 /** Lo que la entrega aporta a la importación de la web (además de la transacción). */
 export interface ImportExtras {
@@ -35,7 +36,7 @@ export function createImportReadDeps(tx: DbExecutor): ImportReadDeps {
 export function createImportCreateDeps(tx: DbExecutor, extras: ImportExtras): ImportCreateDeps {
   return {
     ...createImportReadDeps(tx),
-    importJobs: createDrizzleImportJobRepository(tx),
+    importJobs: createImportJobStore(tx, IMPORT_KINDS),
     audit: createAuditLogFor(tx),
     client: extras.client,
     queue: extras.queue,
@@ -45,7 +46,7 @@ export function createImportCreateDeps(tx: DbExecutor, extras: ImportExtras): Im
 
 /** Estado de un trabajo. */
 export function createImportQueryDeps(tx: DbExecutor, extras: { clock: Clock }): ImportQueryDeps {
-  return { importJobs: createDrizzleImportJobRepository(tx), clock: extras.clock };
+  return { importJobs: createImportJobStore(tx, IMPORT_KINDS), clock: extras.clock };
 }
 
 /** Worker: upsert y cierre del trabajo en la misma transacción. */
@@ -54,7 +55,7 @@ export function createImportProcessDeps(
   extras: { client: ClientInfo },
 ): ImportProcessDeps {
   return {
-    importJobs: createDrizzleImportJobRepository(tx),
+    importJobs: createImportJobStore(tx, IMPORT_KINDS),
     products: createDrizzleProductBulkUpsert(tx),
     equipment: createDrizzleEquipmentBulkUpsert(tx),
     audit: createAuditLogFor(tx),

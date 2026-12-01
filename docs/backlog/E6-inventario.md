@@ -12,13 +12,15 @@ Estado: en revisión · Issue: [#28](https://github.com/Johguxo/modern-erp/issue
 
 ### E6-H2 · Stock inicial desde Excel
 **Criterios de aceptación**
-- [ ] `/configuracion/stock`: plantilla, subida, vista previa y confirmación (mismo patrón que E2-H3).
-- [ ] Crea movimientos `initial`; si el producto no existe, la fila se marca con error.
+- [x] `/configuracion/stock`: plantilla, subida, vista previa y confirmación (mismo patrón que E2-H3).
+- [x] Crea movimientos `initial`; si el producto no existe, la fila se marca con error.
 - [x] Tabla de stock actual con búsqueda (E6-H2a).
 
 > Nota (E6-H1): `initial` **suma** como cualquier movimiento; marcar con error las filas de productos que ya tienen movimientos (para no duplicar el stock). Llamar a `inventory.recordMovement` por lotes con la llave `import:<jobId>:<fila>` (idempotente ante reintentos del job; el worker reconstruye el `ctx` del creador con `resolveJobCtx`). El buscador ya muestra «Stock: —» hasta que se cargue el stock inicial.
 
-Estado: pendiente · Issue: [#29](https://github.com/Johguxo/modern-erp/issues/29)
+> Hecho (E6-H2): se rechazan los productos que ya tienen cualquier movimiento en el almacén por defecto (`already_has_stock`), los códigos repetidos (todas sus filas) y la coma decimal. Sin columnas de almacén ni de nota. **No hay forma de corregir un stock inicial equivocado en el MVP** (no hay ajustes); la plantilla y el diálogo lo advierten. Pendiente de confirmar con el PO.
+
+Estado: en revisión · Issue: [#29](https://github.com/Johguxo/modern-erp/issues/29)
 
 ### E6-H3 · Registrar entrega
 **Como** almacén **quiero** registrar la entrega de un SOF aprobado **para** que el stock se descuente solo.

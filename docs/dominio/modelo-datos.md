@@ -36,7 +36,7 @@
 | `products` | `tenant_id`, `code`, `name`, `unit`, `category`, `reference_price` numeric(14,4), `currency`, `active` | unique(`tenant_id`,`code`); índice de búsqueda `pg_trgm` sobre `code` y `name`. Código inmutable y normalizado (mayúsculas, sin espacios, ≤ 40, `^[A-Z0-9][A-Z0-9._/-]*$`); sin DELETE (se desactiva con `active`) |
 | `equipment` | `tenant_id`, `code`, `name`, `type`, `active` | unique(`tenant_id`,`code`) — ej. `GEN-045`. Código inmutable y normalizado (mayúsculas, sin espacios, ≤ 40, `^[A-Z0-9][A-Z0-9._/-]*$`); sin DELETE (se desactiva con `active`) |
 | `cost_centers` | `tenant_id`, `code`, `name`, `active` | unique(`tenant_id`,`code`). Código inmutable y normalizado (mayúsculas, sin espacios, ≤ 40, `^[A-Z0-9][A-Z0-9._/-]*$`); sin DELETE (se desactiva con `active`) |
-| `import_jobs` | `tenant_id`, `kind` (`products`,`equipment`,`stock`), `status`, `file_path`, `payload` jsonb, `summary` jsonb, `errors` jsonb, `created_by`, `finished_at` | Resultado fila por fila de importaciones. `payload` guarda las filas leídas (sin validar) hasta que el worker termina y luego se vacía; no se usa Storage (`file_path` queda reservado). `app_user` puede hacer UPDATE solo de `status, summary, errors, payload, finished_at, updated_at` (0009), para que el worker cierre el job en la misma transacción `withTenant` del upsert (E2-H3) |
+| `import_jobs` | `tenant_id`, `kind` (`products`,`equipment`,`stock`), `status`, `file_path`, `payload` jsonb, `summary` jsonb, `errors` jsonb, `created_by`, `finished_at` | Resultado fila por fila de importaciones. `payload` guarda las filas leídas (sin validar) hasta que el worker termina y luego se vacía; no se usa Storage (`file_path` queda reservado). `app_user` puede hacer UPDATE solo de `status, summary, errors, payload, finished_at, updated_at` (0009), para que el worker cierre el job en la misma transacción `withTenant` del upsert (E2-H3). La comparten `catalog` (`products`, `equipment`) e `inventory` (`stock`, E6-H2): `catalog` es dueño de la tabla y expone `createImportJobStore(tx, kinds)`, que filtra por `kind`, así que cada módulo solo ve sus trabajos |
 
 ## Módulo `requests`
 
@@ -73,7 +73,7 @@
 | `files` | `tenant_id`, `entity_type` (`request`), `entity_id`, `kind` (`pdf`,`attachment`,`import`), `storage_path`, `mime_type`, `size_bytes`, `source_version` int null, `created_by`, `created_at` | E5-H1. Solo insert y select para `app_user` (cada generación es una fila nueva). `storage_path` es la clave dentro de la carpeta del tenant (minúsculas, sin `..`, `//`, `/.` ni `/` al inicio o al final); en Storage queda `{tenant_id}/{storage_path}`. Unique (`tenant_id`,`storage_path`); índice (`tenant_id`,`entity_type`,`entity_id`,`kind`,`created_at desc`). `source_version` es la `version` del SOF de la que salió el PDF: si no es la vigente, la descarga lo genera al vuelo. Bucket privado `documents`, clave `request/{id}/sof-v{version}.pdf` |
 
 ## Jobs
-pg-boss crea su propio esquema (`pgboss`). Colas iniciales: `notifications.send-email`, `approvals.reminders` (programada cada hora), `documents.render-pdf`, `catalog.import`.
+pg-boss crea su propio esquema (`pgboss`). Colas iniciales: `notifications.send-email`, `approvals.reminders` (programada cada hora), `documents.render-pdf`, `catalog.import`, `inventory.import-stock` (E6-H2).
 
 ## Seguridad: RLS
 

@@ -4,6 +4,7 @@ export const QUEUES = [
   'approvals.reminders',
   'documents.render-pdf',
   'catalog.import',
+  'inventory.import-stock',
 ] as const;
 export type QueueName = (typeof QUEUES)[number];
 

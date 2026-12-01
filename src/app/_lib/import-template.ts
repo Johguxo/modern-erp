@@ -3,6 +3,7 @@
 // perder ceros a la izquierda. La descarga exige sesión (401) y el permiso de la plantilla (404: no revela
 // que existe).
 import { columnsOf, type ImportKind } from '@/modules/catalog';
+import { STOCK_COLUMNS } from '@/modules/inventory';
 import { hasPermission } from '@/shared/authorization';
 import type { Ctx } from '@/shared/context';
 import type { Permission } from '@/shared/permissions';
@@ -26,6 +27,29 @@ export function catalogTemplateSpec(kind: ImportKind): TemplateSpec {
     permission: 'catalog.manage',
     fileName: t.fileName[kind],
     sheets: () => templateSheets(kind),
+  };
+}
+
+/** Plantilla del stock inicial (E6-H2): Código y Cantidad, con la advertencia de que no se corrige. */
+export function stockTemplateSpec(): TemplateSpec {
+  const s = messages.stock.importer.template;
+  return {
+    permission: 'inventory.manage',
+    fileName: s.fileName,
+    sheets: () => [
+      {
+        name: s.sheets.stock,
+        rows: [STOCK_COLUMNS.map((spec) => (spec.required ? `${spec.header} *` : spec.header))],
+        // El código va como texto para que Excel no convierta 00123 en 123.
+        textColumns: [0],
+        widths: [18, 16],
+      },
+      {
+        name: s.sheets.instructions,
+        rows: [[s.instructionsTitle], [''], ...s.lines.map((line) => [line])],
+        widths: [110],
+      },
+    ],
   };
 }
 

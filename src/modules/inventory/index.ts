@@ -16,3 +16,29 @@ export { listStock } from './application/list-stock';
 export { getStockLevels } from './application/get-stock-levels';
 export type { NegativeStockPolicy } from './domain/balance';
 export { MOVEMENT_TYPES, type MovementType } from './domain/movement';
+export {
+  createStockImportCreateDeps,
+  createStockImportProcessDeps,
+  createStockImportQueryDeps,
+  createStockImportReadDeps,
+  type StockImportExtras,
+} from './infrastructure/import-deps';
+export {
+  readStockImportRows,
+  type StockImportFileInput,
+} from './application/read-stock-import-rows';
+export { previewStockImport } from './application/preview-stock-import';
+export { createStockImportJob } from './application/create-stock-import-job';
+export { getStockImportJob } from './application/get-stock-import-job';
+export {
+  processStockImportJob,
+  type StockImportOutcome,
+} from './application/process-stock-import-job';
+export type {
+  StockImportCreateDeps,
+  StockImportProcessDeps,
+  StockImportQueryDeps,
+  StockImportValidationDeps,
+} from './application/import-ports';
+export { STOCK_COLUMNS } from './domain/initial-stock';
+export { createStockImportJobHandler } from './infrastructure/import-stock-job-handler';

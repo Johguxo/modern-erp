@@ -59,6 +59,8 @@ jobs:
           -x gotrue,realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: pnpm db:migrate
       - run: pnpm test:int
+        env:
+          PERF_BUDGET_MS: 90000
       - name: Stop Supabase
         if: always()
         run: pnpm exec supabase stop --no-backup

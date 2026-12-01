@@ -41,3 +41,4 @@ export type {
   StockImportValidationDeps,
 } from './application/import-ports';
 export { STOCK_COLUMNS } from './domain/initial-stock';
+export { createStockImportJobHandler } from './infrastructure/import-stock-job-handler';

@@ -4,6 +4,7 @@ import type { AuditLog, PlatformGuard } from '@/modules/identity';
 import type { Ctx } from '@/shared/context';
 import type { ClientInfo } from '@/shared/ports/client-info';
 import type { Clock } from '@/shared/ports/clock';
+import type { Logger } from '@/shared/ports/logger';
 
 import type { DecisionKind, DecisionOutcome } from '../domain/decision';
 import type { InboxScope, InboxTab } from '../domain/inbox';
@@ -163,6 +164,63 @@ export interface RequestNotifier {
   ): void;
 }
 
+/** Una línea activa del SOF que sale del almacén (cantidad con 3 decimales). */
+export interface DeliveryStockLine {
+  readonly lineId: string;
+  readonly productId: string;
+  readonly quantity: string;
+}
+
+/**
+ * Saldos y salida de almacén de la entrega (E6-H3). `requests` no conoce a `inventory`: la
+ * composición lo implementa sobre `getStockLevels` y `recordMovement`, en la transacción de la
+ * entrega.
+ */
+export interface StockRecorder {
+  /** Saldos del almacén para esos productos (cualquier cantidad); los que no tienen fila no aparecen. */
+  levels(
+    ctx: Ctx,
+    input: { readonly warehouseId: string; readonly productIds: readonly string[] },
+  ): Promise<readonly { readonly productId: string; readonly quantity: string }[]>;
+  /**
+   * Registra la salida (`delivery_out`) de todas las líneas en UNA sola llamada, con llave de
+   * idempotencia `deliver:<lineId>` y el número del SOF como nota. Los saldos pueden quedar
+   * negativos; `negativeProductIds` y `negativeBalances` (saldo final, 3 decimales) lo cuentan.
+   * `replayed` es true si algún movimiento ya estaba registrado.
+   */
+  deliver(
+    ctx: Ctx,
+    input: {
+      readonly requestId: string;
+      readonly requestNumber: string;
+      readonly warehouseId: string;
+      readonly lines: readonly DeliveryStockLine[];
+    },
+  ): Promise<{
+    readonly negativeProductIds: readonly string[];
+    readonly negativeBalances: Readonly<Record<string, string>>;
+    readonly replayed: boolean;
+  }>;
+}
+
+/**
+ * Escribe el evento `delivered` en la línea de tiempo de aprobación (E6-H3). `approval_events` solo
+ * lo escribe el motor (ADR-008): lo implementa `approvals` por estructura (`engine.delivery`),
+ * dentro de la transacción de la entrega y con la solicitud ya bloqueada. Tolera que el SOF no
+ * tenga instancia (aprobados sembrados).
+ */
+export interface ApprovalDeliveryLog {
+  recordDelivered(
+    ctx: Ctx,
+    input: {
+      readonly requestId: string;
+      readonly warehouseId: string;
+      readonly negativeProductIds: readonly string[];
+      readonly negativeBalances: Readonly<Record<string, string>>;
+    },
+  ): Promise<{ readonly eventId: string }>;
+}
+
 export interface ApprovalAssignments {
   /** Solicitudes donde el usuario del ctx es aprobador asignado (cualquier paso). */
   assignedRequestIds(ctx: Ctx): Promise<readonly string[]>;
@@ -229,6 +287,8 @@ export interface HeaderPatch {
   readonly submittedAt?: Date;
   /** Aprobación del último paso (E4-H2); null cuando una corrección la devuelve a aprobación. */
   readonly approvedAt?: Date | null;
+  /** Fecha de la entrega al registrarla (E6-H3). */
+  readonly deliveredAt?: Date;
   /** Cierre por anulación (fecha, autor y comentario, E3-H5) o por rechazo (solo la fecha). */
   readonly closedAt?: Date;
   readonly closedBy?: string;
@@ -415,6 +475,25 @@ export interface CancelDeps extends AuditDeps {
   readonly clock: Clock;
 }
 
+/**
+ * Registrar la entrega (E6-H3): bloquea la solicitud, saca el stock en un solo lote, pasa a
+ * `delivered`, escribe el evento, pide el PDF y audita. No envía correo.
+ */
+export interface DeliverDeps extends AuditDeps {
+  readonly requests: RequestRepository;
+  readonly assignments: ApprovalAssignments;
+  readonly stock: StockRecorder;
+  readonly deliveryLog: ApprovalDeliveryLog;
+  readonly pdf: PdfScheduler;
+  readonly clock: Clock;
+  readonly logger: Logger;
+}
+
+/** Vista previa de saldos antes de entregar (E6-H3): solo lectura. */
+export interface DeliveryPreviewDeps extends GetRequestDeps {
+  readonly stock: Pick<StockRecorder, 'levels'>;
+}
+
 export interface GetRequestDeps {
   readonly requests: RequestRepository;
   /** Aprobador asignado (E4-H2). */
@@ -445,7 +524,8 @@ export type RequestsDeps = SubmitDeps &
   Pick<CancelDeps, 'canceller'> &
   Pick<DecideDeps, 'decider' | 'pdf'> &
   Pick<SubmitDeps, 'notifier'> &
-  Pick<CorrectDeps, 'corrector'>;
+  Pick<CorrectDeps, 'corrector'> &
+  Pick<DeliverDeps, 'stock' | 'deliveryLog' | 'logger'>;
 
 // ── Consola de plataforma (conexión dueño, ADR-007) ──────────────────────────────────────────
 

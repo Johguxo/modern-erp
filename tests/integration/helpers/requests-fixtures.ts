@@ -163,6 +163,9 @@ export function runRequests<T>(
     assignments: RequestsDeps['assignments'];
     decider: RequestsDeps['decider'];
     notifier: RequestsDeps['notifier'];
+    pdf: RequestsDeps['pdf'];
+    stock: RequestsDeps['stock'];
+    deliveryLog: RequestsDeps['deliveryLog'];
   }> = {},
 ): Promise<T> {
   return withTenant(ctx, (tx) => {
@@ -175,6 +178,9 @@ export function runRequests<T>(
         ...(extras.assignments ? { assignments: extras.assignments } : {}),
         ...(extras.decider ? { decider: extras.decider } : {}),
         ...(extras.notifier ? { notifier: extras.notifier } : {}),
+        ...(extras.pdf ? { pdf: extras.pdf } : {}),
+        ...(extras.stock ? { stock: extras.stock } : {}),
+        ...(extras.deliveryLog ? { delivery: extras.deliveryLog } : {}),
       }),
     );
   });

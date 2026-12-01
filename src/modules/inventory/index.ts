@@ -13,6 +13,7 @@ export type {
 export { createStockReader } from './infrastructure/stock-reader';
 export { recordMovement } from './application/record-movement';
 export { listStock } from './application/list-stock';
+export { recordMovementContract } from './contracts';
 export { getStockLevels } from './application/get-stock-levels';
 export type { NegativeStockPolicy } from './domain/balance';
 export { MOVEMENT_TYPES, type MovementType } from './domain/movement';

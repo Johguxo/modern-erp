@@ -6,14 +6,17 @@ import type { CatalogExtras } from '@/modules/catalog';
 import { createAuditLogFor, createTenantCurrencyFor } from '@/modules/identity';
 import type { ClientInfo } from '@/shared/ports/client-info';
 import type { Clock } from '@/shared/ports/clock';
+import type { Logger } from '@/shared/ports/logger';
 
 import type {
   ApprovalAssignments,
   ApprovalCanceller,
   ApprovalCorrector,
   ApprovalDecider,
+  ApprovalDeliveryLog,
   ApprovalStarter,
   ApprovalTimeline,
+  DeliveryPreviewDeps,
   GetRequestDeps,
   GetRequestDetailDeps,
   ListRequestsDeps,
@@ -22,6 +25,7 @@ import type {
   RequestNotifier,
   RequestsDeps,
   SequenceDeps,
+  StockRecorder,
 } from '../application/ports';
 
 import { createCatalogLookup } from './catalog-lookup';
@@ -35,8 +39,11 @@ import { noopApprovalStarter } from './noop-approval-starter';
 import { unavailableApprovalCorrector } from './unavailable-approval-corrector';
 import { unavailableApprovalDecider } from './unavailable-approval-decider';
 import { createRequestLabels } from './request-labels';
+import { silentLogger } from './silent-logger';
+import { unavailableApprovalDeliveryLog } from './unavailable-approval-delivery-log';
 import { unavailablePdfScheduler } from './unavailable-pdf-scheduler';
 import { unavailableRequestNotifier } from './unavailable-request-notifier';
+import { unavailableStockRecorder } from './unavailable-stock-recorder';
 
 /** Lo que la entrega aporta a requests (además de la transacción). */
 export interface RequestsExtras {
@@ -56,6 +63,12 @@ export interface RequestsExtras {
   /** Encola los correos de aprobación (E5-H2); por omisión falla, para no olvidarlo. */
   readonly notifier?: RequestNotifier;
   readonly timeline?: ApprovalTimeline;
+  /** Salida de almacén y saldos de la entrega (E6-H3); por omisión falla, para no olvidarlo. */
+  readonly stock?: StockRecorder;
+  /** Evento `delivered` del motor (E6-H3); por omisión falla, para no olvidarlo. */
+  readonly delivery?: ApprovalDeliveryLog;
+  /** Avisos del caso de uso (por ejemplo, una entrega repetida); por omisión no registra. */
+  readonly logger?: Logger;
 }
 
 export function createRequestsDeps(tx: DbExecutor, extras: RequestsExtras): RequestsDeps {
@@ -73,6 +86,9 @@ export function createRequestsDeps(tx: DbExecutor, extras: RequestsExtras): Requ
     corrector: extras.corrector ?? unavailableApprovalCorrector,
     pdf: extras.pdf ?? unavailablePdfScheduler,
     notifier: extras.notifier ?? unavailableRequestNotifier,
+    stock: extras.stock ?? unavailableStockRecorder,
+    deliveryLog: extras.delivery ?? unavailableApprovalDeliveryLog,
+    logger: extras.logger ?? silentLogger,
     audit: createAuditLogFor(tx),
     client: extras.client,
     clock: extras.clock,
@@ -114,6 +130,18 @@ export function createGetRequestDetailDeps(
     ...createGetRequestDeps(tx, extras),
     labels: createRequestLabels(tx, { client: extras.client }),
     timeline: extras.timeline,
+  };
+}
+
+/** Vista previa de la entrega (E6-H3): la solicitud, la visibilidad y los saldos del almacén. */
+export function createDeliveryPreviewDeps(
+  tx: DbExecutor,
+  extras: { readonly assignments: ApprovalAssignments; readonly stock: StockRecorder },
+): DeliveryPreviewDeps {
+  return {
+    requests: createDrizzleRequestRepository(tx),
+    assignments: extras.assignments,
+    stock: extras.stock,
   };
 }
 

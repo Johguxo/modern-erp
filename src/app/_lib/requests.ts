@@ -11,6 +11,7 @@ import { createPdfScheduler } from '@/composition/documents';
 import { createRequestNotifier } from '@/composition/notifications';
 import {
   approvalsExtras,
+  inventoryExtras,
   readOnlyRequestsExtras as composedReadOnlyExtras,
 } from '@/composition/requests';
 import { getLogger } from '@/shared/adapters/pino-logger';
@@ -25,13 +26,14 @@ import type { SharedDeps } from './pipeline';
 export function requestsExtras(
   shared: SharedDeps,
   tx: DbExecutor,
-): RequestsExtras & Required<Pick<RequestsExtras, 'assignments' | 'timeline'>> {
+): RequestsExtras & Required<Pick<RequestsExtras, 'assignments' | 'timeline' | 'stock'>> {
   // El productor se abre al primer envío: `next build` no necesita entorno.
   const queue: JobQueue = {
     enqueue: (name, payload, options) => getJobQueue().enqueue(name, payload, options),
   };
   return {
     ...approvalsExtras(tx, { clock: shared.clock, logger: shared.logger }),
+    ...inventoryExtras(tx, { client: shared.client }),
     client: shared.client,
     // El PDF del SOF aprobado se genera en el worker (E5-H1); el productor se abre al primer envío.
     pdf: createPdfScheduler({
@@ -51,7 +53,7 @@ export function requestsExtras(
 /** Para lecturas desde Server Components (sin cliente HTTP real que auditar). */
 export function readOnlyRequestsExtras(
   tx: DbExecutor,
-): RequestsExtras & Required<Pick<RequestsExtras, 'assignments' | 'timeline'>> {
+): RequestsExtras & Required<Pick<RequestsExtras, 'assignments' | 'timeline' | 'stock'>> {
   return composedReadOnlyExtras(tx, { clock: systemClock, logger: getLogger() });
 }
 

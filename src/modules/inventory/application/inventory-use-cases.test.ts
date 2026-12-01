@@ -306,6 +306,28 @@ describe('getStockLevels', () => {
     });
   });
 
+  it('con warehouseId consulta ese almacén del tenant', async () => {
+    const { deps } = setup();
+    await recordMovement(STOCKER, parse([initial(P1, '14')]), deps);
+    const result = await getStockLevels(
+      DELIVERER,
+      stockLevelsInput.parse({ warehouseId: OTHER_WAREHOUSE, productIds: [P1] }),
+      deps,
+    );
+    expect(result.warehouseId).toBe(OTHER_WAREHOUSE);
+  });
+
+  it('un almacén ajeno al tenant: NotFound warehouse_not_found', async () => {
+    const { deps } = setup();
+    await expect(
+      getStockLevels(
+        DELIVERER,
+        stockLevelsInput.parse({ warehouseId: FOREIGN_WAREHOUSE, productIds: [P1] }),
+        deps,
+      ),
+    ).rejects.toMatchObject({ constructor: NotFoundError, reason: 'warehouse_not_found' });
+  });
+
   it('exige algún permiso de inventario, catálogo o solicitudes', async () => {
     const { deps } = setup();
     await expect(

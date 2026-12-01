@@ -1,6 +1,7 @@
 // API pública del módulo requests: SOF (luego PR/PD).
 // Otros módulos y src/app solo importan desde aquí (ADR-001, regla 10).
 export {
+  createDeliveryPreviewDeps,
   createGetRequestDeps,
   createGetRequestDetailDeps,
   createListRequestsDeps,
@@ -22,8 +23,13 @@ export type {
   ApprovalCanceller,
   ApprovalCorrector,
   ApprovalDecider,
+  ApprovalDeliveryLog,
   ApprovalTimeline,
   DecideDeps,
+  DeliverDeps,
+  DeliveryPreviewDeps,
+  DeliveryStockLine,
+  StockRecorder,
   ApprovalStarter,
   CancelDeps,
   CorrectDeps,
@@ -57,6 +63,12 @@ export {
   type DecideRequestInput,
   type DecideRequestOutput,
 } from './application/decide-request';
+export { getDeliveryPreview } from './application/get-delivery-preview';
+export {
+  deliverRequest,
+  type DeliverRequestInput,
+  type DeliverRequestOutput,
+} from './application/deliver-request';
 export {
   correctLine,
   type CorrectLineInput,

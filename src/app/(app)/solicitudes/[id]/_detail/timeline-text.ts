@@ -74,6 +74,14 @@ export function pendingHint(item: PendingSource): PendingHint {
   };
 }
 
+/** La advertencia bajo la entrega (E6-H3): null si no quedó ningún producto negativo. */
+export function deliveryWarning(
+  item: Pick<TimelineItemView, 'kind'> & Partial<Pick<TimelineItemView, 'negativeCount'>>,
+): string | null {
+  const count = item.negativeCount ?? 0;
+  return item.kind === 'delivery' && count > 0 ? t.deliveryNegatives(count) : null;
+}
+
 /**
  * El texto bajo el hito y su etiqueta para lectores de pantalla. La corrección muestra su motivo; la
  * reconfirmación pedida repite el mismo motivo y por eso no lo vuelve a mostrar.

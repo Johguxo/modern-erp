@@ -5,7 +5,7 @@ import type { Request, RequestLine } from '../domain/request';
 import type { RequestAction } from '../domain/request-actions';
 import type { TimelineItem, TimelineKind, TimelineState } from '../domain/request-timeline';
 
-import { changeTypeOf, lineNosOf } from './correction-data';
+import { changeTypeOf, lineNosOf, negativeCountOf } from './correction-data';
 
 export type RequestLineView = RequestLine;
 
@@ -151,6 +151,8 @@ export interface TimelineItemView {
   readonly lineNos: number[];
   /** Solo en `line_corrected`: si la línea se actualizó, se agregó o se quitó. */
   readonly changeType: 'update' | 'add' | 'remove' | null;
+  /** Solo en la entrega (E6-H3): cuántos productos quedaron con stock negativo; 0 en los demás. */
+  readonly negativeCount: number;
 }
 
 export interface RequestDetail {
@@ -207,5 +209,6 @@ export function toTimelineItems(
     assigneeCount: item.assigneeIds.length,
     lineNos: lineNosOf(item),
     changeType: changeTypeOf(item),
+    negativeCount: negativeCountOf(item),
   }));
 }

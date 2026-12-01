@@ -57,6 +57,15 @@ export function lineNosOf(item: Pick<TimelineItem, 'kind' | 'data'>): number[] {
   return [];
 }
 
+const deliveredSchema = z.object({ negativeProductIds: z.array(z.string()) });
+
+/** Cuántos productos quedaron con stock negativo en un ítem de entrega; 0 si no hay dato. */
+export function negativeCountOf(item: Pick<TimelineItem, 'kind' | 'data'>): number {
+  if (item.kind !== 'delivery') return 0;
+  const parsed = deliveredSchema.safeParse(item.data);
+  return parsed.success ? parsed.data.negativeProductIds.length : 0;
+}
+
 /**
  * La última corrección de la ronda vigente: después del último envío o reenvío. Una corrección de
  * una ronda anterior (el SOF volvió por «Cambios solicitados») no se anuncia.

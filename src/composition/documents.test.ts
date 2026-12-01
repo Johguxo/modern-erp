@@ -96,6 +96,7 @@ describe('toSofSource', () => {
           assigneeCount: 0,
           lineNos: [],
           changeType: null,
+          negativeCount: 0,
         },
       ],
       correctionNotice: null,

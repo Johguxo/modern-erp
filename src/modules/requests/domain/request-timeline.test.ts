@@ -194,6 +194,30 @@ describe('buildTimeline', () => {
     deliveredAt: null,
   });
 
+  it('entregada con evento `delivered`: el evento es el hito y no se deriva otro', () => {
+    const data = { negativeProductIds: ['p1'] };
+    const items = buildTimeline({ ...base('delivered'), deliveredAt: DELIVERED }, [
+      entry('submitted', { actorId: REQUESTER }),
+      entry('approved'),
+      entry('delivered', { at: DELIVERED, actorId: ADMIN, data }),
+    ]);
+    expect(shape(items)).toEqual([
+      'created:done',
+      'submitted:done',
+      'approved:done',
+      'delivery:done',
+    ]);
+    expect(items[3]).toMatchObject({ at: DELIVERED, actorId: ADMIN, data });
+  });
+
+  it('entregada sin evento (datos antiguos): la entrega se deriva de delivered_at', () => {
+    const items = buildTimeline({ ...base('delivered'), deliveredAt: DELIVERED }, [
+      entry('approved'),
+    ]);
+    expect(items.at(-1)).toMatchObject({ kind: 'delivery', state: 'done', at: DELIVERED });
+    expect(items.filter((i) => i.kind === 'delivery')).toHaveLength(1);
+  });
+
   it('en aprobación: creada, hechos, el pendiente, los que esperan y la entrega próxima', () => {
     const items = buildTimeline(base('in_approval'), [
       entry('submitted', { actorId: REQUESTER }),

@@ -944,6 +944,11 @@ export const messages = {
         /** «Reconfirmación pedida · línea 3» o «· líneas 2 y 3». */
         reconfirmationRequested: (count: number, list: string) =>
           `Reconfirmación pedida · ${count === 1 ? 'línea' : 'líneas'} ${list}`,
+        /** Bajo «Entrega en almacén» cuando la entrega dejó stock negativo (E6-H3). */
+        deliveryNegatives: (count: number) =>
+          count === 1
+            ? '1 producto quedó con stock negativo'
+            : `${count} productos quedaron con stock negativo`,
         /** Etiqueta (solo lectores de pantalla) del texto bajo el hito; la corrección guarda su motivo. */
         reasonLabel: 'Motivo',
         hints: {

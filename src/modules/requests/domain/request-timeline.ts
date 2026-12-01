@@ -45,7 +45,7 @@ export interface TimelineItem {
   readonly rule: 'any' | 'all' | null;
   /** Solo en un paso `approval` pendiente: los asignados que aún no deciden. */
   readonly assigneeIds: readonly string[];
-  /** `data` del evento en `line_corrected` y `reconfirmation_requested` (E4-H4); si no, null. */
+  /** `data` del evento en `line_corrected`, `reconfirmation_requested` (E4-H4) y la entrega (E6-H3); si no, null. */
   readonly data: Readonly<Record<string, unknown>> | null;
 }
 
@@ -139,6 +139,7 @@ export interface ApprovalTimelineEntry {
     | 'line_corrected'
     | 'reconfirmation_requested'
     | 'reminder_sent'
+    | 'delivered'
     | 'step_pending'
     | 'step_waiting';
   /** Fecha del evento; en `step_pending`, desde cuándo espera; null en `step_waiting`. */
@@ -148,7 +149,7 @@ export interface ApprovalTimelineEntry {
   readonly stepName: string | null;
   readonly rule: 'any' | 'all' | null;
   readonly assigneeIds: readonly string[];
-  /** Solo en `line_corrected` y `reconfirmation_requested`; en los demás, null. */
+  /** Solo en `line_corrected`, `reconfirmation_requested` y `delivered`; en los demás, null. */
   readonly data: Readonly<Record<string, unknown>> | null;
 }
 
@@ -164,6 +165,7 @@ const ENTRY_VIEW = {
   line_corrected: { kind: 'line_corrected', state: 'done' },
   reconfirmation_requested: { kind: 'reconfirmation_requested', state: 'done' },
   reminder_sent: { kind: 'reminder_sent', state: 'done' },
+  delivered: { kind: 'delivery', state: 'done' },
   step_pending: { kind: 'approval', state: 'pending' },
   step_waiting: { kind: 'approval', state: 'upcoming' },
 } as const satisfies Record<
@@ -174,7 +176,8 @@ const ENTRY_VIEW = {
 /**
  * La línea de tiempo con el motor: «creada», los ítems de las rondas (hechos, el paso pendiente y
  * los que esperan) y la entrega. La entrega sigue como próxima mientras el documento puede
- * aprobarse o entregarse; rechazada y anulada terminan sin ella.
+ * aprobarse o entregarse; rechazada y anulada terminan sin ella. Si el motor ya anotó el evento
+ * `delivered`, ese es el hito de entrega y no se deriva otro de `delivered_at`.
  */
 export function buildTimeline(
   request: Pick<Request, 'status' | 'requesterId' | 'createdAt' | 'deliveredAt'>,
@@ -203,7 +206,9 @@ export function buildTimeline(
       items.push(item('delivery', 'upcoming', null));
       break;
     case 'delivered':
-      items.push(item('delivery', 'done', request.deliveredAt));
+      if (!entries.some((entry) => entry.kind === 'delivered')) {
+        items.push(item('delivery', 'done', request.deliveredAt));
+      }
       break;
     default:
       break;

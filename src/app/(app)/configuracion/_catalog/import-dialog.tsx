@@ -33,6 +33,8 @@ export function ImportDialog({ kind, readOnly }: { kind: ImportKind; readOnly: b
   return (
     <GenericImportDialog
       readOnly={readOnly}
+      texts={t}
+      noValue={messages.catalog.noValue}
       triggerLabel={messages.catalog.import}
       title={t.title[kind]}
       existingHint={t.existingHint}

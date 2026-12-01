@@ -33,7 +33,11 @@ import { FormError } from '@/ui/forms/form-error';
 import { cn } from '@/ui/lib/utils';
 import { messages } from '@/ui/messages/es-PE';
 
-const t = messages.catalog.importer;
+/** Textos del flujo; cada pantalla aporta los suyos (título, plantilla y campos van aparte). */
+export type ImportDialogTexts = Omit<
+  typeof messages.catalog.importer,
+  'title' | 'existingHint' | 'fields'
+>;
 
 /** Un error de la vista previa (misma forma que los de las importaciones del servidor). */
 export interface ImportRowError {
@@ -52,6 +56,10 @@ export interface ImportColumn {
 
 export interface ImportDialogProps {
   readOnly: boolean;
+  /** Textos del diálogo, de la pantalla que lo usa. */
+  texts: ImportDialogTexts;
+  /** Texto de una celda sin valor. */
+  noValue: string;
   /** Texto del botón que abre el diálogo. */
   triggerLabel: string;
   title: string;
@@ -86,6 +94,8 @@ export interface Preview {
 
 export function ImportDialog({
   readOnly,
+  texts: t,
+  noValue,
   triggerLabel,
   title,
   existingHint,
@@ -224,7 +234,13 @@ export function ImportDialog({
 
         <div aria-live="polite">
           {preview ? (
-            <PreviewSection columns={columns} preview={preview} errorSentence={errorSentence} />
+            <PreviewSection
+              columns={columns}
+              preview={preview}
+              errorSentence={errorSentence}
+              texts={t}
+              noValue={noValue}
+            />
           ) : null}
         </div>
 
@@ -263,10 +279,14 @@ function PreviewSection({
   columns,
   preview,
   errorSentence,
+  texts: t,
+  noValue,
 }: {
   columns: readonly ImportColumn[];
   preview: Preview;
   errorSentence: (error: ImportRowError) => string;
+  texts: ImportDialogTexts;
+  noValue: string;
 }) {
   const errorId = (row: number, field: string) => `import-error-${row}-${field}`;
   // Por fila y columna: el primer error de esa celda.
@@ -305,7 +325,7 @@ function PreviewSection({
                     aria-describedby={cellError ? errorId(row.row, key) : undefined}
                     className={cn(cellError && 'bg-warning-bg text-warning-text')}
                   >
-                    {row.values[key] ?? messages.catalog.noValue}
+                    {row.values[key] ?? noValue}
                     {cellError ? (
                       <span id={errorId(row.row, key)} className="block text-xs">
                         {errorSentence(cellError)}

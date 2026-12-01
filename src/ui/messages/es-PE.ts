@@ -181,6 +181,7 @@ export const messages = {
     /** Producto sin saldo registrado: se desconoce, no es cero. */
     noStock: '—',
     emptyTitle: 'Aún no hay productos',
+    noResultsTitle: 'Sin resultados',
     emptyDescription: 'Crea tus productos en el catálogo para ver aquí sus existencias.',
     noResultsDescription: 'Prueba con otro código o nombre.',
   },

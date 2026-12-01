@@ -90,7 +90,7 @@ export function StockView({
             emptyState={
               <EmptyState
                 className="rounded-none border-0"
-                title={messages.catalog.noResultsTitle}
+                title={messages.stock.noResultsTitle}
                 description={t.noResultsDescription}
               />
             }

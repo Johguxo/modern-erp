@@ -10,7 +10,7 @@ Quién hace qué: la carga de variables, los secretos de GitHub y los accesos a 
 |---|---|---|
 | Código | GitHub `Johguxo/modern-erp`, rama `main` | Railway despliega solo desde `main`, con «Wait for CI» activado |
 | `web` | Railway, proyecto `modern-erp`, región US East | Next.js: `pnpm build` y `pnpm start`. Config: `railway/web.json` |
-| `worker` | Mismo proyecto y región | pg-boss: `pnpm worker`, sin puerto ni build de Next. Config: `railway/worker.json` |
+| `worker` | Mismo proyecto y región | pg-boss: `node --import tsx src/worker.ts` (mismo código que `pnpm worker`, sin pnpm de por medio para que reciba SIGTERM), sin puerto ni build de Next. Config: `railway/worker.json` |
 | Base y Auth | Supabase, región us-east-1 | Postgres con RLS (ADR-004), Auth con SMTP de Resend |
 | Archivos | Google Cloud Storage (ADR-013) | Dos buckets: documentos (privado) y logos (público); ver `arranque.md` |
 | Correo | Resend | Avisos de aprobación y correos de Auth |
@@ -44,8 +44,10 @@ No cargues en producción `MAILPIT_URL`, `SEED_*` ni `SUPABASE_PROJECT_REF`/`SUP
 
 **Las dos conexiones a la base** salen de Supabase (*Connect → Connection pooling*) y son distintas:
 
-- `DATABASE_URL` (app y worker): pooler en **modo transacción, puerto 6543**, con usuario `app_user.<ref>` (el rol más el *project ref*). Es el rol sin permisos de dueño, sujeto a RLS.
-- `DATABASE_URL_ADMIN` (migraciones y tareas de administración): pooler en **modo sesión, puerto 5432**, con usuario `postgres.<ref>`. No uses la conexión directa (`db.<ref>.supabase.co`): es solo IPv6 y ni GitHub Actions ni Railway la alcanzan de forma fiable.
+- `DATABASE_URL` (la usa la web): pooler en **modo transacción, puerto 6543**, con usuario `app_user.<ref>` (el rol más el *project ref*). Es el rol sin permisos de dueño, sujeto a RLS. El worker no la usa para consultar, pero la exige para validar el entorno (ADR-004 §9), así que también debe estar cargada ahí.
+- `DATABASE_URL_ADMIN` (migraciones, `deploy-db`, y en runtime la web y el worker): pooler en **modo sesión, puerto 5432**, con usuario `postgres.<ref>`. No uses la conexión directa (`db.<ref>.supabase.co`): es solo IPv6 y ni GitHub Actions ni Railway la alcanzan de forma fiable.
+
+La web (produce jobs con pg-boss y usa `getDbAdmin()`) y el worker (pg-boss y `dbAdmin`) mantienen conexiones con `DATABASE_URL_ADMIN`: pg-boss abre un pool de 10 por proceso y `dbAdmin` uno de 5. En modo sesión, web + worker pueden sumar ~30 conexiones; súmale `deploy-db`, y durante un despliegue conviven la instancia vieja y la nueva. Ver el pendiente del Pool Size en «Pendiente (parte B)».
 
 `DATABASE_URL_ADMIN` también va en el environment `production` de GitHub, como secreto, para `deploy-db`.
 
@@ -53,10 +55,10 @@ No cargues en producción `MAILPIT_URL`, `SEED_*` ni `SUPABASE_PROJECT_REF`/`SUP
 
 Hazlo en este orden; cada paso depende del anterior.
 
-1. **Supabase Auth** (*Authentication → URL Configuration*): `Site URL` = `APP_URL`; en *Redirect URLs*, `APP_URL` con `/**` al final. Sin esto, los enlaces de invitación y de recuperar contraseña apuntan al lugar equivocado.
-2. **SMTP de Auth con Resend** (*Authentication → SMTP*): host, usuario y clave de Resend, y remitente del dominio verificado. Revisa la plantilla de **recovery** (recuperar contraseña): sirve para fijar la contraseña real del SuperAdmin (paso 11).
-3. **GitHub**: *Settings → Environments → New environment* `production`. En *Deployment branches and tags*, «Selected branches» = solo `main`. Agrega el secreto `DATABASE_URL_ADMIN`. Opcional: revisores requeridos.
-4. **Migrar**: *Actions → Deploy DB → Run workflow*, rama `main`, `confirm` = `produccion` (sección F). Para que aparezca «Run workflow», el workflow tiene que estar en `develop`, la rama por defecto.
+1. **SMTP de Auth con Resend** (*Authentication → SMTP*): host, usuario y clave de Resend, y remitente del dominio verificado. Revisa la plantilla de **recovery** (recuperar contraseña): sirve para fijar la contraseña real del SuperAdmin (último paso).
+2. **GitHub**: *Settings → Environments → New environment* `production`. En *Deployment branches and tags*, «Selected branches» = solo `main`. Agrega el secreto `DATABASE_URL_ADMIN`. Opcional: revisores requeridos.
+3. **Primer release `develop` → `main`** (`/release`). Hoy `origin/main` solo tiene el kit inicial; el release lleva a `main` el workflow `deploy-db` y los `railway/*.json`. Railway aún no está conectado, así que no despliega nada.
+4. **Migrar**: *Actions → Deploy DB → Run workflow*, rama `main`, `confirm` = `produccion` (sección F). «Run workflow» aparece cuando el workflow llega a `main`, la rama por defecto del repositorio.
 5. **Contraseña de `app_user`** (ADR-004 §7). La migración 0000 crea el rol sin login. En el SQL Editor de Supabase, una sola vez:
 
    ```sql
@@ -69,9 +71,11 @@ Hazlo en este orden; cada paso depende del anterior.
    - Región: US East.
    - **Config file path**: `/railway/web.json` en `web` y `/railway/worker.json` en `worker` (ruta absoluta desde la raíz del repo).
    - Con `railway/web.json` el healthcheck es `/login` y no hace falta nada más en `web`. No generes dominio público para `worker`.
-7. **Variables**: carga las *Shared Variables* de la sección A y compártelas con los dos servicios; agrega `NODE_ENV=production` al `worker`.
+   - En `web`: *Networking → Generate Domain*. Esa URL (con `https://`) es el valor de `APP_URL`.
+7. **Variables**: carga las *Shared Variables* de la sección A, con `APP_URL` = la URL generada en el paso 6, y compártelas con los dos servicios; agrega `NODE_ENV=production` al `worker`.
+   - Vuelve a **Supabase Auth** (*Authentication → URL Configuration*): `Site URL` = `APP_URL`; en *Redirect URLs*, `APP_URL` con `/**` al final. Sin esto, los enlaces de invitación y de recuperar contraseña apuntan al lugar equivocado. Hazlo antes del paso 11.
 8. **Desplegar** los dos servicios (primer despliegue desde `main`).
-9. **Comprobar el worker**: en sus logs debe aparecer `worker started` con las 4 colas. Si dice «Variables de entorno inválidas o faltantes», el mensaje lista los nombres que faltan.
+9. **Comprobar el worker**: en sus logs debe aparecer `worker started` con la lista `queues` (las colas definidas en `src/shared/ports/job-queue.ts`). Si dice «Variables de entorno inválidas o faltantes», el mensaje lista los nombres que faltan.
 10. **Comprobar la web**: el despliegue termina en verde (el healthcheck pega a `/login`) y `https://<url>/login` carga.
 11. **Crear el SuperAdmin** (sección E.1) y fijar su contraseña con «¿Olvidaste tu contraseña?».
 
@@ -80,7 +84,8 @@ Hazlo en este orden; cada paso depende del anterior.
 - **Dominio** `app.linkus.pe` (o el que se defina) con HTTPS en el servicio `web`; después, actualizar `APP_URL`, `Site URL` y *Redirect URLs*.
 - **Sentry** en web y worker (`SENTRY_DSN`). Mientras tanto, los logs estructurados (pino, JSON por línea) se leen en la pestaña *Logs* de cada servicio de Railway.
 - **Respaldo diario**: confirmar en Supabase (*Database → Backups*) que el plan del proyecto lo incluye y que hay copias recientes.
-- Verificar que `pnpm worker` recibe el SIGTERM de Railway y apaga limpio (`worker stopped`); `pnpm` podría no reenviarlo.
+- Revisar el *Pool Size* del pooler de Supabase contra la suma de conexiones en modo sesión (web + worker + `deploy-db`, con instancias viejas y nuevas durante un despliegue); si se queda corto aparece `MaxClientsInSessionMode`. En una historia aparte, considerar pasar `max` a PgBoss para reducir su pool de 10.
+- Verificar que el worker (`node --import tsx src/worker.ts`) recibe el SIGTERM de Railway y apaga limpio (`worker stopped`).
 - Verificar en la UI de Railway que `drainingSeconds` y el healthcheck de `railway/*.json` se aplicaron.
 
 ## C. Desplegar (rutina)
@@ -118,12 +123,12 @@ SEED_SUPERADMIN_EMAIL=<correo> SEED_DEFAULT_PASSWORD=<12+ caracteres aleatorios>
   pnpm admin:create-superadmin --allow-production
 ```
 
-La contraseña real se fija después: entra a `/login`, pulsa «¿Olvidaste tu contraseña?» y sigue el correo (requiere el SMTP del paso 2 de la sección B). Si el usuario ya existe, el script solo lo hace SuperAdmin.
+La contraseña real se fija después: entra a `/login`, pulsa «¿Olvidaste tu contraseña?» y sigue el correo (requiere el SMTP del paso 1 de la sección B). Si el usuario ya existe, el script solo lo hace SuperAdmin.
 
 ### E.2 Alta de un cliente
 
 1. Entra con el SuperAdmin a `/admin/clientes` y crea uno nuevo (`/admin/clientes/nuevo`).
-2. Completa el formulario: **Nombre de la empresa**, **Identificador (slug)** (minúsculas, números y guiones; no se puede cambiar), **Plan**, **Límite de usuarios** (vacío usa el del plan), **Moneda** (PEN o USD), **Correo del primer administrador**, y el **prefijo** y **siguiente número** de la numeración de SOF (por ejemplo `SOF-` y el correlativo con el que ya trabajan).
+2. Completa el formulario: **Nombre de la empresa**, **Identificador (slug)** (minúsculas, números y guiones; no se puede cambiar), **Plan**, **Límite de usuarios** (vacío usa el del plan), **Moneda** (PEN o USD), la numeración de SOF (**Prefijo** y **Siguiente número**, por ejemplo `SOF-` y el correlativo con el que ya trabajan) y, al final, el **Correo del primer administrador**.
 3. «Crear cliente» deja listo el tenant (settings, suscripción, almacén por defecto, secuencia y política de aprobación estándar) y envía la invitación al administrador, que vence en 7 días. Si el correo falla, se reenvía desde el detalle del cliente.
 4. Desde ahí, el administrador del cliente configura usuarios, catálogo, equipos y stock (E7-H4 para Genrent).
 
@@ -137,7 +142,7 @@ Workflow `.github/workflows/deploy-db.yml`: aplica `src/db/migrations` a producc
 - **Protecciones**: el primer paso falla (queda en rojo, no se salta) si la rama no es `main` o si `confirm` no es `produccion`; usa el environment `production` de GitHub (con ramas permitidas solo `main` y el secreto `DATABASE_URL_ADMIN`); permisos de solo lectura; una sola corrida a la vez (no se cancela una en curso); límite de 10 minutos. El secreto llega únicamente al paso de migración.
 - **Si falla**:
   - *Falla la guardia*: elegiste otra rama o escribiste mal `confirm`; vuelve a lanzarlo.
-  - *No se ve «Run workflow»*: el workflow no está en `develop`; intégralo primero.
+  - *No se ve «Run workflow»*: el workflow aún no está en `main`; haz primero el release `develop` → `main`.
   - *El environment bloquea el job* («Deployment branches»): la ejecución no es desde `main`.
   - *Error de conexión o de variable*: revisa que `DATABASE_URL_ADMIN` sea la del pooler en **modo sesión (5432)** con `postgres.<ref>`. La conexión directa no funciona por ser solo IPv6; si el pooler agota sus clientes, espera y reintenta.
   - *Error de SQL en una migración*: no edites la migración ya aplicada; corrígela con una migración nueva, vuelve a correr `deploy-db` y, si el código nuevo depende de ella, no despliegues (o revierte según la sección D). Revisa el estado real de la base antes de reintentar.

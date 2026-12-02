@@ -20,6 +20,7 @@ import {
   type SettingsExtras,
 } from '@/modules/identity';
 import { cryptoIdGenerator } from '@/shared/adapters/crypto-id-generator';
+import { STORAGE_BUCKETS } from '@/composition/file-storage';
 import { createSupabaseFileStorage } from '@/shared/adapters/supabase-file-storage';
 import type { Ctx } from '@/shared/context';
 import type { PublicFileStorage } from '@/shared/ports/file-storage';
@@ -215,7 +216,10 @@ const hasStorage = await storageAvailable();
 
 describe.skipIf(!hasStorage)('Supabase Storage (bucket brand-assets)', () => {
   it('sube, sirve por URL pública con su content-type y borra', async () => {
-    const storage = createSupabaseFileStorage({ bucket: 'brand-assets' });
+    const storage = createSupabaseFileStorage({
+      bucket: 'brand-assets',
+      limits: STORAGE_BUCKETS['brand-assets'].limits,
+    });
     const tenantId = randomUUID();
     const key = `brand/logo-${randomUUID()}.png`;
 
@@ -230,7 +234,12 @@ describe.skipIf(!hasStorage)('Supabase Storage (bucket brand-assets)', () => {
   });
 
   it('el bucket rechaza tipos no permitidos (segunda defensa)', async () => {
-    const storage = createSupabaseFileStorage({ bucket: 'brand-assets' });
+    // Límites permisivos (incluyen svg): aquí se prueba el límite del bucket de Supabase, no el de
+    // la aplicación (que sí rechazaría el svg antes de subir).
+    const storage = createSupabaseFileStorage({
+      bucket: 'brand-assets',
+      limits: { maxBytes: 1024 * 1024, contentTypes: ['image/png', 'image/svg+xml'] },
+    });
     await expect(
       storage.put({
         tenantId: randomUUID(),

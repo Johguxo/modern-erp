@@ -1,9 +1,11 @@
 // E1-H5 · Ruta de los archivos en Storage: siempre dentro de la carpeta del tenant.
 import { describe, expect, it } from 'vitest';
 
-import { createSupabaseFileStorage, objectPath } from './supabase-file-storage';
+import { objectPath } from './storage-path';
+import { createSupabaseFileStorage } from './supabase-file-storage';
 
 const TENANT = '0f8fad5b-d9cb-469f-a165-70867728950e';
+const LIMITS = { maxBytes: 1024, contentTypes: ['image/png', 'application/pdf'] };
 
 describe('objectPath', () => {
   it('antepone el tenant', () => {
@@ -47,6 +49,7 @@ describe('createSupabaseFileStorage', () => {
     const fromCalls: string[] = [];
     const storage = createSupabaseFileStorage({
       bucket: 'brand-assets',
+      limits: LIMITS,
       client: {
         storage: {
           from: (name: string) => {
@@ -87,6 +90,7 @@ describe('createSupabaseFileStorage · E5-H1', () => {
   function build(bucket: Record<string, unknown>) {
     return createSupabaseFileStorage({
       bucket: 'documents',
+      limits: LIMITS,
       client: {
         storage: { from: () => bucket },
       } as unknown as Parameters<typeof createSupabaseFileStorage>[0]['client'],
@@ -146,6 +150,7 @@ describe('createSupabaseFileStorage · E5-H1', () => {
     const calls: unknown[][] = [];
     const storage = createSupabaseFileStorage({
       bucket: 'documents',
+      limits: LIMITS,
       cacheControlSeconds: 60,
       client: {
         storage: {
@@ -165,6 +170,24 @@ describe('createSupabaseFileStorage · E5-H1', () => {
       contentType: 'application/pdf',
     });
     expect(calls[0]?.[2]).toMatchObject({ cacheControl: '60' });
+  });
+
+  it('rechaza un archivo que pasa los límites sin tocar el cliente', async () => {
+    const calls: unknown[][] = [];
+    const storage = build({
+      upload: (...args: unknown[]) => {
+        calls.push(args);
+        return Promise.resolve({ error: null });
+      },
+    });
+    const input = { tenantId: TENANT, key: 'request/a/x.pdf' };
+    await expect(
+      storage.put({ ...input, body: new Uint8Array(1025), contentType: 'application/pdf' }),
+    ).rejects.toThrow('Storage file too large');
+    await expect(storage.upsert({ ...input, body, contentType: 'image/svg+xml' })).rejects.toThrow(
+      'Storage content type not allowed',
+    );
+    expect(calls).toEqual([]);
   });
 
   it('rechaza claves con segmentos ocultos ("/.")', () => {

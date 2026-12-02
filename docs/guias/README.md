@@ -20,4 +20,6 @@ Una hoja por rol, para el personal de la empresa. Escritas para usuarios no téc
 ## Mantenimiento
 - Los textos entre « » se copian tal cual de `src/ui/messages/es-PE.ts`.
 - Revisa estas guías en cada release que toque ese archivo, el menú, los botones del detalle o los correos.
+- Si para un cliente se configura una tolerancia de reaprobación distinta de 0 %, actualiza el texto sobre cuando sube el monto en las guías de almacén y aprobador.
+- Mejora de producto: el correo «sin aprobadores» dice «Quedó detenida hasta que se corrija la política», pero corregir la política no la desbloquea (se anula y se recrea).
 - Mejora pendiente: la app escribe «Pedir cambio» en el botón y «Pedir cambios» en el diálogo y en la línea de tiempo. Unificarlo en es-PE.ts y luego actualizar las guías.

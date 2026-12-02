@@ -27,7 +27,7 @@ Si tienes varios roles, lee también las guías de tus otros roles (ver el [índ
 - No puedes decidir tus propias solicitudes.
 
 ## Si se corrige una línea
-- Si el cambio sube el monto, te llega «SOF-XXXX necesita tu reconfirmación».
+- Si el cambio sube el monto, la reconfirmación llega a quien firmó un paso posterior al de almacén: te llega «SOF-XXXX necesita tu reconfirmación».
 - Solo esa línea se vuelve a aprobar; las demás conservan sus firmas.
 - Si no sube el monto, recibes un aviso informativo y tu firma se mantiene.
 

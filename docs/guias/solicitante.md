@@ -25,7 +25,7 @@ Si tienes varios roles, lee también las guías de tus otros roles (ver el [índ
 - Pulsa «Enviar a aprobación», o «Guardar borrador» para seguir después.
 
 ## Seguir tu solicitud
-- Entra a «Bandeja» y usa las pestañas («En aprobación», «Borradores», «Rechazadas»).
+- Entra a «Bandeja» y usa las pestañas «Todas», «En aprobación» y «Aprobadas». «Borradores» y «Rechazadas» están dentro de «Más». Las solicitudes en «Cambios solicitados» se ven en «Todas».
 - Abre una solicitud para ver su «Línea de tiempo».
 - Descarga el documento con «Descargar PDF».
 

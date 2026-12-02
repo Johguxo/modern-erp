@@ -2,7 +2,7 @@
 // solicitud con el catálogo, ve el total en vivo, guarda (la URL pasa a /editar), recarga, edita y
 // la envía (SOF-0001 «En aprobación»; el envío ya no se puede editar); enviar sin completar muestra
 // los errores; un aprobador no ve el ítem ni la pantalla y nadie edita borradores ajenos.
-// Inicios de sesión por proyecto: prueba 1 → 1, prueba 2 → 1, prueba 3 → 3.
+// Inicios de sesión por proyecto: prueba 1 → 1, prueba 2 → 1, prueba 3 → 1, prueba 4 → 3.
 import type { Locator, Page } from '@playwright/test';
 
 import { messages } from '../../src/ui/messages/es-PE';
@@ -12,6 +12,8 @@ import { expect, signIn, test, type Account, type Accounts } from './fixtures/au
 const t = messages.requests;
 const EDIT_URL = /\/solicitudes\/[0-9a-f-]{36}\/editar$/;
 const DETAIL_URL = /\/solicitudes\/[0-9a-f-]{36}(\?enviado=1)?$/;
+// Anclada para no aceptar 164.00 ni 1,64.00.
+const TOTAL_64 = /(^|[^\d.,])64\.00\b/;
 
 /** El menú visible según el ancho: lateral en escritorio, panel en el celular. */
 async function openMenu(page: Page) {
@@ -170,6 +172,48 @@ test('el solicitante arma, guarda, edita y envía un SOF', async ({ page, accoun
   // Un SOF enviado ya no se edita: la pantalla de edición no existe.
   await page.goto(draftUrl);
   await expect(page.getByText(messages.states.notFoundTitle)).toBeVisible();
+});
+
+test('un SOF con tres ítems calcula el total solo y queda en aprobación (PRD criterio 1)', async ({
+  page,
+  accounts,
+}) => {
+  // Un admin del fixture arma la solicitud (el seed de la demo no se toca).
+  const { admin, tenantId } = await setup(accounts);
+  await accounts.addProduct(tenantId, 'TOR-4', 'Tornillo', '7.2500');
+  await signIn(page, admin, /\/bandeja$/);
+  await page.goto('/solicitudes/nueva');
+  await expect(page.getByRole('heading', { level: 1, name: t.title })).toBeVisible();
+
+  await addButton(page, 'FIL-1', 'Filtro de aceite').click();
+  await quantityOf(page, 'FIL-1').fill('2');
+  await expect(total(page)).toContainText('25.00');
+  await addButton(page, 'PER-2', 'Perno').click();
+  await quantityOf(page, 'PER-2').fill('3');
+  await expect(total(page)).toContainText('35.00');
+  await addButton(page, 'TOR-4', 'Tornillo').click();
+  await quantityOf(page, 'TOR-4').fill('4');
+  // 2 × 12.50 + 3 × 3.3333 (10.00) + 4 × 7.25 = 25.00 + 10.00 + 29.00
+  await expect(total(page)).toContainText(TOTAL_64);
+
+  await page.getByLabel(t.general.costCenter).selectOption({ label: 'CC-1 · Obra norte' });
+  await page.getByLabel(t.general.reason).fill('Reposición de tres ítems');
+  await page.getByRole('button', { name: t.actions.submit }).click();
+
+  await expect(page).toHaveURL(DETAIL_URL);
+  await expect(
+    page.getByRole('heading', {
+      level: 1,
+      name: t.detail.title('SOF-0001', 'Reposición de tres ítems'),
+    }),
+  ).toBeVisible();
+  await expect(page.getByText(t.detail.submittedNotice('SOF-0001'))).toBeVisible();
+  await expect(page.getByText(messages.status.in_approval)).toBeVisible();
+  await expect(page.getByText(TOTAL_64).first()).toBeVisible();
+  for (const code of ['FIL-1', 'PER-2', 'TOR-4']) {
+    await expect(page.locator('main')).toContainText(code);
+  }
+  await expectNoPageOverflow(page);
 });
 
 test('enviar sin completar muestra los errores y no sale del editor', async ({

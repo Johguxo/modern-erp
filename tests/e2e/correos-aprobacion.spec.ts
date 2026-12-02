@@ -33,7 +33,16 @@ async function switchTo(page: Page, account: Account) {
 async function approveFromLink(page: Page, path: string) {
   await page.goto(path);
   await expect(page.getByRole('heading', { level: 1, name: new RegExp(NUMBER) })).toBeVisible();
-  await button(page, t.actions.approve).click();
+  // PRD criterio 3: desde el celular, el enlace abre sin scroll horizontal y con el botón tocable.
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+  const approve = button(page, t.actions.approve);
+  await expect(approve).toBeVisible();
+  const box = await approve.boundingBox();
+  expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
+  await approve.click();
   const dialog = page.getByRole('dialog', { name: decision.approve.title(NUMBER) });
   await dialog.getByRole('button', { name: decision.approve.submit, exact: true }).click();
   await expect(page).toHaveURL(/\?decision=(advanced|approved)$/);

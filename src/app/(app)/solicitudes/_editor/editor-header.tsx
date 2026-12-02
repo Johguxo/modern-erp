@@ -10,17 +10,21 @@ export function EditorHeader({ mode }: { mode: 'new' | 'edit' | 'changes' }) {
   return (
     <header className="mb-6">
       <nav aria-label={t.breadcrumbLabel} className="mb-1 text-[13px] text-muted-foreground">
-        <Link href="/bandeja" className="text-primary hover:text-primary-hover">
-          {t.breadcrumbInbox}
-        </Link>
-        <span aria-hidden="true"> / </span>
-        <span aria-current="page">
-          {mode === 'new'
-            ? t.breadcrumbNew
-            : mode === 'changes'
-              ? t.breadcrumbEditRequest
-              : t.breadcrumbEdit}
-        </span>
+        <ol className="m-0 flex list-none flex-wrap items-center gap-x-1.5 p-0">
+          <li>
+            <Link href="/bandeja" className="text-primary hover:text-primary-hover">
+              {t.breadcrumbInbox}
+            </Link>
+          </li>
+          <li aria-hidden="true">/</li>
+          <li aria-current="page">
+            {mode === 'new'
+              ? t.breadcrumbNew
+              : mode === 'changes'
+                ? t.breadcrumbEditRequest
+                : t.breadcrumbEdit}
+          </li>
+        </ol>
       </nav>
       <h1 className="text-2xl font-semibold tracking-tight text-foreground md:text-3xl">
         {t.title}

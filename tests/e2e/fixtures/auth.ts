@@ -80,8 +80,8 @@ export interface Accounts {
   trackEmail(email: string): void;
   /** E1-H4: tenant que crea la app (consola): `cleanup` lo busca por slug y lo borra. */
   trackTenantSlug(slug: string): void;
-  /** E2-H2: producto activo (unidad UND, sin precio) en un tenant ya creado. */
-  addProduct(tenantId: string, code: string, name: string): Promise<void>;
+  /** E2-H2: producto activo (unidad UND) en un tenant ya creado; con `referencePrice` lleva ese precio en PEN. */
+  addProduct(tenantId: string, code: string, name: string, referencePrice?: string): Promise<void>;
   /**
    * E6-H1: stock inicial (movimiento `initial` y saldo) de un producto del tenant, en su almacén por
    * defecto. Requiere `addRequestCatalog` y un miembro del tenant (es el actor del movimiento).
@@ -109,7 +109,7 @@ export interface Accounts {
 const shortId = () => randomUUID().replaceAll('-', '').slice(0, 10);
 
 /** El fixture crea y borra cuentas: solo contra Supabase local, nunca un entorno real. */
-function assertLocal(name: string): string {
+export function assertLocal(name: string): string {
   const value = requiredEnv(name);
   const { hostname } = new URL(value);
   if (!['127.0.0.1', 'localhost', '[::1]'].includes(hostname)) {
@@ -231,10 +231,11 @@ export function createAccounts(): Accounts {
         where tenant_id = ${tenantId} and status <> 'cancelled'`;
     },
 
-    async addProduct(tenantId, code, name) {
+    async addProduct(tenantId, code, name, referencePrice) {
       await sql`
-        insert into products (tenant_id, code, name, unit)
-        values (${tenantId}, ${code}, ${name}, 'UND')`;
+        insert into products (tenant_id, code, name, unit, reference_price, currency)
+        values (${tenantId}, ${code}, ${name}, 'UND', ${referencePrice ?? null},
+          ${referencePrice ? 'PEN' : null})`;
     },
 
     async addStock(tenantId, productCode, quantity) {

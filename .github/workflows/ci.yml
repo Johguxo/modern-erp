@@ -1,5 +1,6 @@
 # CI de cada PR (E0-H5): calidad y build en un job, pruebas de integración con Postgres de
-# Supabase local en otro. Las E2E se agregan en E7-H2.
+# Supabase local en otro. Las E2E corren en local (docs/setup/arranque.md, «Pruebas E2E»);
+# su job en CI queda pendiente.
 name: CI
 
 on:

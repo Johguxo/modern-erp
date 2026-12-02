@@ -12,11 +12,23 @@ Estado: en revisión · Issue: [#31](https://github.com/Johguxo/modern-erp/issue
 
 ### E7-H2 · Suite E2E de la demo
 **Criterios de aceptación**
-- [ ] Playwright cubre los 6 criterios de éxito de `docs/producto/prd-mvp.md` §5, en escritorio y en viewport de celular (390×844).
-- [ ] Prueba de aislamiento: un usuario de "Empresa prueba" no ve nada de Genrent (lista y URL directa → 404).
-- [ ] Revisión de accesibilidad básica con `@axe-core/playwright` en las pantallas 1–3 sin errores graves.
+- [x] Playwright cubre los 6 criterios de éxito de `docs/producto/prd-mvp.md` §5, en escritorio y en viewport de celular (390×844).
+- [x] Prueba de aislamiento: un usuario de "Empresa prueba" no ve nada de Genrent (lista y URL directa → 404).
+- [x] Revisión de accesibilidad básica con `@axe-core/playwright` en las pantallas 1–3 sin errores graves.
 
-Estado: pendiente · Issue: [#32](https://github.com/Johguxo/modern-erp/issues/32)
+| Criterio del PRD §5 | Spec |
+|---|---|
+| 1. SOF con 3 ítems y total automático | `solicitudes.spec.ts` |
+| 2. Corregir el equipo de una línea conservando las firmas | `corregir-linea.spec.ts` |
+| 3. Aprobar desde el celular con el enlace del correo | `correos-aprobacion.spec.ts` (sin scroll horizontal y botón ≥ 44 px) |
+| 4. PDF con número y firmas | `aprobar-sof.spec.ts` (descarga `SOF-0001.pdf` y firmas en la línea de tiempo) |
+| 5. La entrega baja el stock | `entregar-sof.spec.ts` |
+| 6. Aislamiento entre empresas | `aislamiento-demo.spec.ts` (contra la demo sembrada) |
+| Accesibilidad (axe) en las pantallas 1–3 | `accesibilidad.spec.ts` (contra la demo sembrada) |
+
+> Hecho (E7-H2): los dos specs de la demo leen lo que dejó `pnpm db:seed` y fallan con «Falta la demo…» si no está; ninguna E2E escribe en Genrent (demo) ni en Empresa prueba. axe revisa WCAG 2.1 A/AA y falla con violaciones `serious`/`critical`; corrigió un enlace de las migas del editor (subrayado). Las E2E corren en local (`docs/setup/arranque.md` §Pruebas E2E); su job en CI queda pendiente.
+
+Estado: en revisión · Issue: [#32](https://github.com/Johguxo/modern-erp/issues/32)
 
 ### E7-H3 · Despliegue en Railway
 **Criterios de aceptación**

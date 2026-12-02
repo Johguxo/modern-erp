@@ -71,6 +71,7 @@ export async function loadDemo(): Promise<Demo> {
     const prueba = tenants.find((row) => row.slug === EMPRESA_PRUEBA_SLUG);
     if (!genrent || !prueba) throw new Error(MISSING_DEMO);
 
+    // Solo SOF numerados: el seed no crea borradores (sin número) en Genrent.
     const genrentRequests = await sql<DemoRequest[]>`
       select id, number from requests
       where tenant_id = ${genrent.id} and number like 'SOF-%' order by number`;

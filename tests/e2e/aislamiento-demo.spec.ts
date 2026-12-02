@@ -40,28 +40,42 @@ test('la bandeja de Empresa prueba no lista ningún SOF de Genrent', async ({ pa
   const text = await page.locator('main').innerText();
   for (const request of demo.genrentRequests) expect(text).not.toContain(request.number);
 
-  // Buscar un número de Genrent no devuelve nada.
+  // Control positivo: la búsqueda sí encuentra un SOF propio...
+  await page.goto(`/bandeja?q=${demo.pruebaRequest.number}`);
+  await expect(page.locator('tbody').getByText(demo.pruebaRequest.number).first()).toBeVisible();
+  // ...y buscar un número de Genrent no devuelve nada.
   await page.goto('/bandeja?q=SOF-0142');
   await expect(page.getByText(messages.inbox.noResultsTitle)).toBeVisible();
   await expect(page.locator('tbody').getByText('SOF-0142')).toHaveCount(0);
 });
 
-test('el detalle, el editor y el PDF de un SOF de Genrent no existen para Empresa prueba', async ({
-  page,
-}) => {
-  expect(demo.genrentRequests.length).toBeGreaterThan(0);
-  for (const request of demo.genrentRequests) {
-    await page.goto(`/solicitudes/${request.id}`);
-    await expect(page.getByText(messages.states.notFoundTitle)).toBeVisible();
-    await expect(page.getByText(request.number)).toHaveCount(0);
+test.describe('SOF de Genrent por URL directa', () => {
+  test.slow();
 
-    await page.goto(`/solicitudes/${request.id}/editar`);
-    await expect(page.getByText(messages.states.notFoundTitle)).toBeVisible();
+  test('el detalle no existe para Empresa prueba', async ({ page }) => {
+    expect(demo.genrentRequests.length).toBeGreaterThan(0);
+    for (const request of demo.genrentRequests) {
+      await page.goto(`/solicitudes/${request.id}`);
+      await expect(page.getByText(messages.states.notFoundTitle)).toBeVisible();
+      await expect(page.getByText(request.number)).toHaveCount(0);
+    }
+  });
 
-    const pdf = await page.request.get(`/solicitudes/${request.id}/pdf`, { maxRedirects: 0 });
-    expect(pdf.status()).toBe(404);
-    expect(pdf.headers()['content-type'] ?? '').not.toContain('pdf');
-  }
+  test('el editor no existe para Empresa prueba', async ({ page }) => {
+    for (const request of demo.genrentRequests) {
+      await page.goto(`/solicitudes/${request.id}/editar`);
+      await expect(page.getByText(messages.states.notFoundTitle)).toBeVisible();
+      await expect(page.getByText(request.number)).toHaveCount(0);
+    }
+  });
+
+  test('el PDF responde 404 para Empresa prueba', async ({ page }) => {
+    for (const request of demo.genrentRequests) {
+      const pdf = await page.request.get(`/solicitudes/${request.id}/pdf`, { maxRedirects: 0 });
+      expect(pdf.status()).toBe(404);
+      expect(pdf.headers()['content-type'] ?? '').not.toContain('pdf');
+    }
+  });
 });
 
 test('los productos de Empresa prueba no incluyen los de Genrent', async ({ page }) => {
@@ -72,6 +86,8 @@ test('los productos de Empresa prueba no incluyen los de Genrent', async ({ page
   for (const code of demo.genrentProductCodes) expect(text).not.toContain(code);
 
   await page.goto(`/configuracion/productos?q=${FOREIGN_PRODUCT}`);
+  // La página cargó y no hay coincidencias (estado vacío de búsqueda), no una pantalla en blanco.
+  await expect(page.getByText(messages.catalog.noResultsTitle)).toBeVisible();
   await expect(page.getByText(FOREIGN_PRODUCT)).toHaveCount(0);
 });
 

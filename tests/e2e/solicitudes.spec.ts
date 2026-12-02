@@ -12,6 +12,8 @@ import { expect, signIn, test, type Account, type Accounts } from './fixtures/au
 const t = messages.requests;
 const EDIT_URL = /\/solicitudes\/[0-9a-f-]{36}\/editar$/;
 const DETAIL_URL = /\/solicitudes\/[0-9a-f-]{36}(\?enviado=1)?$/;
+// Anclada para no aceptar 164.00 ni 1,64.00.
+const TOTAL_64 = /(^|[^\d.,])64\.00\b/;
 
 /** El menú visible según el ancho: lateral en escritorio, panel en el celular. */
 async function openMenu(page: Page) {
@@ -192,7 +194,7 @@ test('un SOF con tres ítems calcula el total solo y queda en aprobación (PRD c
   await addButton(page, 'TOR-4', 'Tornillo').click();
   await quantityOf(page, 'TOR-4').fill('4');
   // 2 × 12.50 + 3 × 3.3333 (10.00) + 4 × 7.25 = 25.00 + 10.00 + 29.00
-  await expect(total(page)).toContainText('64.00');
+  await expect(total(page)).toContainText(TOTAL_64);
 
   await page.getByLabel(t.general.costCenter).selectOption({ label: 'CC-1 · Obra norte' });
   await page.getByLabel(t.general.reason).fill('Reposición de tres ítems');
@@ -207,7 +209,7 @@ test('un SOF con tres ítems calcula el total solo y queda en aprobación (PRD c
   ).toBeVisible();
   await expect(page.getByText(t.detail.submittedNotice('SOF-0001'))).toBeVisible();
   await expect(page.getByText(messages.status.in_approval)).toBeVisible();
-  await expect(page.getByText('64.00').first()).toBeVisible();
+  await expect(page.getByText(TOTAL_64).first()).toBeVisible();
   for (const code of ['FIL-1', 'PER-2', 'TOR-4']) {
     await expect(page.locator('main')).toContainText(code);
   }

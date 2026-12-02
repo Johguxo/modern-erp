@@ -182,7 +182,8 @@ test('aprobación completa en dos pasos, con el contador de la bandeja', async (
     .getByRole('link', { name: t.actions.download_pdf });
   const [download] = await Promise.all([page.waitForEvent('download'), pdfLink.click()]);
   expect(download.suggestedFilename()).toBe('SOF-0001.pdf');
-  // La ruta puede responder 200 o redirigir (302) a la URL firmada del archivo ya generado.
+  // La ruta puede responder 200 o redirigir (302) a la URL firmada del archivo ya generado;
+  // `page.request.get` sigue las redirecciones, así que el 200 es el de la respuesta final.
   const pdf = await page.request.get(`/solicitudes/${world.draftId}/pdf`);
   expect(pdf.status()).toBe(200);
   expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');

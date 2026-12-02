@@ -21,7 +21,7 @@ Si tienes varios roles, lee también las guías de tus otros roles (ver el [índ
 ## Decidir
 - Abre la solicitud y revisa los ítems y el total.
 - «Aprobar»: el comentario es opcional.
-- «Pedir cambio»: el solicitante corrige y reenvía; el comentario es obligatorio.
+- «Pedir cambios»: el solicitante corrige y reenvía; el comentario es obligatorio.
 - «Rechazar»: cierra la solicitud y no se deshace; el comentario es obligatorio.
 - Si el paso exige a todos, tu firma queda como «Aprobación parcial» hasta que firmen los demás.
 - No puedes decidir tus propias solicitudes.

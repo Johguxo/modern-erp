@@ -18,7 +18,7 @@ Si tienes varios roles, lee también las guías de tus otros roles (ver el [índ
 - Para altas e importaciones del catálogo, mira la guía del administrador. También puedes «Importar stock inicial» (una sola vez por producto, no se corrige).
 
 ## Aprobar
-- Si tu paso está pendiente, abre la solicitud y elige «Aprobar», «Pedir cambio» o «Rechazar».
+- Si tu paso está pendiente, abre la solicitud y elige «Aprobar», «Pedir cambios» o «Rechazar».
 - Al pedir cambio o rechazar, el comentario es obligatorio. No puedes decidir tus propias solicitudes.
 
 ## Corregir una línea

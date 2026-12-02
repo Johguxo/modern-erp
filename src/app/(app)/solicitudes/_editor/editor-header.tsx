@@ -10,7 +10,7 @@ export function EditorHeader({ mode }: { mode: 'new' | 'edit' | 'changes' }) {
   return (
     <header className="mb-6">
       <nav aria-label={t.breadcrumbLabel} className="mb-1 text-[13px] text-muted-foreground">
-        <Link href="/bandeja" className="text-primary hover:text-primary-hover">
+        <Link href="/bandeja" className="text-primary underline hover:text-primary-hover">
           {t.breadcrumbInbox}
         </Link>
         <span aria-hidden="true"> / </span>

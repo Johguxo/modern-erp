@@ -24,6 +24,7 @@ const SDKS = {
   group: [
     '@supabase/*',
     '@google-cloud/*',
+    '@sentry/*',
     'resend',
     'resend/*',
     'pg-boss',

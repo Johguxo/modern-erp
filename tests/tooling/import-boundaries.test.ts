@@ -94,6 +94,15 @@ const FORBIDDEN: Case[] = [
   ['src/shared/context.ts', 'pino'],
   ['src/modules/requests/domain/x.ts', 'pino'],
   ['src/app/page.tsx', 'pino'],
+  // E7-H3b: Sentry es un SDK más (solo en src/shared/adapters; ADR-014)
+  ['src/shared/context.ts', '@sentry/node'],
+  ['src/modules/requests/domain/x.ts', '@sentry/node'],
+  ['src/modules/requests/application/x.ts', '@sentry/node'],
+  ['src/app/page.tsx', '@sentry/node'],
+  ['src/app/_lib/action.ts', '@sentry/node'],
+  ['src/composition/file-storage.ts', '@sentry/node'],
+  ['src/instrumentation.ts', '@sentry/node'],
+  ['src/ui/x.tsx', '@sentry/node'],
   // E1-H2: contracts/ es entrada pública solo como carpeta, nunca sus archivos ni otras carpetas
   ['src/app/page.tsx', '@/modules/identity/contracts/sign-in'],
   ['src/app/page.tsx', '@/modules/identity/application/x'],
@@ -161,6 +170,7 @@ const ALLOWED: Case[] = [
   ['src/worker.ts', '@/db/admin'],
   // E0-H3: el adaptador pino y los helpers de entrega
   ['src/shared/adapters/x.ts', 'pino'],
+  ['src/shared/adapters/sentry-error-reporter.ts', '@sentry/node'],
   ['src/app/_lib/action.ts', '@/db'],
   ['src/app/_lib/action.ts', '@/shared/adapters/pino-logger'],
   // E1-H2: segunda entrada pública de un módulo, segura para el cliente (ADR-001 §10)

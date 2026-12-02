@@ -13,6 +13,7 @@ export const STORAGE_BUCKETS = {
     supabaseBucket: 'documents',
     gcsBucketKey: 'GCS_BUCKET_DOCUMENTS',
     cacheControlSeconds: 60,
+    privateCache: true,
     limits: { maxBytes: 10 * 1024 * 1024, contentTypes: ['application/pdf'] },
   },
   /** Logos de los clientes: público e inmutable (un año). */
@@ -31,6 +32,7 @@ export const STORAGE_BUCKETS = {
     supabaseBucket: string;
     gcsBucketKey: 'GCS_BUCKET_DOCUMENTS' | 'GCS_BUCKET_BRAND_ASSETS';
     cacheControlSeconds: number;
+    privateCache?: boolean;
     limits: StorageLimits;
   }
 >;
@@ -59,6 +61,7 @@ export function createFileStorage(
     return createGcsFileStorage({
       bucket: gcsBucket,
       cacheControlSeconds: config.cacheControlSeconds,
+      ...('privateCache' in config ? { privateCache: config.privateCache } : {}),
       limits: config.limits,
       ...(env.GCP_SERVICE_ACCOUNT_KEY_B64
         ? { serviceAccountKeyB64: env.GCP_SERVICE_ACCOUNT_KEY_B64 }

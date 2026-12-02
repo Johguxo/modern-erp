@@ -88,6 +88,8 @@ export function createGcsFileStorage(options: {
   bucket: string;
   /** Caché del navegador/CDN de cada objeto. Público e inmutable: un año; privado: poco. */
   cacheControlSeconds?: number;
+  /** Cache-Control `private`: para archivos que no deben guardarse en cachés compartidas (PDF). */
+  privateCache?: boolean;
   /** Tamaño y tipos permitidos: se validan antes de subir (ADR-013). */
   limits: StorageLimits;
   /** JSON de la cuenta de servicio en base64. Se decodifica al primer uso, no al crear el adaptador. */
@@ -114,8 +116,12 @@ export function createGcsFileStorage(options: {
       await target.save(input.body, {
         contentType: input.contentType,
         resumable: false,
-        metadata: { cacheControl: `max-age=${options.cacheControlSeconds ?? 31536000}` },
-        // `put` falla si el objeto ya existe.
+        metadata: {
+          cacheControl: `${options.privateCache ? 'private, ' : ''}max-age=${options.cacheControlSeconds ?? 31536000}`,
+        },
+        // `put` falla si el objeto ya existe. Con `ifGenerationMatch: 0` el SDK reintenta y, si la
+        // primera respuesta se perdió, el reintento da 412 y se informa "Storage upload failed"
+        // aunque el objeto exista (aceptado: solo lo usan los logos, con clave uuid nueva).
         ...(overwrite ? {} : { preconditionOpts: { ifGenerationMatch: 0 } }),
       });
     } catch (error) {

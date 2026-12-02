@@ -1,6 +1,6 @@
 // E7-H5 (ADR-013) · Adaptador de GCS contra un bucket real DE PRUEBA. Se omite si faltan
 // GCP_SERVICE_ACCOUNT_KEY_B64 o GCS_TEST_BUCKET (CI no los tiene: ahí solo corre Supabase local).
-// NUNCA contra los buckets de producción: si el nombre termina en `-prod`, la prueba falla.
+// NUNCA contra los buckets de producción: si el nombre contiene `prod` o coincide con un bucket de la app, la prueba falla.
 // Para correrla, ver docs/setup/arranque.md (§ Producción (GCS, ADR-013)).
 import { randomUUID } from 'node:crypto';
 
@@ -14,7 +14,8 @@ const keyB64 = process.env.GCP_SERVICE_ACCOUNT_KEY_B64;
 const bucket = process.env.GCS_TEST_BUCKET;
 const enabled = Boolean(keyB64 && bucket);
 
-if (bucket?.endsWith('-prod')) {
+const appBuckets = [process.env.GCS_BUCKET_DOCUMENTS, process.env.GCS_BUCKET_BRAND_ASSETS];
+if (bucket && (/prod/i.test(bucket) || appBuckets.includes(bucket))) {
   throw new Error(`GCS_TEST_BUCKET (${bucket}) parece un bucket de producción: usa uno de prueba.`);
 }
 

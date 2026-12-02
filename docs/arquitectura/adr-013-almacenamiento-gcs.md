@@ -34,7 +34,7 @@ Un solo adaptador; en local un contenedor que imita GCS.
 ## Decisión
 Opción A.
 
-1. **Adaptador.** `src/shared/adapters/gcs-file-storage.ts` exporta `createGcsFileStorage({ bucket, cacheControlSeconds, limits, storage? })`, que devuelve `PublicFileStorage`. `storage?` es un cliente inyectable para las pruebas unitarias, como `client?` en el adaptador de Supabase. `@google-cloud/storage` solo se importa ahí (regla 2 de CLAUDE.md).
+1. **Adaptador.** `src/shared/adapters/gcs-file-storage.ts` exporta `createGcsFileStorage({ bucket, cacheControlSeconds, privateCache?, limits, serviceAccountKeyB64?, storage? })`, que devuelve `PublicFileStorage`. `serviceAccountKeyB64?` (la clave de la cuenta de servicio, que pasa la composición) se decodifica al primer uso. `privateCache?` agrega `private` al Cache-Control. `storage?` es un cliente inyectable para las pruebas unitarias, como `client?` en el adaptador de Supabase. `@google-cloud/storage` solo se importa ahí (regla 2 de CLAUDE.md).
 2. **Rutas.** Mismo formato `${tenantId}/${key}`. `objectPath` pasa de `supabase-file-storage.ts` a `src/shared/adapters/storage-path.ts`, compartido por los dos adaptadores.
 3. **Operaciones**, con el mismo contrato que hoy:
    - `put`: sube con la precondición `ifGenerationMatch: 0`, así que falla si el objeto ya existe.
@@ -43,7 +43,7 @@ Opción A.
    - `remove`: borra; si el objeto no existe, no falla (igual que Supabase).
    - `getSignedUrl`: URL firmada **V4**, acción `read`, que vence en `expiresInSeconds` (60 s para el PDF, `SIGNED_URL_SECONDS`). Con `downloadName`, agrega `responseDisposition: attachment; filename="…"; filename*=UTF-8''…`.
    - `publicUrl`: `https://storage.googleapis.com/<bucket>/<ruta codificada>`. El bucket público se abre por IAM (`allUsers` con `roles/storage.objectViewer`) y usa acceso uniforme, sin ACL por objeto.
-   - Cada subida fija `contentType` y `Cache-Control`: un año e inmutable para los logos, como hoy; poco para los PDF.
+   - Cada subida fija `contentType` y `Cache-Control`: `max-age=31536000` (un año, sin `immutable`) para los logos; `private, max-age=60` para los PDF en GCS (`privateCache`). Local/Supabase no cambia.
 4. **Límites en la aplicación.** Cada bucket lógico declara sus límites en la composición:
    - `documents`: `application/pdf`, hasta 10 MiB.
    - `brand-assets`: `image/png`, `image/jpeg` e `image/webp`, hasta 512 KiB.

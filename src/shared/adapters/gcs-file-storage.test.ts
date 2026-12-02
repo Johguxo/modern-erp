@@ -86,6 +86,18 @@ describe('createGcsFileStorage', () => {
     expect(rec.saves[0]?.options.metadata.cacheControl).toBe('max-age=31536000');
   });
 
+  it('con privateCache el Cache-Control es private', async () => {
+    const { client, rec } = fake();
+    await createGcsFileStorage({
+      bucket: 'mi-bucket',
+      limits: LIMITS,
+      storage: client,
+      cacheControlSeconds: 60,
+      privateCache: true,
+    }).upsert({ ...input, body, contentType: 'application/pdf' });
+    expect(rec.saves[0]?.options.metadata.cacheControl).toBe('private, max-age=60');
+  });
+
   it('put envuelve el fallo de GCS en un error técnico', async () => {
     const { client } = fake({ save: failWith(412) });
     await expect(

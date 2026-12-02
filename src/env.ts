@@ -59,20 +59,6 @@ const GCS_REQUIRED_KEYS = [
   'GCS_BUCKET_BRAND_ASSETS',
 ] as const;
 
-/** El esquema completo: con `FILE_STORAGE_PROVIDER=gcs` exige las variables de GCS. */
-const checkedEnvSchema = envSchema.superRefine((env, ctx) => {
-  if (env.FILE_STORAGE_PROVIDER !== 'gcs') return;
-  for (const key of GCS_REQUIRED_KEYS) {
-    if (env[key] === undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: [key],
-        message: 'es obligatoria cuando FILE_STORAGE_PROVIDER=gcs',
-      });
-    }
-  }
-});
-
 /** Variables que solo exige `pnpm db:seed`. */
 export const seedEnvSchema = z.object({
   SEED_SUPERADMIN_EMAIL: required(z.email()),
@@ -112,7 +98,21 @@ function parseWith<T extends z.ZodType>(schema: T, source: EnvSource): z.infer<T
 }
 
 export function parseEnv(source: EnvSource): Env {
-  return parseWith(checkedEnvSchema, source);
+  const result = envSchema.safeParse(source);
+  // Con `FILE_STORAGE_PROVIDER=gcs` exige las variables de GCS, y lo informa aunque otras fallen.
+  const gcsIssues: z.core.$ZodIssue[] =
+    (result.success ? result.data.FILE_STORAGE_PROVIDER : source.FILE_STORAGE_PROVIDER?.trim()) ===
+    'gcs'
+      ? GCS_REQUIRED_KEYS.filter((key) => !source[key]?.trim()).map((key) => ({
+          code: 'custom',
+          path: [key],
+          message: 'es obligatoria cuando FILE_STORAGE_PROVIDER=gcs',
+          input: undefined,
+        }))
+      : [];
+  if (result.success && gcsIssues.length === 0) return result.data;
+  const issues = [...(result.success ? [] : result.error.issues), ...gcsIssues];
+  throw new Error(formatIssues({ issues } as z.ZodError));
 }
 
 export function parseSeedEnv(source: EnvSource = process.env): SeedEnv {

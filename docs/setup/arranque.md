@@ -77,7 +77,8 @@ En producción los archivos van a Google Cloud Storage (`FILE_STORAGE_PROVIDER=g
 
 1. Crea un bucket de prueba privado (por ejemplo en `us-east4`) y una cuenta de servicio aparte, con `roles/storage.objectAdmin` solo sobre ese bucket.
 2. Exporta en tu terminal `GCP_SERVICE_ACCOUNT_KEY_B64` y `GCS_TEST_BUCKET`. `GCS_TEST_BUCKET` no existe para la app: no va en `.env.local` ni en `.env.example`.
-3. Corre `pnpm test:int tests/integration/storage`. Si faltan las variables, la prueba se omite; si el bucket termina en `-prod`, falla.
+3. Levanta y migra Supabase local (`pnpm exec supabase start` y `pnpm db:migrate`): el proyecto `integration` de Vitest tiene un globalSetup que exige Postgres, aunque esta prueba solo use GCS.
+4. Corre `pnpm test:int tests/integration/storage`. Si faltan las variables, la prueba se omite; si el nombre del bucket contiene `prod` (sin distinguir mayúsculas) o coincide con `GCS_BUCKET_DOCUMENTS` o `GCS_BUCKET_BRAND_ASSETS`, falla.
 
 ### Primer SuperAdmin
 

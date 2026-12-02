@@ -143,6 +143,17 @@ describe('archivos (ADR-013)', () => {
       expect(message).not.toContain(gcs.GCP_SERVICE_ACCOUNT_KEY_B64);
     },
   );
+
+  it('con gcs informa las variables de GCS aunque falle otra variable', () => {
+    let message = '';
+    try {
+      parseEnv(valid({ ...gcs, APP_URL: '', GCS_BUCKET_DOCUMENTS: '' }));
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    expect(message).toMatch(/APP_URL/);
+    expect(message).toMatch(/GCS_BUCKET_DOCUMENTS: es obligatoria/);
+  });
 });
 
 describe('variables del seed', () => {

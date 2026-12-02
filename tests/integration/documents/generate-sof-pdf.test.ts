@@ -24,6 +24,7 @@ import {
   type CorrectLineInput,
   type RequestView,
 } from '@/modules/requests';
+import { STORAGE_BUCKETS } from '@/composition/file-storage';
 import { createSupabaseFileStorage } from '@/shared/adapters/supabase-file-storage';
 import type { PublicFileStorage } from '@/shared/ports/file-storage';
 import { CapturingLogger } from '@tests/support/fakes/capturing-logger';
@@ -348,7 +349,10 @@ const hasStorage = await storageAvailable();
 
 describe.skipIf(!hasStorage)('Supabase Storage (bucket documents)', () => {
   it('sube un PDF con upsert, lo descarga y lo sirve por URL firmada con su nombre', async () => {
-    const storage = createSupabaseFileStorage({ bucket: 'documents' });
+    const storage = createSupabaseFileStorage({
+      bucket: 'documents',
+      limits: STORAGE_BUCKETS.documents.limits,
+    });
     const tenantId = randomUUID();
     const key = `request/${randomUUID()}/sof-v1.pdf`;
     const body = new TextEncoder().encode('%PDF-1.4 prueba');
@@ -373,7 +377,10 @@ describe.skipIf(!hasStorage)('Supabase Storage (bucket documents)', () => {
   });
 
   it('el bucket es privado: sin firma no se lee', async () => {
-    const storage = createSupabaseFileStorage({ bucket: 'documents' });
+    const storage = createSupabaseFileStorage({
+      bucket: 'documents',
+      limits: STORAGE_BUCKETS.documents.limits,
+    });
     const tenantId = randomUUID();
     const key = `request/${randomUUID()}/sof-v1.pdf`;
     await storage.upsert({

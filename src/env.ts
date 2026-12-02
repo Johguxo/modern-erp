@@ -41,7 +41,23 @@ export const envSchema = z.object({
   ),
   SENTRY_DSN: optional(z.url()),
   LOG_LEVEL: optional(z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])),
+  /** Dónde viven los archivos (ADR-013): Supabase Storage (local y CI) o Google Cloud Storage (producción). */
+  FILE_STORAGE_PROVIDER: z.preprocess(
+    emptyAsUndefined,
+    z.enum(['supabase', 'gcs']).default('supabase'),
+  ),
+  /** Solo con `gcs`: JSON de la cuenta de servicio en base64. Nunca se registra. */
+  GCP_SERVICE_ACCOUNT_KEY_B64: optional(z.string().min(1)),
+  /** Solo con `gcs`: nombres de los buckets reales. */
+  GCS_BUCKET_DOCUMENTS: optional(z.string().min(1)),
+  GCS_BUCKET_BRAND_ASSETS: optional(z.string().min(1)),
 });
+
+const GCS_REQUIRED_KEYS = [
+  'GCP_SERVICE_ACCOUNT_KEY_B64',
+  'GCS_BUCKET_DOCUMENTS',
+  'GCS_BUCKET_BRAND_ASSETS',
+] as const;
 
 /** Variables que solo exige `pnpm db:seed`. */
 export const seedEnvSchema = z.object({
@@ -82,7 +98,21 @@ function parseWith<T extends z.ZodType>(schema: T, source: EnvSource): z.infer<T
 }
 
 export function parseEnv(source: EnvSource): Env {
-  return parseWith(envSchema, source);
+  const result = envSchema.safeParse(source);
+  // Con `FILE_STORAGE_PROVIDER=gcs` exige las variables de GCS, y lo informa aunque otras fallen.
+  const gcsIssues: z.core.$ZodIssue[] =
+    (result.success ? result.data.FILE_STORAGE_PROVIDER : source.FILE_STORAGE_PROVIDER?.trim()) ===
+    'gcs'
+      ? GCS_REQUIRED_KEYS.filter((key) => !source[key]?.trim()).map((key) => ({
+          code: 'custom',
+          path: [key],
+          message: 'es obligatoria cuando FILE_STORAGE_PROVIDER=gcs',
+          input: undefined,
+        }))
+      : [];
+  if (result.success && gcsIssues.length === 0) return result.data;
+  const issues = [...(result.success ? [] : result.error.issues), ...gcsIssues];
+  throw new Error(formatIssues({ issues } as z.ZodError));
 }
 
 export function parseSeedEnv(source: EnvSource = process.env): SeedEnv {

@@ -109,6 +109,53 @@ describe('falla al arrancar si falta alguna variable', () => {
   });
 });
 
+describe('archivos (ADR-013)', () => {
+  const gcs = {
+    FILE_STORAGE_PROVIDER: 'gcs',
+    GCP_SERVICE_ACCOUNT_KEY_B64: 'Y2xhdmUtZGUtcHJ1ZWJh',
+    GCS_BUCKET_DOCUMENTS: 'documents-bucket',
+    GCS_BUCKET_BRAND_ASSETS: 'brand-bucket',
+  };
+
+  it('FILE_STORAGE_PROVIDER es supabase por defecto y no exige las variables de GCS', () => {
+    expect(parseEnv(valid()).FILE_STORAGE_PROVIDER).toBe('supabase');
+    expect(parseEnv(valid({ FILE_STORAGE_PROVIDER: '' })).FILE_STORAGE_PROVIDER).toBe('supabase');
+  });
+
+  it('un proveedor desconocido falla', () => {
+    expect(() => parseEnv(valid({ FILE_STORAGE_PROVIDER: 's3' }))).toThrow(/FILE_STORAGE_PROVIDER/);
+  });
+
+  it('con gcs y todas las variables pasa', () => {
+    expect(parseEnv(valid(gcs)).GCS_BUCKET_DOCUMENTS).toBe('documents-bucket');
+  });
+
+  it.each(['GCP_SERVICE_ACCOUNT_KEY_B64', 'GCS_BUCKET_DOCUMENTS', 'GCS_BUCKET_BRAND_ASSETS'])(
+    'con gcs, si falta %s falla, la nombra y no muestra valores',
+    (key) => {
+      let message = '';
+      try {
+        parseEnv(valid({ ...gcs, [key]: '' }));
+      } catch (error) {
+        message = error instanceof Error ? error.message : String(error);
+      }
+      expect(message).toMatch(new RegExp(`${key}: es obligatoria`));
+      expect(message).not.toContain(gcs.GCP_SERVICE_ACCOUNT_KEY_B64);
+    },
+  );
+
+  it('con gcs informa las variables de GCS aunque falle otra variable', () => {
+    let message = '';
+    try {
+      parseEnv(valid({ ...gcs, APP_URL: '', GCS_BUCKET_DOCUMENTS: '' }));
+    } catch (error) {
+      message = error instanceof Error ? error.message : String(error);
+    }
+    expect(message).toMatch(/APP_URL/);
+    expect(message).toMatch(/GCS_BUCKET_DOCUMENTS: es obligatoria/);
+  });
+});
+
 describe('variables del seed', () => {
   it('parseSeedEnv sin variables falla y nombra las faltantes', () => {
     expect(() => parseSeedEnv({})).toThrow(/SEED_SUPERADMIN_EMAIL[\s\S]*SEED_DEFAULT_PASSWORD/);

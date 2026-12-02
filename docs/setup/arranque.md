@@ -56,11 +56,29 @@ pnpm exec supabase seed buckets   # crea los buckets de supabase/config.toml (br
 ```
 
 - `brand-assets` guarda los logos de los clientes (E1-H5): **público**, solo PNG/JPEG/WebP, hasta 512 KiB. La ruta es `<tenantId>/brand/logo-<uuid>.<ext>`; la arma el servidor.
-- **Producción:** créalo en el Dashboard de Supabase (Storage → New bucket) con el nombre `brand-assets`, público, límite de 512 KB y tipos `image/png, image/jpeg, image/webp`. La app sube con la service role; no hacen falta políticas de Storage.
+- **Producción:** va en Google Cloud Storage, ver [Producción (GCS, ADR-013)](#producción-gcs-adr-013).
 - `documents` guarda los PDF de los SOF (E5-H1): **privado**, solo `application/pdf`, hasta 10 MiB. La clave es `<tenantId>/request/<id>/sof-v<version>.pdf`; se descarga solo por URL firmada de 60 s.
-- **Producción:** créalo en el Dashboard (Storage → New bucket) con el nombre `documents`, **sin marcar «Public bucket»**, límite de 10 MB y tipo `application/pdf`. Si quedara público, los PDF serían legibles por su ruta.
+- **Producción:** igual, en GCS (bucket privado: si quedara público, los PDF serían legibles por su ruta).
 - Si el bucket local no aparece después de cambiar `config.toml`, corre `pnpm exec supabase seed buckets`.
 - Las pruebas de integración del adaptador de Storage corren solo si exportas `SUPABASE_SERVICE_ROLE_KEY` y el bucket existe; si no, se omiten (en CI solo corre Postgres).
+
+#### Producción (GCS, ADR-013)
+
+En producción los archivos van a Google Cloud Storage (`FILE_STORAGE_PROVIDER=gcs`); local y CI siguen con Supabase Storage. La región de los buckets de producción la define el líder del proyecto.
+
+1. **Buckets** (acceso uniforme a nivel de bucket, sin ACL por objeto):
+   - `linkus-erp-documents-prod`: **privado** (prevención de acceso público activada). Guarda los PDF de los SOF; se descargan por URL firmada V4 de 60 s.
+   - `linkus-erp-brand-assets-prod`: **público**. Para los logos, dale a `allUsers` el rol `roles/storage.objectViewer` en ese bucket. Si la política de la organización bloquea `allUsers`, hay que levantarla para este bucket.
+   - Los límites (PDF de hasta 10 MiB; PNG/JPEG/WebP de hasta 512 KiB) los valida la aplicación, no el bucket. No hace falta configurar CORS.
+2. **Cuenta de servicio:** dale `roles/storage.objectAdmin` solo sobre esos dos buckets, no sobre todo el proyecto. Firmar URLs V4 con su clave no necesita permisos extra.
+3. **Variables** (Railway, en la web y en el worker): `FILE_STORAGE_PROVIDER=gcs`, `GCS_BUCKET_DOCUMENTS`, `GCS_BUCKET_BRAND_ASSETS` y `GCP_SERVICE_ACCOUNT_KEY_B64`, el JSON de la clave en base64 en una sola línea (en `.env.example` está cómo generarlo). La app falla al arrancar si falta alguna.
+
+**Probar el adaptador contra GCS real (a mano, antes del despliegue).** Nunca contra los buckets de producción.
+
+1. Crea un bucket de prueba privado (por ejemplo en `us-east4`) y una cuenta de servicio aparte, con `roles/storage.objectAdmin` solo sobre ese bucket.
+2. Exporta en tu terminal `GCP_SERVICE_ACCOUNT_KEY_B64` y `GCS_TEST_BUCKET`. `GCS_TEST_BUCKET` no existe para la app: no va en `.env.local` ni en `.env.example`.
+3. Levanta y migra Supabase local (`pnpm exec supabase start` y `pnpm db:migrate`): el proyecto `integration` de Vitest tiene un globalSetup que exige Postgres, aunque esta prueba solo use GCS.
+4. Corre `pnpm test:int tests/integration/storage`. Si faltan las variables, la prueba se omite; si el nombre del bucket contiene `prod` (sin distinguir mayúsculas) o coincide con `GCS_BUCKET_DOCUMENTS` o `GCS_BUCKET_BRAND_ASSETS`, falla.
 
 ### Primer SuperAdmin
 

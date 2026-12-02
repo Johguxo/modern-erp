@@ -13,7 +13,7 @@
 | Base de datos | PostgreSQL en Supabase | Supabase CLI para entorno local |
 | ORM y migraciones | Drizzle ORM + drizzle-kit | Migraciones versionadas en `src/db/migrations`; RLS en migraciones SQL |
 | Auth | Supabase Auth (correo y contraseña) vía `@supabase/ssr` | Solo dentro del adaptador `AuthProvider` y de `src/proxy.ts` (el middleware de Next.js 16) |
-| Archivos | Supabase Storage | Solo dentro del adaptador `FileStorage` |
+| Archivos | Supabase Storage (local y CI) · Google Cloud Storage (producción) | Solo dentro de los adaptadores de `FileStorage` (ADR-013) |
 | Jobs | pg-boss | Worker separado (`pnpm worker`) |
 | PDF | @react-pdf/renderer (4.9.0) | Generado en el worker o en un route handler; solo se importa en `src/ui/pdf` (ADR-009) |
 | Correo | Resend + React Email (`react-email` 6.11.13 y `@react-email/render` 2.3.1; `@react-email/components` quedó deprecado en la v6) | Envío solo dentro del adaptador `Mailer`; las plantillas viven en `src/ui/emails` y es el único lugar que importa `react-email`/`@react-email/*` (E5-H2) |

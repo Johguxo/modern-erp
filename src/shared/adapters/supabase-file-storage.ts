@@ -5,24 +5,8 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { getEnv } from '../../env';
 import type { PublicFileStorage } from '../ports/file-storage';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const KEY = /^[a-z0-9][a-z0-9/._-]*$/;
-
-/** `${tenantId}/${key}`, o lanza si el tenant no es un uuid o la clave intenta salirse de su carpeta. */
-export function objectPath(tenantId: string, key: string): string {
-  if (!UUID.test(tenantId)) throw new Error('Invalid tenant id for storage');
-  if (
-    !KEY.test(key) ||
-    key.includes('..') ||
-    key.includes('/.') ||
-    key.includes('//') ||
-    key.endsWith('/')
-  ) {
-    throw new Error('Invalid storage key');
-  }
-  return `${tenantId}/${key}`;
-}
+import { assertWithinLimits, type StorageLimits } from './storage-limits';
+import { objectPath } from './storage-path';
 
 let cached: SupabaseClient | undefined;
 
@@ -37,6 +21,8 @@ function client(): SupabaseClient {
 
 export function createSupabaseFileStorage(options: {
   bucket: string;
+  /** Tamaño y tipos permitidos: se validan antes de subir (ADR-013). */
+  limits: StorageLimits;
   /** Caché del navegador/CDN de cada objeto. Público e inmutable: un año; privado: poco. */
   cacheControlSeconds?: number;
   /** Para pruebas: un cliente falso con `storage`. Por defecto, el de la service role. */
@@ -47,6 +33,7 @@ export function createSupabaseFileStorage(options: {
     input: { tenantId: string; key: string; body: Uint8Array; contentType: string },
     upsert: boolean,
   ): Promise<void> => {
+    assertWithinLimits(options.limits, input);
     const { error } = await bucket().upload(objectPath(input.tenantId, input.key), input.body, {
       contentType: input.contentType,
       cacheControl: String(options.cacheControlSeconds ?? 31536000),

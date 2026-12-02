@@ -20,9 +20,9 @@ import {
   type RequestDetail,
 } from '@/modules/requests';
 import { getBrandStorage } from '@/composition/brand-storage';
+import { createFileStorage } from '@/composition/file-storage';
 import { readOnlyRequestsExtras } from '@/composition/requests';
 import { cryptoIdGenerator } from '@/shared/adapters/crypto-id-generator';
-import { createSupabaseFileStorage } from '@/shared/adapters/supabase-file-storage';
 import { UNKNOWN_CLIENT } from '@/shared/ports/client-info';
 import type { Clock } from '@/shared/ports/clock';
 import type { AfterCommit } from '@/shared/ports/after-commit';
@@ -30,17 +30,11 @@ import type { FileStorage, PublicFileStorage } from '@/shared/ports/file-storage
 import type { JobQueue } from '@/shared/ports/job-queue';
 import type { Logger } from '@/shared/ports/logger';
 
-/** Bucket privado de los PDF (supabase/config.toml; en producción se crea desde el Dashboard). */
-export const DOCUMENTS_BUCKET = 'documents';
 let documentsStorage: FileStorage | undefined;
 
-/** Perezosos: `next build` y las pruebas compilan sin .env.local. */
+/** Perezoso: `next build` y las pruebas compilan sin .env.local. Bucket privado (ADR-009). */
 export function getDocumentsStorage(): FileStorage {
-  documentsStorage ??= createSupabaseFileStorage({
-    bucket: DOCUMENTS_BUCKET,
-    // Privado y con ruta fija por versión: la caché es corta para no servir un PDF revocado.
-    cacheControlSeconds: 60,
-  });
+  documentsStorage ??= createFileStorage('documents');
   return documentsStorage;
 }
 

@@ -23,6 +23,7 @@ const FRAMEWORK = {
 const SDKS = {
   group: [
     '@supabase/*',
+    '@google-cloud/*',
     'resend',
     'resend/*',
     'pg-boss',

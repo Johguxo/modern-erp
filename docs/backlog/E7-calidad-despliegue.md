@@ -30,6 +30,20 @@ Estado: en revisión · Issue: [#31](https://github.com/Johguxo/modern-erp/issue
 
 Estado: en revisión · Issue: [#32](https://github.com/Johguxo/modern-erp/issues/32)
 
+### E7-H5 · Archivos en Google Cloud Storage
+> Va antes de E7-H3: producción guarda los archivos en GCS ([ADR-013](../arquitectura/adr-013-almacenamiento-gcs.md)).
+
+**Criterios de aceptación**
+- [x] `src/shared/adapters/gcs-file-storage.ts` implementa `FileStorage` y `PublicFileStorage` con `@google-cloud/storage`, con la misma ruta `${tenantId}/${key}` que el adaptador de Supabase.
+- [x] Las URLs firmadas son V4, vencen en 60 s y usan `downloadName` como `Content-Disposition`.
+- [x] El adaptador se elige con `FILE_STORAGE_PROVIDER` (`supabase` por defecto, `gcs` en producción). Local y CI siguen con Supabase Storage.
+- [x] Variables `GCP_SERVICE_ACCOUNT_KEY_B64`, `GCS_BUCKET_DOCUMENTS` y `GCS_BUCKET_BRAND_ASSETS`, obligatorias con `gcs`, en `src/env.ts` y `.env.example`.
+- [x] Los adaptadores validan los límites de cada bucket: PDF de hasta 10 MB y logos PNG/JPEG/WebP de hasta 512 KB.
+- [x] `docs/setup/arranque.md`: los pasos de buckets de producción pasan de Supabase a GCS.
+- [x] Las pruebas de integración contra GCS se omiten si no hay credenciales y nunca usan los buckets de producción.
+
+Estado: en revisión · Issue: [#75](https://github.com/Johguxo/modern-erp/issues/75)
+
 ### E7-H3 · Despliegue en Railway
 **Criterios de aceptación**
 - [ ] Proyecto Supabase de producción con migraciones aplicadas por CI (job manual `deploy-db`).

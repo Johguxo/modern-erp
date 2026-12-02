@@ -625,8 +625,9 @@ export const messages = {
       subject: (number: string) => `${number} no tiene aprobadores asignados`,
       preview: (number: string) => `La solicitud ${number} quedó detenida sin aprobadores.`,
       intro: (number: string, step: string) =>
-        `La solicitud ${number} llegó al paso «${step}», pero ese paso no tiene a nadie que pueda aprobarlo. Quedó detenida hasta que se corrija la política.`,
-      instructions: 'Revisa la política de aprobación y asigna a las personas de ese paso.',
+        `La solicitud ${number} llegó al paso «${step}», pero ese paso no tiene a nadie que pueda aprobarlo. La solicitud quedó detenida en ese paso.`,
+      instructions:
+        'Corrige la política asignando personas, o un rol con miembros, a ese paso, para que no vuelva a pasar con las siguientes solicitudes. Esta solicitud no se desbloquea: anúlala y vuelve a crearla.',
       cta: 'Revisar la política',
     },
     decided: {
@@ -980,7 +981,7 @@ export const messages = {
         resubmit: 'Reenviar a aprobación',
         cancel: 'Anular',
         approve: 'Aprobar',
-        request_changes: 'Pedir cambio',
+        request_changes: 'Pedir cambios',
         reject: 'Rechazar',
         correct_line: 'Corregir una línea',
         deliver: 'Registrar entrega',

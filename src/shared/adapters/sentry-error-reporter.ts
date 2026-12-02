@@ -6,7 +6,8 @@ import * as Sentry from '@sentry/node';
 import type { ErrorReporter, ReportContext } from '../ports/error-reporter';
 import { createBeforeSend } from './error-scrub';
 
-export type ReporterService = 'web' | 'worker';
+/** `check` es el script `pnpm ops:sentry-check`. */
+export type ReporterService = 'web' | 'worker' | 'check';
 
 export interface SentryReporterOptions {
   readonly dsn: string;

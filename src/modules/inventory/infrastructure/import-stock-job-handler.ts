@@ -70,7 +70,7 @@ export function createStockImportJobHandler(options: { logger: Logger }): JobHan
         'stock import job finished',
       );
     } catch (error) {
-      log.error(safeError(error), 'stock import job failed');
+      log.error({ ...safeError(error), err: error }, 'stock import job failed');
       try {
         await withTenant(scope, (tx) =>
           failStockImportJob(

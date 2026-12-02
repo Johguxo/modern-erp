@@ -40,7 +40,7 @@ export function createSendNotificationsJobHandler(
     );
     if (!ctx) {
       // Quien actuó ya no es miembro activo: sin Ctx no se puede leer el SOF.
-      log.error({}, 'send-email job ignored: user has no access to the tenant; no email was sent');
+      log.warn({}, 'send-email job ignored: user has no access to the tenant; no email was sent');
       return;
     }
 
@@ -58,7 +58,8 @@ export function createSendNotificationsJobHandler(
         log.warn({ statusCode: error.statusCode }, 'send-email job ignored: mail rejected');
         return;
       }
-      log.error(
+      // El fallo se reporta una sola vez, en runJobBatch (que relanza para el reintento).
+      log.warn(
         {
           errorName: error instanceof Error ? error.name : typeof error,
           pgCode: pgErrorCode(error),

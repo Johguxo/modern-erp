@@ -47,7 +47,7 @@ export function createRemindersJobHandler(options: RemindersJobOptions): JobHand
       tenantIds = await options.listTenants(olderThan);
     } catch (error) {
       logger.error(
-        { errorName: errorName(error), pgCode: pgErrorCode(error) },
+        { err: error, errorName: errorName(error), pgCode: pgErrorCode(error) },
         'reminders job failed to list tenants',
       );
       return;
@@ -76,7 +76,7 @@ export function createRemindersJobHandler(options: RemindersJobOptions): JobHand
       } catch (error) {
         totals.failed += 1;
         logger.error(
-          { tenantId, errorName: errorName(error), pgCode: pgErrorCode(error) },
+          { err: error, tenantId, errorName: errorName(error), pgCode: pgErrorCode(error) },
           'reminders job failed for tenant, continuing with the next one',
         );
       }

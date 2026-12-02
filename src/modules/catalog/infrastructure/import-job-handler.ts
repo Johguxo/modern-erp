@@ -58,7 +58,7 @@ export function createImportJobHandler(options: { logger: Logger }): JobHandler 
         'import job finished',
       );
     } catch (error) {
-      log.error(safeError(error), 'import job failed');
+      log.error({ ...safeError(error), err: error }, 'import job failed');
       try {
         await withTenant(scope, (tx) =>
           failImportJob(

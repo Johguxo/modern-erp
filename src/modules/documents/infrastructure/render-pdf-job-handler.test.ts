@@ -59,14 +59,14 @@ describe('createRenderPdfJobHandler', () => {
     expect(logger.entries.map((e) => e.level)).toEqual(['error']);
   });
 
-  it('con contexto nulo se ignora y se registra como error', async () => {
+  it('con contexto nulo se ignora y se registra como aviso', async () => {
     mocks.resolveJobCtx.mockResolvedValue(null);
     const { handler, logger } = build();
 
     await expect(handler(QUEUE_JOB(VALID))).resolves.toBeUndefined();
 
     expect(mocks.withTenant).not.toHaveBeenCalled();
-    expect(logger.entries.map((e) => e.level)).toEqual(['error']);
+    expect(logger.entries.map((e) => e.level)).toEqual(['warn']);
   });
 
   it('genera el PDF con UN withTenant del tenant y el usuario del job', async () => {
@@ -109,13 +109,13 @@ describe('createRenderPdfJobHandler', () => {
     expect(entry?.fields).toEqual({ code: error.code });
   });
 
-  it('un error técnico se registra y se relanza para que la cola reintente', async () => {
+  it('un error técnico se registra como aviso y se relanza para que la cola reintente', async () => {
     const boom = Object.assign(new Error('storage down'), { code: '08006' });
     mocks.generateSofPdf.mockRejectedValue(boom);
     const { handler, logger } = build();
 
     await expect(handler(QUEUE_JOB(VALID))).rejects.toBe(boom);
 
-    expect(logger.entries.at(-1)?.level).toBe('error');
+    expect(logger.entries.at(-1)?.level).toBe('warn');
   });
 });

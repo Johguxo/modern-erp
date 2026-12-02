@@ -97,6 +97,18 @@ pnpm db:seed --load   # además, 5,000 solicitudes CARGA-* en Genrent (demo) par
 - Las solicitudes `CARGA-*` no tienen instancia de aprobación: sirven para medir la bandeja, no para aprobarlas.
 - **Fuera de local** se niega salvo con `--allow-production`; en ese modo usa igual `SEED_DEFAULT_PASSWORD` y avisa que hay que cambiarla.
 
+### Pruebas E2E
+
+```bash
+pnpm exec supabase start && pnpm db:reset && pnpm exec supabase seed buckets && pnpm db:seed
+pnpm test:e2e         # Playwright en escritorio y en celular (390×844); levanta pnpm dev y pnpm worker si no corren
+```
+
+- Las E2E corren en local con las variables de `supabase status -o env` (y `SEED_DEFAULT_PASSWORD` en el entorno). En CI todavía no corren: su job queda pendiente.
+- La mayoría de los specs crean sus propios tenants con `tests/e2e/fixtures/auth.ts` y los borran al terminar.
+- `aislamiento-demo.spec.ts` y `accesibilidad.spec.ts` leen la demo sembrada (`tests/e2e/fixtures/demo.ts`): sin `pnpm db:seed` o sin `SEED_DEFAULT_PASSWORD` fallan con «Falta la demo: corre `pnpm db:seed`». Solo leen: ninguna E2E escribe en Genrent (demo) ni en Empresa prueba.
+- Supabase local limita los inicios de sesión a 30 cada 5 minutos por IP: cada spec nuevo inicia sesión una vez por proyecto y reutiliza las cookies.
+
 ### Worker (jobs)
 
 ```bash

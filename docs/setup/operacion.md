@@ -1,6 +1,6 @@
 # Operación: desplegar, revertir y crear un cliente
 
-Guía de producción (E7-H3). La parte A (E7-H3a) deja listo el workflow `deploy-db`, la configuración de Railway y este documento. Lo que necesita credenciales o decisiones del líder queda marcado **Pendiente (parte B)**: dominio con HTTPS, Sentry y confirmar el respaldo diario.
+Guía de producción (E7-H3). La parte A (E7-H3a) deja listo el workflow `deploy-db`, la configuración de Railway y este documento. Lo que necesita credenciales o decisiones del líder queda marcado **Pendiente (parte B)**: dominio con HTTPS, cargar el DSN de Sentry (el código ya está, ver la sección G) y confirmar el respaldo diario.
 
 Quién hace qué: la carga de variables, los secretos de GitHub y los accesos a Supabase y Railway son del **líder del proyecto**. Nunca pegues valores de variables en issues, PRs ni chats; aquí solo hay nombres.
 
@@ -38,7 +38,7 @@ Quién hace qué: la carga de variables, los secretos de GitHub y los accesos a 
 | `GCS_BUCKET_DOCUMENTS` | Sí | Sí | Obligatoria con `gcs` |
 | `GCS_BUCKET_BRAND_ASSETS` | Sí | Sí | Obligatoria con `gcs` |
 | `LOG_LEVEL` | Opcional | Opcional | Por defecto `info` en producción |
-| `SENTRY_DSN` | Opcional | Opcional | **Pendiente (parte B)**: aún no hay Sentry |
+| `SENTRY_DSN` | Opcional | Opcional | Activa el reporte de errores (sección G). Sin ella no hay Sentry ni red. **Pendiente (parte B)**: cargarla |
 
 No cargues en producción `MAILPIT_URL`, `SEED_*` ni `SUPABASE_PROJECT_REF`/`SUPABASE_ACCESS_TOKEN` (son de desarrollo).
 
@@ -82,7 +82,7 @@ Hazlo en este orden; cada paso depende del anterior.
 ### Pendiente (parte B)
 
 - **Dominio** `app.linkus.pe` (o el que se defina) con HTTPS en el servicio `web`; después, actualizar `APP_URL`, `Site URL` y *Redirect URLs*.
-- **Sentry** en web y worker (`SENTRY_DSN`). Mientras tanto, los logs estructurados (pino, JSON por línea) se leen en la pestaña *Logs* de cada servicio de Railway.
+- **Sentry**: crear la cuenta y cargar `SENTRY_DSN` en `web` y `worker` (sección G). Mientras no esté, los logs estructurados (pino, JSON por línea) se leen en la pestaña *Logs* de cada servicio de Railway.
 - **Respaldo diario**: confirmar en Supabase (*Database → Backups*) que el plan del proyecto lo incluye y que hay copias recientes.
 - Revisar el *Pool Size* del pooler de Supabase contra la suma de conexiones en modo sesión (web + worker + `deploy-db`, con instancias viejas y nuevas durante un despliegue); si se queda corto aparece `MaxClientsInSessionMode`. En una historia aparte, considerar pasar `max` a PgBoss para reducir su pool de 10.
 - Verificar que el worker (`node --import tsx src/worker.ts`) recibe el SIGTERM de Railway y apaga limpio (`worker stopped`).
@@ -147,3 +147,25 @@ Workflow `.github/workflows/deploy-db.yml`: aplica `src/db/migrations` a producc
   - *Error de conexión o de variable*: revisa que `DATABASE_URL_ADMIN` sea la del pooler en **modo sesión (5432)** con `postgres.<ref>`. La conexión directa no funciona por ser solo IPv6; si el pooler agota sus clientes, espera y reintenta.
   - *Error de SQL en una migración*: no edites la migración ya aplicada; corrígela con una migración nueva, vuelve a correr `deploy-db` y, si el código nuevo depende de ella, no despliegues (o revierte según la sección D). Revisa el estado real de la base antes de reintentar.
 - Se puede volver a correr: solo aplica las migraciones pendientes.
+
+## G. Sentry (reporte de errores)
+
+El código ya está (E7-H3b, [ADR-014](../arquitectura/adr-014-reporte-errores.md)): `web` y `worker` reportan a Sentry **solo si existe `SENTRY_DSN`**. Sin esa variable no se carga el SDK ni hay red (local, CI y E2E funcionan igual). Lo que falta es de la cuenta del líder.
+
+**Activarlo (líder):**
+
+1. Crea la cuenta en sentry.io (plan gratuito) y **un solo proyecto**, de plataforma **Node.js** (no Next.js: la app usa `@sentry/node`, sin el SDK de Next ni de navegador). `web` y `worker` reportan al mismo proyecto y se distinguen por el tag `service`.
+2. Copia el **DSN** del proyecto (*Settings → Client Keys*). No hace falta ningún token ni *auth token* de source maps.
+3. En Railway, agrega `SENTRY_DSN` a las *Shared Variables* y compártela con `web` y `worker` (sección A). Redespliega los dos. Nunca pegues el DSN en issues, PRs ni chats.
+4. Comprueba (sección «Comprobar») y configura una alerta: *Alerts → Create Alert → Issues*, «cuando llega un issue nuevo» → correo al líder.
+
+**Qué verás.** Cada evento trae los tags `service` (`web` o `worker`), `environment` (el de Railway; si no, `NODE_ENV`) y `release` (el commit desplegado, `RAILWAY_GIT_COMMIT_SHA`), más `requestId`, `tenantId`, `queue`, `routePath` y similares cuando existen. Nunca `userId` ni correos. Se reportan los `logger.error` (errores inesperados de acciones, fallos de cada intento de un job, errores de pg-boss), los errores que escapan de una página o un route handler y las excepciones sin manejar del worker. Los errores de dominio (404, 409, validación) no se reportan.
+
+**Qué no se envía.** Usuario, IP, cookies, encabezados, cuerpos, query de URL, breadcrumbs, variables locales ni parámetros SQL; los secretos del entorno y los correos que aparezcan en un texto se tachan.
+
+**Comprobar.** Con `SENTRY_DSN` cargada (por ejemplo, desde una terminal con el DSN en el entorno): `pnpm ops:sentry-check` envía un evento de prueba (tag `service=check`). Aparece en Sentry en unos segundos; ignóralo y ciérralo. El comando solo necesita `SENTRY_DSN` (no valida el resto de las variables de la app). Si falta el DSN, o Sentry no acepta su formato, lo dice y sale con 1 (son dos mensajes distintos). Un DSN con el formato correcto pero de otro proyecto no da error en el comando: confirma siempre en Sentry que el evento llegó.
+
+**Límites conocidos.**
+- Los stacks de la web salen del bundle de Next (sin source maps subidos): son menos legibles, pero traen el mensaje, el tag `routePath` y el `digest`. Mejorarlo (subir source maps con un token solo de build) sería una historia aparte.
+- No hay reporte de errores del navegador ni tracing (fuera del MVP).
+- Cuota gratuita: cada reintento fallido de un job cuenta como un evento (Sentry puede colapsar reintentos seguidos con el mismo mensaje y stack en uno solo). Si hay ruido, revisa qué `logger.error` es en realidad una condición esperada y pásalo a `warn`.

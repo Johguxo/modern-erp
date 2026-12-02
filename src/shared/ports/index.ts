@@ -3,6 +3,7 @@ export type { AuthAdmin, CreateAuthUserResult } from './auth-admin';
 export type { AuthProvider, AuthSession, SignInResult } from './auth-provider';
 export { UNKNOWN_CLIENT, type ClientInfo } from './client-info';
 export type { Clock } from './clock';
+export { noopErrorReporter, type ErrorReporter, type ReportContext } from './error-reporter';
 export type { FileStorage } from './file-storage';
 export type { IdGenerator } from './id-generator';
 export {

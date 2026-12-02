@@ -36,7 +36,7 @@ export function createRenderPdfJobHandler(options: RenderPdfJobOptions): JobHand
     );
     if (!ctx) {
       // Quien aprobó ya no es miembro activo: sin Ctx no se puede leer el SOF ni guardar el PDF.
-      log.error(
+      log.warn(
         {},
         'render-pdf job ignored: user has no access to the tenant; the PDF of this version will not be stored and the download will generate it on the fly',
       );
@@ -60,7 +60,8 @@ export function createRenderPdfJobHandler(options: RenderPdfJobOptions): JobHand
         log.warn({ code: error.code }, 'render-pdf job ignored: domain error');
         return;
       }
-      log.error(
+      // El fallo se reporta una sola vez, en runJobBatch (que relanza para el reintento).
+      log.warn(
         {
           errorName: error instanceof Error ? error.name : typeof error,
           pgCode: pgErrorCode(error),

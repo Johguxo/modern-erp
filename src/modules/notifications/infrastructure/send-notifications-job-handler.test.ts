@@ -66,14 +66,14 @@ describe('createSendNotificationsJobHandler', () => {
     expect(logger.entries.map((e) => e.level)).toEqual(['error']);
   });
 
-  it('con contexto nulo se ignora y se registra como error', async () => {
+  it('con contexto nulo se ignora y se registra como aviso', async () => {
     mocks.resolveJobCtx.mockResolvedValue(null);
     const { handler, logger } = build();
 
     await expect(handler(QUEUE_JOB(VALID))).resolves.toBeUndefined();
 
     expect(mocks.withTenant).not.toHaveBeenCalled();
-    expect(logger.entries.map((e) => e.level)).toEqual(['error']);
+    expect(logger.entries.map((e) => e.level)).toEqual(['warn']);
   });
 
   it('envía con UN withTenant del tenant y solo ids del payload', async () => {
@@ -119,12 +119,12 @@ describe('createSendNotificationsJobHandler', () => {
     ['MailSendError reintentable (429)', new MailSendError('rate', { statusCode: 429 })],
     ['MailSendError reintentable (red)', new MailSendError('network')],
     ['error de la base', Object.assign(new Error('db down'), { code: '08006' })],
-  ])('%s se registra y se relanza para que la cola reintente', async (_name, boom) => {
+  ])('%s se registra como aviso y se relanza para que la cola reintente', async (_name, boom) => {
     mocks.sendRequestNotifications.mockRejectedValue(boom);
     const { handler, logger } = build();
 
     await expect(handler(QUEUE_JOB(VALID))).rejects.toBe(boom);
 
-    expect(logger.entries.at(-1)?.level).toBe('error');
+    expect(logger.entries.at(-1)?.level).toBe('warn');
   });
 });

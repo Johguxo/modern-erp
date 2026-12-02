@@ -45,6 +45,26 @@ export interface JobRuntime extends JobConsumer {
 
 const STOP_TIMEOUT_MS = 25_000;
 
+/**
+ * Corre los jobs de un lote en orden. Si un handler lanza, registra el fallo (y lo reporta, ADR-014)
+ * en cada intento y relanza para que pg-boss aplique los reintentos de la cola.
+ */
+export async function runJobBatch(
+  name: QueueName,
+  jobs: readonly { readonly id: string; readonly data: JobPayload }[],
+  handler: JobHandler,
+  logger: Logger,
+): Promise<void> {
+  for (const job of jobs) {
+    try {
+      await handler({ id: job.id, payload: job.data });
+    } catch (error) {
+      logger.error({ err: error, queue: name, queueJobId: job.id }, 'job failed');
+      throw error;
+    }
+  }
+}
+
 export function createPgBossRuntime(options: JobRuntimeOptions): JobRuntime {
   const { logger } = options;
   const pollingIntervalSeconds = options.pollingIntervalSeconds ?? 2;
@@ -88,11 +108,9 @@ export function createPgBossRuntime(options: JobRuntimeOptions): JobRuntime {
     },
     schedule: (name, cron, payload) => boss.schedule(name, cron, payload, { tz: 'UTC' }),
     work: async (name: QueueName, handler: JobHandler) => {
-      await boss.work<JobPayload>(name, { batchSize: 1, pollingIntervalSeconds }, async (jobs) => {
-        for (const job of jobs) {
-          await handler({ id: job.id, payload: job.data });
-        }
-      });
+      await boss.work<JobPayload>(name, { batchSize: 1, pollingIntervalSeconds }, (jobs) =>
+        runJobBatch(name, jobs, handler, logger),
+      );
     },
     stop: () => boss.stop({ graceful: true, timeout: STOP_TIMEOUT_MS }),
   };

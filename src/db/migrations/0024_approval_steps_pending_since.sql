@@ -1,0 +1,1 @@
+CREATE INDEX "approval_steps_tenant_pending_since_idx" ON "approval_steps" USING btree ("tenant_id","pending_since") WHERE "approval_steps"."status" = 'pending';

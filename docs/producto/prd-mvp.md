@@ -49,7 +49,7 @@ Que Genrent cree, apruebe y entregue **solicitudes de almacén (SOF)** en una so
 | Aprobación de Hong Kong por link | `approver_type = 'external_email'` reservado; ruta `/api/v1/approvals/external` |
 | PR/PD, cotizaciones con IA, órdenes de compra | `requests.doc_type` + módulos nuevos; la máquina de estados es por tipo |
 | WhatsApp y Teams | Puerto `Notifier` con canales; `tenant_settings.notification_channels` |
-| PDFs en SharePoint | Puerto `FileStorage`; hoy Supabase Storage |
+| PDFs en SharePoint | Puerto `FileStorage`; hoy Supabase Storage (local) y Google Cloud Storage (producción) |
 | Varios almacenes | Tabla `warehouses`; el MVP crea uno por defecto |
 | Roles personalizados | Mapa `ROLE_PERMISSIONS` → tablas cuando se necesite |
 | Tablero y cierre diario | Datos en `stock_movements` y `approval_events` |

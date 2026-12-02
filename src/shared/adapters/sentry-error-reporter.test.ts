@@ -54,6 +54,16 @@ afterEach(async () => {
 });
 
 describe('createSentryErrorReporter', () => {
+  it('no registra el hook ESM de import-in-the-middle ni envía server_name', async () => {
+    const hook = globalThis as { _sentryEsmLoaderHookRegistered?: boolean };
+    delete hook._sentryEsmLoaderHookRegistered;
+    const { reporter, events } = create();
+    expect(hook._sentryEsmLoaderHookRegistered).toBeUndefined();
+    reporter.captureException(new Error('boom'));
+    await reporter.flush(500);
+    expect(events[0]).not.toHaveProperty('server_name');
+  });
+
   it('envía el error con tags, environment y release', async () => {
     const { reporter, events } = create('worker');
     reporter.captureException(new Error('boom'), {

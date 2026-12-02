@@ -2,9 +2,10 @@
 // Va en un archivo aparte porque Next también compila instrumentation.ts para Edge,
 // donde process.exit no existe y @sentry/node no corre.
 import { getEnv } from './env';
-import { initErrorReporting } from './shared/adapters/error-reporting';
+import { getErrorReporter, initErrorReporting } from './shared/adapters/error-reporting';
 import { getLogger } from './shared/adapters/pino-logger';
 import { isDomainError } from './shared/errors';
+import { noopErrorReporter } from './shared/ports/error-reporter';
 
 export function validateEnvOnStartup(): void {
   try {
@@ -17,7 +18,11 @@ export function validateEnvOnStartup(): void {
 
 export async function startNodeInstrumentation(): Promise<void> {
   validateEnvOnStartup();
-  await initErrorReporting('web');
+  const reporter = await initErrorReporting('web');
+  // Envía lo pendiente al apagar, sin interferir con el cierre de Next (no llama a process.exit).
+  if (reporter !== noopErrorReporter) {
+    process.once('SIGTERM', () => void getErrorReporter().flush(2000));
+  }
 }
 
 /** Digests de Next que son control de flujo (redirect, 404, render dinámico), no fallos. */

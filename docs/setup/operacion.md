@@ -163,9 +163,9 @@ El código ya está (E7-H3b, [ADR-014](../arquitectura/adr-014-reporte-errores.m
 
 **Qué no se envía.** Usuario, IP, cookies, encabezados, cuerpos, query de URL, breadcrumbs, variables locales ni parámetros SQL; los secretos del entorno y los correos que aparezcan en un texto se tachan.
 
-**Comprobar.** Con `SENTRY_DSN` cargada (por ejemplo, desde una terminal con el DSN en el entorno): `pnpm ops:sentry-check` envía un evento de prueba (tag `service=check`). Aparece en Sentry en unos segundos; ignóralo y ciérralo. Si falta el DSN, el comando lo dice y sale con 1. Un DSN con el formato correcto pero de otro proyecto no da error en el comando: confirma siempre en Sentry que el evento llegó.
+**Comprobar.** Con `SENTRY_DSN` cargada (por ejemplo, desde una terminal con el DSN en el entorno): `pnpm ops:sentry-check` envía un evento de prueba (tag `service=check`). Aparece en Sentry en unos segundos; ignóralo y ciérralo. El comando solo necesita `SENTRY_DSN` (no valida el resto de las variables de la app). Si falta el DSN, o Sentry no acepta su formato, lo dice y sale con 1 (son dos mensajes distintos). Un DSN con el formato correcto pero de otro proyecto no da error en el comando: confirma siempre en Sentry que el evento llegó.
 
 **Límites conocidos.**
 - Los stacks de la web salen del bundle de Next (sin source maps subidos): son menos legibles, pero traen el mensaje, el tag `routePath` y el `digest`. Mejorarlo (subir source maps con un token solo de build) sería una historia aparte.
 - No hay reporte de errores del navegador ni tracing (fuera del MVP).
-- Cuota gratuita: cada reintento fallido de un job cuenta como un evento. Si hay ruido, revisa qué `logger.error` es en realidad una condición esperada y pásalo a `warn`.
+- Cuota gratuita: cada reintento fallido de un job cuenta como un evento (Sentry puede colapsar reintentos seguidos con el mismo mensaje y stack en uno solo). Si hay ruido, revisa qué `logger.error` es en realidad una condición esperada y pásalo a `warn`.

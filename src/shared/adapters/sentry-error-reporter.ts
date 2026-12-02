@@ -37,16 +37,19 @@ export function createSentryErrorReporter(options: SentryReporterOptions): Sentr
     sendDefaultPii: false,
     maxBreadcrumbs: 0,
     skipOpenTelemetrySetup: true,
+    // Sin esto `init` registra el hook ESM de import-in-the-middle aunque OTel esté apagado.
+    registerEsmLoaderHooks: false,
+    includeServerName: false,
     defaultIntegrations: false,
     integrations: [
       Sentry.linkedErrorsIntegration(),
       Sentry.dedupeIntegration(),
-      Sentry.inboundFiltersIntegration(),
+      Sentry.eventFiltersIntegration(),
       Sentry.functionToStringIntegration(),
       // Worker: una excepción o rechazo sin manejar se reporta y el proceso sale (Railway lo
-      // reinicia). Web: Next ya maneja el proceso; el rechazo solo se reporta y se avisa.
+      // reinicia). Web: Next ya tiene su propio listener de rechazos; aquí no se registra otro.
       ...(isWorker ? [Sentry.onUncaughtExceptionIntegration()] : []),
-      Sentry.onUnhandledRejectionIntegration({ mode: isWorker ? 'strict' : 'warn' }),
+      Sentry.onUnhandledRejectionIntegration({ mode: isWorker ? 'strict' : 'none' }),
     ],
     initialScope: { tags: { service: options.service } },
     beforeSend: createBeforeSend(options.secrets),

@@ -34,8 +34,17 @@ export async function initErrorReporting(
   service: ReporterService,
   options: InitErrorReportingOptions = {},
 ): Promise<ErrorReporter> {
+  let env: ReturnType<typeof getEnv> | undefined;
+  if (options.source === undefined) {
+    try {
+      env = getEnv();
+    } catch {
+      // Entorno inválido: sin reporte y en silencio; el arranque (startWorker o la validación de
+      // la web) ya informa qué variable falta.
+      return getErrorReporter();
+    }
+  }
   try {
-    const env = options.source === undefined ? getEnv() : undefined;
     const source = options.source ?? process.env;
     const dsn = (env?.SENTRY_DSN ?? source.SENTRY_DSN)?.trim();
     if (!dsn) return getErrorReporter();
@@ -59,7 +68,6 @@ export async function initErrorReporting(
       const { getLogger } = await import('./pino-logger');
       getLogger().warn({ errorName: name }, 'error reporting disabled: init failed');
     } catch {
-      // Sin entorno válido no hay logger: basta con stderr.
       process.stderr.write(['error reporting disabled:', name, '\n'].join(' '));
     }
     return getErrorReporter();

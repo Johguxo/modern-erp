@@ -1,19 +1,30 @@
 // Comprueba la conexión con Sentry (E7-H3b, ADR-014): envía un evento de prueba con el DSN del
 // entorno y espera la confirmación de envío. Nunca imprime el DSN.
 //   pnpm ops:sentry-check
-// Lee .env.local (si existe) y las variables del entorno. Revisa después el evento en Sentry,
-// con el tag service=check.
-import { getErrorReporter, initErrorReporting } from '@/shared/adapters/error-reporting';
+// Lee .env.local (si existe) y las variables del entorno, pero solo necesita SENTRY_DSN (y opcional
+// RAILWAY_*): no valida el resto del entorno de la app. Revisa después el evento en Sentry, con el
+// tag service=check.
+import { initErrorReporting } from '@/shared/adapters/error-reporting';
 import { noopErrorReporter } from '@/shared/ports/error-reporter';
 
 const FLUSH_TIMEOUT_MS = 5000;
 
+/** Formato `https://<clave>@<host>/<proyecto>`: Sentry no lanza con un DSN inválido, solo avisa. */
+function isValidDsn(dsn: string | undefined): boolean {
+  return /^https?:\/\/[^@\s/]+@[^/\s]+(\/[^/\s]+)*\/\d+$/.test(dsn?.trim() ?? '');
+}
+
 async function main(): Promise<number> {
-  await initErrorReporting('check');
-  const reporter = getErrorReporter();
+  if (!process.env.SENTRY_DSN?.trim()) {
+    process.stderr.write('SENTRY_DSN no está definido: no hay nada que comprobar.\n');
+    return 1;
+  }
+  const reporter = isValidDsn(process.env.SENTRY_DSN)
+    ? await initErrorReporting('check', { source: process.env })
+    : noopErrorReporter;
   if (reporter === noopErrorReporter) {
     process.stderr.write(
-      'SENTRY_DSN no está definido (o es inválido): no hay nada que comprobar.\n',
+      'SENTRY_DSN tiene un valor que Sentry no acepta (revisa el formato del DSN).\n',
     );
     return 1;
   }

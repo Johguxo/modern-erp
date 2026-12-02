@@ -53,6 +53,22 @@ describe('initErrorReporting', () => {
     );
   });
 
+  it('si el entorno es inválido, sale en silencio sin reporte ni stderr', async () => {
+    const write = vi.spyOn(process.stderr, 'write').mockImplementation(() => true);
+    const saved = process.env;
+    process.env = { NODE_ENV: 'test' };
+    try {
+      const factory = vi.fn();
+      const reporter = await initErrorReporting('worker', { factory });
+      expect(reporter).toBe(noopErrorReporter);
+      expect(factory).not.toHaveBeenCalled();
+      expect(write).not.toHaveBeenCalled();
+    } finally {
+      process.env = saved;
+      write.mockRestore();
+    }
+  });
+
   it('si el adaptador lanza, no lanza y sigue sin reporte', async () => {
     const reporter = await initErrorReporting('web', {
       source: { SENTRY_DSN: 'https://public@o0.ingest.sentry.io/0' },

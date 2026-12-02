@@ -17,6 +17,20 @@ const SENSITIVE_KEY =
 /** Variables de entorno cuyo valor es un secreto literal que no debe aparecer en ningún texto. */
 const SECRET_ENV_KEY = /(SECRET|KEY|TOKEN|PASSWORD|DSN|DATABASE_URL)/i;
 
+/** Decodifica la cuenta de servicio (base64 a JSON) y agrega su clave privada. Nunca lanza. */
+function addServiceAccountSecrets(base64: string, found: Set<string>): void {
+  try {
+    const parsed: unknown = JSON.parse(Buffer.from(base64, 'base64').toString('utf8'));
+    if (typeof parsed !== 'object' || parsed === null) return;
+    for (const field of ['private_key', 'private_key_id']) {
+      const value = (parsed as Record<string, unknown>)[field];
+      if (typeof value === 'string' && value.length >= MIN_SECRET_LENGTH) found.add(value);
+    }
+  } catch {
+    // No es base64 de un JSON válido: ya quedó el valor completo.
+  }
+}
+
 /**
  * Valores secretos del entorno (y la contraseña de las URL de base de datos), para redactarlos si
  * aparecen literalmente en un mensaje de error.
@@ -26,6 +40,7 @@ export function collectSecrets(source: Readonly<Record<string, unknown>>): strin
   for (const [key, value] of Object.entries(source)) {
     if (typeof value !== 'string' || !SECRET_ENV_KEY.test(key)) continue;
     if (value.length >= MIN_SECRET_LENGTH) found.add(value);
+    if (key === 'GCP_SERVICE_ACCOUNT_KEY_B64') addServiceAccountSecrets(value, found);
     if (/^postgres(ql)?:\/\//i.test(value)) {
       try {
         const password = decodeURIComponent(new URL(value).password);
@@ -43,6 +58,8 @@ const JWT = /eyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]*/g;
 const BEARER = /\bBearer\s+[\w.~+/=-]+/gi;
 const DB_URL_PASSWORD = /(postgres(?:ql)?:\/\/[^:\s/@]*:)[^@\s]+@/gi;
 const URL_QUERY = /(\bhttps?:\/\/[^\s?#"'`)]+)\?[^\s#"'`)]*/gi;
+// Ruta relativa (`/auth/callback?code=…`): al inicio del texto o tras espacio, comilla, `(` o `=`.
+const RELATIVE_QUERY = /(^|[\s"'`(=])(\/[^\s?#"'`)]*)\?[^\s#"'`)]*/g;
 const DRIZZLE_PARAMS = /\r?\nparams:[\s\S]*$/;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g;
 
@@ -59,6 +76,7 @@ export function redactText(text: string, secrets: readonly string[] = []): strin
     .replace(BEARER, `Bearer ${REDACTED}`)
     .replace(DB_URL_PASSWORD, `$1${REDACTED}@`)
     .replace(URL_QUERY, '$1')
+    .replace(RELATIVE_QUERY, '$1$2')
     .replace(EMAIL, REDACTED);
 }
 
@@ -134,7 +152,6 @@ export function scrubEvent<E extends Event>(
   const out: E = { ...event };
   delete out.user;
   delete out.breadcrumbs;
-  delete out.server_name;
 
   if (event.request) {
     const { method, url } = event.request;

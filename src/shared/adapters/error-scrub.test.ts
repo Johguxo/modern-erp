@@ -45,6 +45,14 @@ describe('redactText', () => {
     );
   });
 
+  it('quita la query de rutas relativas', () => {
+    expect(redactText('GET /auth/callback?code=abc123&state=x failed')).toBe(
+      'GET /auth/callback failed',
+    );
+    expect(redactText('/auth/callback?code=abc123')).toBe('/auth/callback');
+    expect(redactText('redirect (/reset?token=zzz)')).toBe('redirect (/reset)');
+  });
+
   it('quita los params de Drizzle', () => {
     const message = 'Failed query: select "id" from "users" where "email" = $1\nparams: a@b.com,1';
     expect(redactText(message)).toBe('Failed query: select "id" from "users" where "email" = $1');
@@ -105,6 +113,27 @@ describe('collectSecrets', () => {
     expect(secrets).not.toContain('https://app.test');
     expect(secrets).not.toContain('abc');
   });
+
+  it('decodifica la cuenta de servicio de GCP y toma su clave privada', () => {
+    const key = JSON.stringify({
+      private_key: '-----BEGIN PRIVATE KEY-----' + String.fromCharCode(10) + 'abcdef123456',
+      private_key_id: 'key-id-123456',
+      client_email: 'sa@p.iam.gserviceaccount.com',
+    });
+    const b64 = Buffer.from(key).toString('base64');
+    const secrets = collectSecrets({ GCP_SERVICE_ACCOUNT_KEY_B64: b64 });
+    expect(secrets).toContain(b64);
+    expect(secrets).toContain('key-id-123456');
+    expect(secrets.some((s) => s.includes('abcdef123456'))).toBe(true);
+  });
+
+  it('no lanza si la cuenta de servicio no decodifica', () => {
+    expect(() =>
+      collectSecrets({ GCP_SERVICE_ACCOUNT_KEY_B64: 'no-es-json-base64!!' }),
+    ).not.toThrow();
+    const b64 = Buffer.from('solo texto, no JSON').toString('base64');
+    expect(collectSecrets({ GCP_SERVICE_ACCOUNT_KEY_B64: b64 })).toEqual([b64]);
+  });
 });
 
 describe('isDomainErrorChain', () => {
@@ -128,7 +157,6 @@ function sampleEvent(): ErrorEvent {
   return {
     type: undefined,
     message: `falló para ana@genrent.pe con ${SECRET}`,
-    server_name: 'host-1',
     user: { id: 'u-1', email: 'ana@genrent.pe', ip_address: '1.2.3.4' },
     breadcrumbs: [{ message: 'select * from users' }],
     request: {
@@ -163,7 +191,6 @@ describe('scrubEvent', () => {
     expect(out).not.toBeNull();
     expect(out?.user).toBeUndefined();
     expect(out?.breadcrumbs).toBeUndefined();
-    expect(out?.server_name).toBeUndefined();
     expect(out?.request).toEqual({ method: 'POST', url: 'https://app.test/solicitudes/abc' });
     expect(out?.exception?.values?.[0]?.stacktrace?.frames?.[0]).not.toHaveProperty('vars');
     expect(out?.tags).toEqual({ service: 'web', requestId: 'req-12345678' });
@@ -172,7 +199,7 @@ describe('scrubEvent', () => {
 
   it('no deja secretos ni correos en el evento serializado', () => {
     const json = JSON.stringify(scrubEvent(sampleEvent(), undefined, [SECRET]));
-    for (const leaked of [SECRET, 'ana@genrent.pe', 'token=zzz', 'host-1', 'Bearer x', '1.2.3.4']) {
+    for (const leaked of [SECRET, 'ana@genrent.pe', 'token=zzz', 'Bearer x', '1.2.3.4']) {
       expect(json).not.toContain(leaked);
     }
   });

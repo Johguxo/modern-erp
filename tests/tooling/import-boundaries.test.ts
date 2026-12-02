@@ -57,6 +57,10 @@ const FORBIDDEN: Case[] = [
   // fuera de los módulos, los SDK solo en src/shared/adapters
   ['src/shared/context.ts', 'resend'],
   ['src/app/page.tsx', '@supabase/ssr'],
+  // ADR-013: el SDK de GCS es un SDK más (solo en src/shared/adapters)
+  ['src/composition/file-storage.ts', '@google-cloud/storage'],
+  ['src/modules/requests/domain/x.ts', '@google-cloud/storage'],
+  ['src/modules/requests/application/x.ts', '@google-cloud/storage'],
   ['src/app/page.tsx', '@/modules/requests/application/x'],
   ['src/worker.ts', 'pg-boss'],
   // E0-H2: domain, application, contracts y ui no acceden a la base (ADR-004)
@@ -168,6 +172,7 @@ const ALLOWED: Case[] = [
   ['src/shared/adapters/spreadsheet-reader.ts', 'read-excel-file/node'],
   ['src/shared/adapters/spreadsheet-reader.ts', 'papaparse'],
   ['src/shared/adapters/spreadsheet-writer.ts', 'write-excel-file/node'],
+  ['src/shared/adapters/gcs-file-storage.ts', '@google-cloud/storage'],
   ['src/ui/emails/layout.tsx', 'react-email'],
   ['src/ui/emails/render-email.ts', '@react-email/render'],
   // E5-H3: el worker y su composición sí usan los jobs de sistema

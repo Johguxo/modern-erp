@@ -20,7 +20,7 @@
 | Importación Excel/CSV | `read-excel-file` (leer .xlsx), `write-excel-file` (plantillas), `papaparse` (CSV) y `fflate` (revisar el zip antes de leerlo) | Validación fila por fila con Zod. Solo dentro de los adaptadores `SpreadsheetReader`/`SpreadsheetWriter` (`src/shared/adapters`). SheetJS (`xlsx`) descartado: el paquete de npm quedó en 0.18.5 con CVE-2023-30533 y CVE-2024-22363. Una futura exportación a CSV debe escapar los textos que empiezan con `=`, `+`, `-` o `@` |
 | Pruebas unitarias | Vitest | Dominio y casos de uso |
 | Pruebas de integración | Vitest + base local de Supabase | Repositorios y RLS |
-| Pruebas E2E | Playwright | Flujos de las pantallas 1–3 |
+| Pruebas E2E | Playwright + `@axe-core/playwright` | Flujos de las pantallas 1–3 contra la demo sembrada (`pnpm db:seed`); axe revisa accesibilidad (WCAG 2.1 A/AA) en `/bandeja`, `/solicitudes/nueva` y el detalle de un SOF (E7-H2) |
 | Calidad | ESLint (incluye regla de imports prohibidos en `src/modules`), Prettier, `tsc --noEmit` | |
 | CI | GitHub Actions | lint, typecheck, test, build en cada PR |
 | Despliegue | Railway: servicio `web` (Next.js) y servicio `worker` | Vercel Hobby no permite uso comercial |

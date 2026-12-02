@@ -63,6 +63,8 @@ Estado: en curso · Issue: [#33](https://github.com/Johguxo/modern-erp/issues/33
 **Criterios de aceptación**
 - [ ] Tenant Genrent creado desde la consola, con sus usuarios reales, catálogo, equipos y stock importados de sus archivos.
 - [ ] Política de aprobación configurada según sus respuestas.
-- [ ] Guía de uso de 1 página por rol (solicitante, almacén, aprobador, admin).
+- [x] Guía de uso de 1 página por rol (solicitante, almacén, aprobador, admin).
 
-Estado: pendiente · Issue: [#34](https://github.com/Johguxo/modern-erp/issues/34)
+> Hecho (guías): las cuatro guías de 1 página están en `docs/guias/` (marcador `[URL de LinkUs]` por reemplazar y exportar a PDF para entregar). Quedan pendientes los otros dos criterios, que necesitan datos de Genrent.
+
+Estado: en curso · Issue: [#34](https://github.com/Johguxo/modern-erp/issues/34)

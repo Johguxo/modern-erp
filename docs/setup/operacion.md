@@ -130,7 +130,7 @@ La contraseña real se fija después: entra a `/login`, pulsa «¿Olvidaste tu c
 1. Entra con el SuperAdmin a `/admin/clientes` y crea uno nuevo (`/admin/clientes/nuevo`).
 2. Completa el formulario: **Nombre de la empresa**, **Identificador (slug)** (minúsculas, números y guiones; no se puede cambiar), **Plan**, **Límite de usuarios** (vacío usa el del plan), **Moneda** (PEN o USD), la numeración de SOF (**Prefijo** y **Siguiente número**, por ejemplo `SOF-` y el correlativo con el que ya trabajan) y, al final, el **Correo del primer administrador**.
 3. «Crear cliente» deja listo el tenant (settings, suscripción, almacén por defecto, secuencia y política de aprobación estándar) y envía la invitación al administrador, que vence en 7 días. Si el correo falla, se reenvía desde el detalle del cliente.
-4. Desde ahí, el administrador del cliente configura usuarios, catálogo, equipos y stock (E7-H4 para Genrent).
+4. Desde ahí, el administrador del cliente configura usuarios, catálogo, equipos y stock (E7-H4 para Genrent). Al entregar el cliente, comparte también las guías de `docs/guias/` exportadas a PDF (ver `docs/guias/README.md`; antes reemplaza el marcador `[URL de LinkUs]` por la dirección real).
 
 **Nunca corras `pnpm db:seed` en producción.** Es para local y demo; crearía cuentas de demo con contraseñas conocidas.
 

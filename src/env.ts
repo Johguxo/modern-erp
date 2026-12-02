@@ -134,3 +134,18 @@ export function getEnv(): Env {
   cached ??= parseEnv(process.env);
   return cached;
 }
+
+/**
+ * Datos del despliegue para el reporte de errores (ADR-014). Railway los inyecta; no son
+ * configuración de la app, por eso no pasan por `envSchema` ni van en .env.example.
+ */
+export function getRuntimeInfo(source: EnvSource = process.env): {
+  environment: string;
+  release: string | undefined;
+} {
+  const nodeEnv = source.NODE_ENV?.trim() || 'development';
+  return {
+    environment: source.RAILWAY_ENVIRONMENT_NAME?.trim() || nodeEnv,
+    release: source.RAILWAY_GIT_COMMIT_SHA?.trim() || undefined,
+  };
+}

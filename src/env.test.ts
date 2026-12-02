@@ -8,6 +8,7 @@ import { TEST_ENV } from '../tests/setup/test-env.mts';
 
 import {
   envSchema,
+  getRuntimeInfo,
   parseEnv,
   parseMigrationEnv,
   parseSeedEnv,
@@ -211,5 +212,35 @@ describe('.env.example completo', () => {
 
     expect(new Set(keys).size).toBe(keys.length);
     expect([...keys].sort()).toEqual([...expected].sort());
+  });
+});
+
+describe('getRuntimeInfo (E7-H3b)', () => {
+  it('usa las variables de Railway', () => {
+    expect(
+      getRuntimeInfo({
+        NODE_ENV: 'production',
+        RAILWAY_ENVIRONMENT_NAME: 'production',
+        RAILWAY_GIT_COMMIT_SHA: 'abc123',
+      }),
+    ).toEqual({ environment: 'production', release: 'abc123' });
+  });
+
+  it('sin Railway usa NODE_ENV y no hay release', () => {
+    expect(getRuntimeInfo({ NODE_ENV: 'test' })).toEqual({
+      environment: 'test',
+      release: undefined,
+    });
+    expect(getRuntimeInfo({})).toEqual({ environment: 'development', release: undefined });
+  });
+
+  it('ignora valores vacíos', () => {
+    expect(
+      getRuntimeInfo({
+        NODE_ENV: 'production',
+        RAILWAY_ENVIRONMENT_NAME: ' ',
+        RAILWAY_GIT_COMMIT_SHA: '',
+      }),
+    ).toEqual({ environment: 'production', release: undefined });
   });
 });

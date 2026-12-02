@@ -41,6 +41,36 @@ export const envSchema = z.object({
   ),
   SENTRY_DSN: optional(z.url()),
   LOG_LEVEL: optional(z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])),
+  /** Dónde viven los archivos (ADR-013): Supabase Storage (local y CI) o Google Cloud Storage (producción). */
+  FILE_STORAGE_PROVIDER: z.preprocess(
+    emptyAsUndefined,
+    z.enum(['supabase', 'gcs']).default('supabase'),
+  ),
+  /** Solo con `gcs`: JSON de la cuenta de servicio en base64. Nunca se registra. */
+  GCP_SERVICE_ACCOUNT_KEY_B64: optional(z.string().min(1)),
+  /** Solo con `gcs`: nombres de los buckets reales. */
+  GCS_BUCKET_DOCUMENTS: optional(z.string().min(1)),
+  GCS_BUCKET_BRAND_ASSETS: optional(z.string().min(1)),
+});
+
+const GCS_REQUIRED_KEYS = [
+  'GCP_SERVICE_ACCOUNT_KEY_B64',
+  'GCS_BUCKET_DOCUMENTS',
+  'GCS_BUCKET_BRAND_ASSETS',
+] as const;
+
+/** El esquema completo: con `FILE_STORAGE_PROVIDER=gcs` exige las variables de GCS. */
+const checkedEnvSchema = envSchema.superRefine((env, ctx) => {
+  if (env.FILE_STORAGE_PROVIDER !== 'gcs') return;
+  for (const key of GCS_REQUIRED_KEYS) {
+    if (env[key] === undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: [key],
+        message: 'es obligatoria cuando FILE_STORAGE_PROVIDER=gcs',
+      });
+    }
+  }
 });
 
 /** Variables que solo exige `pnpm db:seed`. */
@@ -82,7 +112,7 @@ function parseWith<T extends z.ZodType>(schema: T, source: EnvSource): z.infer<T
 }
 
 export function parseEnv(source: EnvSource): Env {
-  return parseWith(envSchema, source);
+  return parseWith(checkedEnvSchema, source);
 }
 
 export function parseSeedEnv(source: EnvSource = process.env): SeedEnv {

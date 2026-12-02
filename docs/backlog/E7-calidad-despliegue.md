@@ -54,6 +54,7 @@ Estado: en revisión · Issue: [#75](https://github.com/Johguxo/modern-erp/issue
 - [x] `docs/setup/operacion.md` con cómo desplegar, revertir y crear un cliente nuevo.
 
 **Parte A (E7-H3a), sin credenciales.** Hecho: workflow manual `.github/workflows/deploy-db.yml` (solo desde `main`, con `confirm`, environment `production`); configuración de Railway en `railway/web.json` y `railway/worker.json`; `docs/setup/operacion.md` (mapa y variables por servicio, primer despliegue, rutina, revertir, crear cliente, `deploy-db`); `arranque.md` (región us-east-1 y referencias) y la fila «Despliegue» de ADR-003.
+**Parte B, código de Sentry (E7-H3b), hecho:** `@sentry/node` en web y worker detrás del puerto `ErrorReporter`, con depurado de datos, `pnpm ops:sentry-check` y la ADR-014. Sin `SENTRY_DSN` no se activa. Falta que el líder cree la cuenta y cargue el DSN (`docs/setup/operacion.md`, sección G).
 **Parte B (pendiente, necesita al líder y credenciales):** cargar el secreto `DATABASE_URL_ADMIN` en el environment `production` y correr `deploy-db` por primera vez; crear el proyecto de Supabase de producción y la contraseña de `app_user`; crear los servicios en Railway, cargar las variables y desplegar; dominio con HTTPS; Sentry en web y worker; confirmar el respaldo diario; verificar el apagado limpio del worker con SIGTERM; crear el SuperAdmin.
 
 Estado: en curso · Issue: [#33](https://github.com/Johguxo/modern-erp/issues/33)

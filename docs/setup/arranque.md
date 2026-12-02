@@ -19,7 +19,7 @@
 | Supabase | Proyecto de producción (región us-east-1) | Antes de E7 (para desarrollar basta el local) |
 | Railway | Proyecto `modern-erp` (US East) con servicios `web` y `worker`; despliegue y operación en [operacion.md](operacion.md) | En E7 |
 | Resend | Cuenta y dominio `linkus.pe` verificado (SPF, DKIM y DMARC en el DNS; sin eso los correos van a spam). El servicio `worker` de Railway necesita `RESEND_API_KEY`, `MAIL_FROM` y `APP_URL`: los avisos de aprobación salen desde ahí (ADR-010) | En E5 |
-| Sentry | Proyecto Next.js (pendiente: parte B de E7-H3, ver [operacion.md](operacion.md)) | En E7 |
+| Sentry | Un proyecto de tipo Node.js (no Next.js) para web y worker; el DSN va en `SENTRY_DSN` (pendiente: parte B de E7-H3, ver [operacion.md](operacion.md), sección G) | En E7 |
 
 ## 3. Preparar el repositorio
 

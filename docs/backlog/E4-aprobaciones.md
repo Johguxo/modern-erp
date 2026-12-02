@@ -12,7 +12,7 @@ Referencia: `docs/dominio/flujo-sof-aprobaciones.md` §2–§4 y §8.
 
 > Nota (E3-H2): `approvals.previewRoute` ya existe con el puerto `PolicySource.activeFor(ctx, {docType, total})` y un adaptador provisional (`standardPolicySource`, `STANDARD_SOF_POLICY`). Aquí se reemplaza ese adaptador por el repositorio de políticas (aplicando `min_amount` y resolviendo aprobadores) y se reutiliza `STANDARD_SOF_POLICY` como semilla en `createTenant`; la UI del panel no cambia.
 
-Estado: en revisión · Issue: [#21](https://github.com/Johguxo/modern-erp/issues/21)
+Estado: hecha · Issue: [#21](https://github.com/Johguxo/modern-erp/issues/21)
 
 ### E4-H2 · Instancia y decisión
 **Como** aprobador **quiero** aprobar, rechazar o pedir cambios **para** que la solicitud avance sin correos sueltos.
@@ -36,7 +36,7 @@ Estado: en revisión · Issue: [#21](https://github.com/Johguxo/modern-erp/issue
 
 > Nota (E3-H4): el detalle ya muestra `approve`, `request_changes`, `reject` (si `pendingForMe`) y `resubmit` (dueño en `changes_requested`) deshabilitados. Aquí: conectarlos (con `stepId`) y agregarlos a `IMPLEMENTED_ACTIONS`; `pendingForMe` puede pasar a un `isPending(ctx, id)` del puerto `ApprovalAssignments`.
 
-Estado: en revisión · Issue: [#22](https://github.com/Johguxo/modern-erp/issues/22)
+Estado: hecha · Issue: [#22](https://github.com/Johguxo/modern-erp/issues/22)
 
 ### E4-H3 · Línea de tiempo
 **Criterios de aceptación**
@@ -47,7 +47,7 @@ Estado: en revisión · Issue: [#22](https://github.com/Johguxo/modern-erp/issue
 
 > Nota (E4-H2a): `approval_events` ya tiene todos los eventos (`submitted`, `resubmitted`, `step_pending` con `assigneeIds`/`noAssignees`, `step_approved`, `step_rejected`, `changes_requested`, `approved`, `cancelled`), con actor, comentario y `data`, ordenados por `created_at` (`clock_timestamp`). Aquí: puerto `ApprovalTimeline` en requests implementado por el motor; `deriveTimeline` queda de respaldo.
 
-Estado: en revisión · Issue: [#23](https://github.com/Johguxo/modern-erp/issues/23)
+Estado: hecha · Issue: [#23](https://github.com/Johguxo/modern-erp/issues/23)
 
 ### E4-H4 · Corrección de una línea sin reiniciar
 **Como** almacén **quiero** corregir una línea mal registrada **para** no obligar a todos a firmar de nuevo.
@@ -66,4 +66,4 @@ Estado: en revisión · Issue: [#23](https://github.com/Johguxo/modern-erp/issue
 
 > Nota (E4-H3): la línea de tiempo sale de `buildApprovalTimeline` (approvals) y `buildTimeline` (requests). Para `line_corrected` y `reconfirmation_requested`, agregar el tipo en ambos y su texto en `timeline-text.ts`; hoy se ignoran. Los pasos `kind = 'reconfirmation'` ya salen como pendientes con su nombre.
 
-Estado: en revisión · Issue: [#24](https://github.com/Johguxo/modern-erp/issues/24)
+Estado: hecha · Issue: [#24](https://github.com/Johguxo/modern-erp/issues/24)

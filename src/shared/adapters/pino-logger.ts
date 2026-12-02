@@ -4,6 +4,8 @@ import pino, { type DestinationStream, type LevelWithSilent } from 'pino';
 
 import { getEnv } from '../../env';
 import type { LogFields, Logger } from '../ports/logger';
+import { getErrorReporter } from './error-reporting';
+import { withErrorReporting } from './reporting-logger';
 
 export const REDACT_PATHS = [
   'password',
@@ -98,13 +100,17 @@ export function createLogger(options: {
 
 const globalForLogger = globalThis as typeof globalThis & { __linkusLogger?: Logger };
 
-/** Logger del proceso, perezoso (lee LOG_LEVEL del entorno validado). */
+/**
+ * Logger del proceso, perezoso (lee LOG_LEVEL del entorno validado). Sus `error` también se
+ * reportan a Sentry cuando el proceso lo activó (ADR-014).
+ */
 export function getLogger(): Logger {
   if (!globalForLogger.__linkusLogger) {
     const env = getEnv();
-    globalForLogger.__linkusLogger = createLogger({
-      level: env.LOG_LEVEL ?? defaultLevel(env.NODE_ENV),
-    });
+    globalForLogger.__linkusLogger = withErrorReporting(
+      createLogger({ level: env.LOG_LEVEL ?? defaultLevel(env.NODE_ENV) }),
+      getErrorReporter,
+    );
   }
   return globalForLogger.__linkusLogger;
 }

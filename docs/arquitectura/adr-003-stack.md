@@ -23,7 +23,7 @@
 | Pruebas E2E | Playwright + `@axe-core/playwright` | Flujos de las pantallas 1–3 contra la demo sembrada (`pnpm db:seed`); axe revisa accesibilidad (WCAG 2.1 A/AA) en `/bandeja`, `/solicitudes/nueva` y el detalle de un SOF (E7-H2) |
 | Calidad | ESLint (incluye regla de imports prohibidos en `src/modules`), Prettier, `tsc --noEmit` | |
 | CI | GitHub Actions | lint, typecheck, test, build en cada PR |
-| Despliegue | Railway: servicio `web` (Next.js) y servicio `worker` | Vercel Hobby no permite uso comercial |
+| Despliegue | Railway (US East): servicio `web` (Next.js) y servicio `worker`, config-as-code en `railway/`; migraciones por `deploy-db` (GitHub Actions, manual). Ver `docs/setup/operacion.md` | Vercel Hobby no permite uso comercial |
 | Observabilidad | Logs estructurados (pino) + Sentry (plan gratuito) | |
 | Fechas | `Intl.DateTimeFormat` con la zona del tenant (`src/ui/format/date.ts`); date-fns solo si hace falta aritmética de fechas | UTC en base de datos, America/Lima en pantalla |
 | Montos | `numeric(14,2)` en BD; `decimal.js` en dominio; en pantalla `Intl.NumberFormat` sobre el string decimal (`src/ui/format/money.ts`) | Nunca `float` para dinero |

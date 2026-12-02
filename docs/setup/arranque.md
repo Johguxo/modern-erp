@@ -16,10 +16,10 @@
 | Servicio | Qué crear | Cuándo |
 |---|---|---|
 | GitHub | Repositorio `Johguxo/modern-erp` (ya creado) | Hecho |
-| Supabase | Proyecto de producción (región São Paulo, la más cercana a Lima) | Antes de E7 (para desarrollar basta el local) |
-| Railway | Proyecto con servicios `web` y `worker` | En E7 |
+| Supabase | Proyecto de producción (región us-east-1) | Antes de E7 (para desarrollar basta el local) |
+| Railway | Proyecto `modern-erp` (US East) con servicios `web` y `worker`; despliegue y operación en [operacion.md](operacion.md) | En E7 |
 | Resend | Cuenta y dominio `linkus.pe` verificado (SPF, DKIM y DMARC en el DNS; sin eso los correos van a spam). El servicio `worker` de Railway necesita `RESEND_API_KEY`, `MAIL_FROM` y `APP_URL`: los avisos de aprobación salen desde ahí (ADR-010) | En E5 |
-| Sentry | Proyecto Next.js | En E7 |
+| Sentry | Proyecto Next.js (pendiente: parte B de E7-H3, ver [operacion.md](operacion.md)) | En E7 |
 
 ## 3. Preparar el repositorio
 
@@ -71,7 +71,7 @@ En producción los archivos van a Google Cloud Storage (`FILE_STORAGE_PROVIDER=g
    - `linkus-erp-brand-assets-prod`: **público**. Para los logos, dale a `allUsers` el rol `roles/storage.objectViewer` en ese bucket. Si la política de la organización bloquea `allUsers`, hay que levantarla para este bucket.
    - Los límites (PDF de hasta 10 MiB; PNG/JPEG/WebP de hasta 512 KiB) los valida la aplicación, no el bucket. No hace falta configurar CORS.
 2. **Cuenta de servicio:** dale `roles/storage.objectAdmin` solo sobre esos dos buckets, no sobre todo el proyecto. Firmar URLs V4 con su clave no necesita permisos extra.
-3. **Variables** (Railway, en la web y en el worker): `FILE_STORAGE_PROVIDER=gcs`, `GCS_BUCKET_DOCUMENTS`, `GCS_BUCKET_BRAND_ASSETS` y `GCP_SERVICE_ACCOUNT_KEY_B64`, el JSON de la clave en base64 en una sola línea (en `.env.example` está cómo generarlo). La app falla al arrancar si falta alguna.
+3. **Variables** (Railway, en la web y en el worker; lista completa en [operacion.md](operacion.md)): `FILE_STORAGE_PROVIDER=gcs`, `GCS_BUCKET_DOCUMENTS`, `GCS_BUCKET_BRAND_ASSETS` y `GCP_SERVICE_ACCOUNT_KEY_B64`, el JSON de la clave en base64 en una sola línea (en `.env.example` está cómo generarlo). La app falla al arrancar si falta alguna.
 
 **Probar el adaptador contra GCS real (a mano, antes del despliegue).** Nunca contra los buckets de producción.
 
@@ -88,6 +88,7 @@ pnpm admin:create-superadmin   # usa SEED_SUPERADMIN_EMAIL y SEED_DEFAULT_PASSWO
 
 - Crea la cuenta de Auth, el usuario y la fila en `platform_admins`. Se puede correr varias veces: si el usuario ya existe, solo lo hace SuperAdmin.
 - Con esa cuenta entras a `/admin/clientes` para crear clientes; cada alta invita a su primer administrador (el correo llega a Mailpit en local).
+- **Producción:** el procedimiento (`railway ssh`, valor de relleno de `SEED_DEFAULT_PASSWORD`) está en [operacion.md](operacion.md#e-crear-un-cliente).
 - **Fuera de local** (base remota o `NODE_ENV=production`) se niega salvo que pases `--allow-production`. En ese modo ignora `SEED_DEFAULT_PASSWORD` y pone una contraseña aleatoria que no se muestra: fíjala con «¿Olvidaste tu contraseña?» (requiere el SMTP de producción).
 
 ### Datos de demo

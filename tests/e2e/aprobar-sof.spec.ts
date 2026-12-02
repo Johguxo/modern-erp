@@ -170,6 +170,22 @@ test('aprobación completa en dos pasos, con el contador de la bandeja', async (
   await openDetail(page, world);
   await expect(statusBadge(page, messages.status.approved)).toBeVisible();
   await expect(button(page, t.actions.approve)).toHaveCount(0);
+
+  // PRD criterio 4: el PDF del SOF aprobado lleva su número, y las firmas (quién aprobó cada paso)
+  // están en la línea de tiempo. El contenido del PDF no se parsea (lo cubren las unitarias).
+  await expect(timeline(page)).toContainText(world.warehouse.fullName);
+  await expect(timeline(page)).toContainText(world.manager.fullName);
+  await expect(timeline(page)).toContainText(t.timeline.approvedBy('Almacén'));
+  await expect(timeline(page)).toContainText(t.timeline.approvedBy('Gerencia local'));
+  const pdfLink = page
+    .getByRole('region', { name: t.document.title })
+    .getByRole('link', { name: t.actions.download_pdf });
+  const [download] = await Promise.all([page.waitForEvent('download'), pdfLink.click()]);
+  expect(download.suggestedFilename()).toBe('SOF-0001.pdf');
+  // La ruta puede responder 200 o redirigir (302) a la URL firmada del archivo ya generado.
+  const pdf = await page.request.get(`/solicitudes/${world.draftId}/pdf`);
+  expect(pdf.status()).toBe(200);
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
 });
 
 test('rechazar exige comentario y lo deja en la línea de tiempo', async ({ page, accounts }) => {

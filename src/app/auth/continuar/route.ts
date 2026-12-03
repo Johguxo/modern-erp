@@ -2,7 +2,7 @@
 // una → fija la empresa activa y va a /bandeja; varias → /elegir-empresa; ninguna y SuperAdmin →
 // /admin; si no, cierra la sesión y vuelve a /login con el aviso de "sin acceso".
 import { cookies } from 'next/headers';
-import { NextResponse, type NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 
 import { getEnv } from '@/env';
 import { createSessionServices, resolveEntry } from '@/modules/identity';
@@ -14,8 +14,10 @@ import {
 } from '../../_lib/active-tenant';
 import { getAuthProvider } from '../../_lib/auth';
 
-export async function GET(request: NextRequest): Promise<NextResponse> {
-  const to = (path: string) => NextResponse.redirect(new URL(path, request.url));
+// Las redirecciones se arman con APP_URL y no con request.url: detrás del proxy de Railway,
+// request.url de un route handler trae el host interno del contenedor (localhost:8080).
+export async function GET(): Promise<NextResponse> {
+  const to = (path: string) => NextResponse.redirect(new URL(path, getEnv().APP_URL));
   const auth = await getAuthProvider();
   const session = await auth.getSession();
   if (!session) return to('/login');

@@ -4,6 +4,7 @@ Una hoja por rol, para el personal de la empresa. Escritas para usuarios no téc
 
 ## Guías
 - [Cómo funciona LinkUs: los flujos del MVP](../producto/flujos-mvp.md): el recorrido completo de una solicitud, para negocio.
+- [Presentación del MVP](../producto/presentacion-mvp.pptx) (PowerPoint): para mostrar LinkUs a posibles clientes.
 - [Solicitante](solicitante.md): crea y sigue solicitudes de almacén.
 - [Almacén](almacen.md): aprueba, corrige líneas, registra entregas y revisa el stock.
 - [Aprobador](aprobador.md): decide las solicitudes que esperan su aprobación.

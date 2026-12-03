@@ -1,11 +1,8 @@
-import { notFound } from 'next/navigation';
-
 import { withTenant } from '@/db';
 import { createCatalogDeps, listEquipment } from '@/modules/catalog';
-import { hasPermission } from '@/shared/authorization';
 
 import { readOnlyCatalogExtras } from '../../../_lib/catalog';
-import { requireCtx } from '../../../_lib/session';
+import { requirePageAccess } from '../../../_lib/session';
 import { parseListParams } from '../_catalog/list-params';
 import { redirectIfOutOfRange } from '../_catalog/redirect-out-of-range';
 
@@ -17,8 +14,7 @@ export default async function EquipmentPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { ctx } = await requireCtx();
-  if (!hasPermission(ctx, 'catalog.manage')) notFound();
+  const { ctx } = await requirePageAccess('/configuracion/equipos');
 
   const params = parseListParams(await searchParams);
   const page = await withTenant(ctx, (tx) =>

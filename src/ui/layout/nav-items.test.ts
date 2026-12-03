@@ -4,11 +4,12 @@ import { describe, expect, it } from 'vitest';
 
 import type { Permission } from '@/shared/permissions';
 
+import { permissionsForRoute } from './route-access';
 import { APP_NAV, isNavItemActive, visibleNavItems, type NavItem } from './nav-items';
 
 const READ_OWN = 'requests.read_own' satisfies Permission;
 
-const guarded: NavItem = { href: '/bandeja', label: 'Bandeja', permission: READ_OWN };
+const guarded: NavItem = { href: '/bandeja', label: 'Bandeja' };
 const open: NavItem = { href: '/abierta' as Route, label: 'Abierta' };
 const ITEMS = [guarded, open];
 
@@ -40,12 +41,30 @@ describe('visibleNavItems', () => {
   });
 });
 
+describe('permisos del menú salen de ROUTE_ACCESS', () => {
+  it('cada ítem de APP_NAV tiene su ruta en el mapa', () => {
+    for (const item of APP_NAV) expect(permissionsForRoute(item.href)).toBeDefined();
+  });
+
+  it('la Bandeja la ve quien tiene cualquiera de los tres permisos de solicitudes', () => {
+    const inbox = APP_NAV[0];
+    for (const permission of [
+      'requests.create',
+      'requests.read_own',
+      'requests.read_all',
+    ] as const) {
+      expect(visibleNavItems(APP_NAV, new Set<Permission>([permission]))).toContain(inbox);
+    }
+    expect(visibleNavItems(APP_NAV, new Set<Permission>())).not.toContain(inbox);
+  });
+});
+
 describe('Nueva solicitud', () => {
   const newRequest = APP_NAV.find((item) => item.href === '/solicitudes/nueva');
 
   it('va después de la Bandeja y exige requests.create', () => {
     expect(APP_NAV[1]).toBe(newRequest);
-    expect(newRequest?.permission).toBe('requests.create');
+    expect(permissionsForRoute('/solicitudes/nueva')).toEqual(['requests.create']);
   });
 
   it('lo ve quien puede crear solicitudes y no quien solo aprueba o lee', () => {
@@ -62,7 +81,7 @@ describe('Nueva solicitud', () => {
 });
 
 describe('isNavItemActive', () => {
-  const catalog = APP_NAV.find((item) => item.permission === 'catalog.manage');
+  const catalog = APP_NAV.find((item) => item.href === '/configuracion/productos');
 
   it('APP_NAV tiene Catálogo, protegido con catalog.manage, después de la Bandeja', () => {
     expect(catalog?.href).toBe('/configuracion/productos');
@@ -92,7 +111,7 @@ describe('Stock (E6-H2)', () => {
   const stock = APP_NAV.find((item) => item.href === '/configuracion/stock');
 
   it('va después de Catálogo y exige inventory.manage', () => {
-    expect(stock?.permission).toBe('inventory.manage');
+    expect(permissionsForRoute('/configuracion/stock')).toEqual(['inventory.manage']);
     expect(APP_NAV[3]).toBe(stock);
   });
 

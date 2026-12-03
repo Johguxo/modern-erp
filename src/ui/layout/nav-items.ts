@@ -1,14 +1,15 @@
-// Ítems del menú lateral. Cada ítem puede exigir un permiso; el filtro se activa cuando exista
-// el ctx con sesión (E1-H2). Las rutas nuevas se agregan con su historia.
+// Ítems del menú lateral. Los permisos de cada ítem salen de ROUTE_ACCESS (route-access.ts), el
+// mismo mapa que usan las páginas. Las rutas nuevas se agregan con su historia.
 import type { Route } from 'next';
 
 import type { Permission } from '@/shared/permissions';
 import { messages } from '@/ui/messages/es-PE';
 
+import { permissionsForRoute } from './route-access';
+
 export interface NavItem {
   readonly href: Route;
   readonly label: string;
-  readonly permission?: Permission;
   /** Rutas extra donde el ítem también se marca activo (p. ej. las pestañas del catálogo). */
   readonly activePrefixes?: readonly string[];
 }
@@ -21,35 +22,38 @@ export function isNavItemActive(item: NavItem, pathname: string): boolean {
 }
 
 export const APP_NAV: readonly NavItem[] = [
-  { href: '/bandeja', label: messages.nav.inbox, permission: 'requests.read_own' },
+  { href: '/bandeja', label: messages.nav.inbox },
   {
     href: '/solicitudes/nueva',
     label: messages.nav.newRequest,
-    permission: 'requests.create',
   },
   {
     href: '/configuracion/productos',
     label: messages.nav.catalog,
-    permission: 'catalog.manage',
     activePrefixes: ['/configuracion/equipos', '/configuracion/centros-de-costo'],
   },
-  { href: '/configuracion/stock', label: messages.nav.stock, permission: 'inventory.manage' },
-  { href: '/configuracion/usuarios', label: messages.nav.users, permission: 'users.manage' },
+  { href: '/configuracion/stock', label: messages.nav.stock },
+  { href: '/configuracion/usuarios', label: messages.nav.users },
   {
     href: '/configuracion/aprobaciones',
     label: messages.nav.approvals,
-    permission: 'approval_policies.manage',
   },
-  { href: '/configuracion/empresa', label: messages.nav.company, permission: 'settings.manage' },
+  { href: '/configuracion/empresa', label: messages.nav.company },
 ];
 
-/** Sin permisos (todavía no hay ctx) se muestran todos; con permisos, solo los permitidos. */
+/**
+ * Sin permisos (todavía no hay ctx) se muestran todos; con permisos, solo los ítems cuya ruta
+ * permite al usuario (alguno de sus permisos). Una ruta fuera de ROUTE_ACCESS es visible.
+ */
 export function visibleNavItems(
   items: readonly NavItem[],
   permissions?: ReadonlySet<Permission>,
 ): NavItem[] {
   if (!permissions) return [...items];
-  return items.filter((item) => !item.permission || permissions.has(item.permission));
+  return items.filter((item) => {
+    const required = permissionsForRoute(item.href);
+    return !required || required.some((permission) => permissions.has(permission));
+  });
 }
 
 /** Menú de la consola LinkUs (E1-H4): solo SuperAdmins llegan a /admin. */

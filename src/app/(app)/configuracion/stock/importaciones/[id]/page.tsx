@@ -5,7 +5,6 @@ import { withTenant } from '@/db';
 import { createStockImportQueryDeps, getStockImportJob } from '@/modules/inventory';
 import { getStockImportJobContract } from '@/modules/inventory/contracts';
 import { systemClock } from '@/shared/adapters/system-clock';
-import { hasPermission } from '@/shared/authorization';
 import { isDomainError } from '@/shared/errors';
 import { DateText } from '@/ui/base/date-text';
 import { PageHeader } from '@/ui/base/page-header';
@@ -22,7 +21,7 @@ import {
 import { FormError } from '@/ui/forms/form-error';
 import { messages } from '@/ui/messages/es-PE';
 
-import { requireCtx } from '../../../../../_lib/session';
+import { requirePageAccess } from '../../../../../_lib/session';
 import { AutoRefresh } from '../../../importaciones/[id]/auto-refresh';
 import { errorSentence } from '../../import-row-errors';
 
@@ -40,8 +39,7 @@ const STATUS_BADGE: Record<Job['status'], BadgeStatus> = {
 // Resultado de una importación de stock inicial (E6-H2). Sin inventory.manage → 404 (no revela
 // que existe). Mientras el trabajo esté pendiente, la página se refresca sola cada 2 segundos.
 export default async function StockImportJobPage({ params }: { params: Promise<{ id: string }> }) {
-  const { ctx } = await requireCtx();
-  if (!hasPermission(ctx, 'inventory.manage')) notFound();
+  const { ctx } = await requirePageAccess('/configuracion/stock/importaciones/[id]');
 
   const parsed = getStockImportJobContract.inputSchema.safeParse({ id: (await params).id });
   if (!parsed.success) notFound();

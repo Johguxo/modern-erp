@@ -9,7 +9,7 @@ Referencia: `docs/arquitectura/adr-002-identidad-roles-planes.md`, `docs/dominio
 - [x] Servicio `Entitlements`: `canAddUser(tenantId)`, `hasFeature(tenantId, feature)`, `isReadOnly(tenantId)`, considerando `overrides`.
 - [x] Seed de planes.
 
-Estado: en revisión · Issue: [#8](https://github.com/Johguxo/modern-erp/issues/8)
+Estado: hecha · Issue: [#8](https://github.com/Johguxo/modern-erp/issues/8)
 
 ### E1-H2 · Login con correo y contraseña
 **Como** usuario **quiero** entrar con mi correo y contraseña **para** usar la plataforma de mi empresa.
@@ -25,7 +25,7 @@ Estado: en revisión · Issue: [#8](https://github.com/Johguxo/modern-erp/issues
 - [x] Mensajes de error en español sin revelar si el correo existe.
 - [x] E2E: login correcto, contraseña errónea, cierre de sesión.
 
-Estado: en revisión · Issue: [#9](https://github.com/Johguxo/modern-erp/issues/9)
+Estado: hecha · Issue: [#9](https://github.com/Johguxo/modern-erp/issues/9)
 
 ### E1-H3 · Invitaciones y gestión de usuarios
 **Como** admin del cliente **quiero** invitar usuarios y asignarles roles **para** que usen la plataforma.
@@ -40,7 +40,7 @@ Estado: en revisión · Issue: [#9](https://github.com/Johguxo/modern-erp/issues
 - [x] `invitations.invited_by` y el actor de `audit_events` se toman del `ctx`, nunca de lo que envía el cliente.
 - [x] Cada acción queda en `audit_events`.
 
-Estado: en revisión · Issue: [#10](https://github.com/Johguxo/modern-erp/issues/10)
+Estado: hecha · Issue: [#10](https://github.com/Johguxo/modern-erp/issues/10)
 
 ### E1-H4 · Consola mínima de SuperAdmin
 **Como** SuperAdmin de LinkUs **quiero** crear un cliente con su plan y su primer admin **para** activar nuevas empresas sin tocar la base de datos.
@@ -52,11 +52,11 @@ Estado: en revisión · Issue: [#10](https://github.com/Johguxo/modern-erp/issue
 - [x] `/admin/clientes/[id]`: cambiar plan, estado de suscripción y ajustes.
 - [x] Solo accesible para usuarios en `platform_admins`; auditoría de cada acción.
 
-Estado: en revisión · Issue: [#11](https://github.com/Johguxo/modern-erp/issues/11)
+Estado: hecha · Issue: [#11](https://github.com/Johguxo/modern-erp/issues/11)
 
 ### E1-H5 · Configuración de la empresa
 **Criterios de aceptación**
 - [x] `/configuracion/empresa`: nombre visible, logo (subida a `FileStorage`), color principal, moneda. (El prefijo y el siguiente número de SOF se agregan en E3-H1.)
 - [x] El logo y el color se aplican en el menú lateral.
 
-Estado: en revisión · Issue: [#12](https://github.com/Johguxo/modern-erp/issues/12)
+Estado: hecha · Issue: [#12](https://github.com/Johguxo/modern-erp/issues/12)

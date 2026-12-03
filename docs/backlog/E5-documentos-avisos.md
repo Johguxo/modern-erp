@@ -8,7 +8,7 @@
 
 > Nota (E3-H4): el detalle ya muestra la tarjeta «Documento» con «Descargar PDF» (acción `download_pdf`, deshabilitada). Aquí: conectarla en `IMPLEMENTED_ACTIONS`; es una lectura (`READ_ACTIONS`), así que también funciona en solo lectura.
 
-Estado: en revisión · Issue: [#25](https://github.com/Johguxo/modern-erp/issues/25)
+Estado: hecha · Issue: [#25](https://github.com/Johguxo/modern-erp/issues/25)
 
 ### E5-H2 · Correos de aprobación
 **Criterios de aceptación**
@@ -22,7 +22,7 @@ Estado: en revisión · Issue: [#25](https://github.com/Johguxo/modern-erp/issue
 
 > Nota (E4-H4): el evento `line_corrected` trae `data.notifyUserIds` (solicitante y quienes ya firmaron en la ronda, sin quien corrige) para el correo «línea corregida (informativo)»; el paso de reconfirmación avisa con el `step_pending` de siempre. Para la nota de revisión del PDF (E5-H1), leer `request_line_revisions` y `revision` de cada línea.
 
-Estado: en revisión · Issue: [#26](https://github.com/Johguxo/modern-erp/issues/26)
+Estado: hecha · Issue: [#26](https://github.com/Johguxo/modern-erp/issues/26)
 
 ### E5-H3 · Recordatorios
 **Criterios de aceptación**
@@ -31,4 +31,4 @@ Estado: en revisión · Issue: [#26](https://github.com/Johguxo/modern-erp/issue
 
 > Nota (E5-H2): el recordatorio reusa la plantilla `approvals.step_pending` con una clave nueva (por ejemplo `reminder/{stepId}/{userId}/{fecha}`) y una regla en `planNotifications`; `approval_steps.pending_since` da la antigüedad. Respeta `notification_channels` igual que los avisos (ADR-010).
 
-Estado: en revisión · Issue: [#27](https://github.com/Johguxo/modern-erp/issues/27)
+Estado: hecha · Issue: [#27](https://github.com/Johguxo/modern-erp/issues/27)

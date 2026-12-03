@@ -114,14 +114,19 @@ Hazlo en este orden; cada paso depende del anterior.
 
 `pnpm admin:create-superadmin` se niega fuera de local salvo con `--allow-production`, y ahí ignora la contraseña y pone una aleatoria que no se muestra. Aun así el script **exige** `SEED_DEFAULT_PASSWORD` (12+ caracteres) para validar el entorno: dale un valor de relleno aleatorio, no la contraseña real.
 
-Corre el script en el servicio `worker` de Railway (ya tiene las variables de producción):
+Corre el script en el servicio `worker` de Railway (ya tiene las variables de producción). En el contenedor no hay `pnpm`:
 
 ```bash
-railway ssh --service worker
-# dentro de la sesión:
-SEED_SUPERADMIN_EMAIL=<correo> SEED_DEFAULT_PASSWORD=<12+ caracteres aleatorios> \
-  pnpm admin:create-superadmin --allow-production
+railway ssh --service worker   # o la consola del servicio en el panel de Railway
+# dentro de la sesión: la shell no hereda el PATH del proceso (Railpack instala node fuera del PATH
+# por defecto) y la imagen no trae pnpm, así que se toma el PATH del worker y se llama a node directo
+export $(tr '\0' '\n' < /proc/1/environ | grep '^PATH=')
+cd /app
+SEED_SUPERADMIN_EMAIL=<correo> SEED_DEFAULT_PASSWORD=<12+ caracteres de relleno> \
+  node --import tsx scripts/create-superadmin.ts --allow-production
 ```
+
+Si `node` sigue sin aparecer, `ls -l /proc/1/exe` muestra la ruta del binario con el que corre el worker.
 
 La contraseña real se fija después: entra a `/login`, pulsa «¿Olvidaste tu contraseña?» y sigue el correo (requiere el SMTP del paso 1 de la sección B). Si el usuario ya existe, el script solo lo hace SuperAdmin.
 

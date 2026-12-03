@@ -8,7 +8,7 @@
 
 > Hecho (E7-H1): los SOF se crean con los casos de uso reales, así que tienen instancia, eventos y movimientos (cierra la limitación anotada en E6-H3). Nombres y correos `@demo.linkus.pe` inventados; el PO puede cambiarlos en `src/composition/seed/demo-data.ts`. Con `--allow-production` las cuentas usan `SEED_DEFAULT_PASSWORD` (hay que cambiarla). Las `CARGA-*` no tienen instancia de aprobación.
 
-Estado: en revisión · Issue: [#31](https://github.com/Johguxo/modern-erp/issues/31)
+Estado: hecha · Issue: [#31](https://github.com/Johguxo/modern-erp/issues/31)
 
 ### E7-H2 · Suite E2E de la demo
 **Criterios de aceptación**
@@ -28,7 +28,7 @@ Estado: en revisión · Issue: [#31](https://github.com/Johguxo/modern-erp/issue
 
 > Hecho (E7-H2): los dos specs de la demo leen lo que dejó `pnpm db:seed` y fallan con «Falta la demo…» si no está; ninguna E2E escribe en Genrent (demo) ni en Empresa prueba. axe revisa WCAG 2.1 A/AA y falla con violaciones `serious`/`critical`; corrigió un enlace de las migas del editor (subrayado). Las E2E corren en local (`docs/setup/arranque.md` §Pruebas E2E); su job en CI queda pendiente.
 
-Estado: en revisión · Issue: [#32](https://github.com/Johguxo/modern-erp/issues/32)
+Estado: hecha · Issue: [#32](https://github.com/Johguxo/modern-erp/issues/32)
 
 ### E7-H5 · Archivos en Google Cloud Storage
 > Va antes de E7-H3: producción guarda los archivos en GCS ([ADR-013](../arquitectura/adr-013-almacenamiento-gcs.md)).
@@ -42,7 +42,7 @@ Estado: en revisión · Issue: [#32](https://github.com/Johguxo/modern-erp/issue
 - [x] `docs/setup/arranque.md`: los pasos de buckets de producción pasan de Supabase a GCS.
 - [x] Las pruebas de integración contra GCS se omiten si no hay credenciales y nunca usan los buckets de producción.
 
-Estado: en revisión · Issue: [#75](https://github.com/Johguxo/modern-erp/issues/75)
+Estado: hecha · Issue: [#75](https://github.com/Johguxo/modern-erp/issues/75)
 
 ### E7-H3 · Despliegue en Railway
 **Criterios de aceptación**

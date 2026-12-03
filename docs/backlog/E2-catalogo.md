@@ -8,7 +8,7 @@
 - [x] `platform.createTenant` (E1-H4) crea el almacén por defecto del nuevo cliente.
 - [x] Pruebas de aislamiento entre tenants.
 
-Estado: en revisión · Issue: [#13](https://github.com/Johguxo/modern-erp/issues/13)
+Estado: hecha · Issue: [#13](https://github.com/Johguxo/modern-erp/issues/13)
 
 ### E2-H2 · Pantallas de productos, equipos y centros de costo
 **Como** admin o almacén **quiero** mantener el catálogo **para** que las solicitudes usen códigos y precios correctos.
@@ -18,7 +18,7 @@ Estado: en revisión · Issue: [#13](https://github.com/Johguxo/modern-erp/issue
 - [x] Precio referencial con moneda del tenant; formato es-PE.
 - [x] Estados de vacío con botón "Importar desde Excel".
 
-Estado: en revisión · Issue: [#14](https://github.com/Johguxo/modern-erp/issues/14)
+Estado: hecha · Issue: [#14](https://github.com/Johguxo/modern-erp/issues/14)
 
 ### E2-H3 · Importación desde Excel/CSV
 **Como** admin **quiero** subir mi Excel de productos y de equipos **para** no cargarlos uno por uno.
@@ -30,4 +30,4 @@ Estado: en revisión · Issue: [#14](https://github.com/Johguxo/modern-erp/issue
 - [x] Resumen final: creados, actualizados, con error. Guardado en `import_jobs`.
 - [x] Prueba con un archivo de 2,000 filas en menos de 30 s.
 
-Estado: en revisión · Issue: [#15](https://github.com/Johguxo/modern-erp/issues/15)
+Estado: hecha · Issue: [#15](https://github.com/Johguxo/modern-erp/issues/15)

@@ -8,13 +8,13 @@ Las épicas se hacen en orden; dentro de cada épica, las historias también, sa
 
 | Épica | Nombre | Depende de | Estado |
 |---|---|---|---|
-| E0 | Fundaciones del proyecto | — | En revisión |
-| E1 | Identidad, acceso y SuperAdmin | E0 | En revisión |
-| E2 | Catálogo y datos maestros | E1 | En revisión |
-| E3 | Solicitudes SOF | E2 | En revisión |
-| E4 | Motor de aprobaciones | E3 | En revisión |
-| E5 | Documentos y avisos | E4 | En revisión |
-| E6 | Inventario y entrega | E4 | En revisión |
+| E0 | Fundaciones del proyecto | — | Hecha |
+| E1 | Identidad, acceso y SuperAdmin | E0 | Hecha |
+| E2 | Catálogo y datos maestros | E1 | Hecha |
+| E3 | Solicitudes SOF | E2 | Hecha |
+| E4 | Motor de aprobaciones | E3 | Hecha |
+| E5 | Documentos y avisos | E4 | Hecha |
+| E6 | Inventario y entrega | E4 | Hecha |
 | E7 | Calidad, demo y despliegue | E5, E6 | En curso |
 
 ## Estado de cada historia

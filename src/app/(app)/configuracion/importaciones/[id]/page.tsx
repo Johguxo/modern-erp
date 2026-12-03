@@ -5,7 +5,6 @@ import { withTenant } from '@/db';
 import { createImportQueryDeps, getImportJob, type ImportJobView } from '@/modules/catalog';
 import { getImportJobContract } from '@/modules/catalog/contracts';
 import { systemClock } from '@/shared/adapters/system-clock';
-import { hasPermission } from '@/shared/authorization';
 import { isDomainError } from '@/shared/errors';
 import { DateText } from '@/ui/base/date-text';
 import { PageHeader } from '@/ui/base/page-header';
@@ -22,7 +21,7 @@ import {
 import { FormError } from '@/ui/forms/form-error';
 import { messages } from '@/ui/messages/es-PE';
 
-import { requireCtx } from '../../../../_lib/session';
+import { requirePageAccess } from '../../../../_lib/session';
 import { errorSentence } from '../../_catalog/import-row-errors';
 
 import { AutoRefresh } from './auto-refresh';
@@ -44,8 +43,7 @@ const STATUS_BADGE: Record<ImportJobView['status'], BadgeStatus> = {
 // Resultado de una importación del catálogo (E2-H3). Sin catalog.manage → 404 (no revela que
 // existe). Mientras el trabajo esté pendiente, la página se refresca sola cada 2 segundos.
 export default async function ImportJobPage({ params }: { params: Promise<{ id: string }> }) {
-  const { ctx } = await requireCtx();
-  if (!hasPermission(ctx, 'catalog.manage')) notFound();
+  const { ctx } = await requirePageAccess('/configuracion/importaciones/[id]');
 
   const parsed = getImportJobContract.inputSchema.safeParse({ id: (await params).id });
   if (!parsed.success) notFound();

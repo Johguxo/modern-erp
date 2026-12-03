@@ -16,7 +16,7 @@ import { messages } from '@/ui/messages/es-PE';
 
 import { readOnlyCatalogExtras } from '../../../_lib/catalog';
 import { readOnlyRequestsExtras } from '../../../_lib/requests';
-import { requireCtx } from '../../../_lib/session';
+import { requirePageAccess } from '../../../_lib/session';
 import { toOption } from '../_editor/load-editor-data';
 
 import { CorrectionNotice } from './_detail/correction-notice';
@@ -48,7 +48,7 @@ export default async function RequestPage({
 }) {
   const { id } = await params;
   const { enviado, anulado, decision, reenviado, corregido, entregado } = await searchParams;
-  const { ctx } = await requireCtx();
+  const { ctx } = await requirePageAccess('/solicitudes/[id]');
   if (!getRequestDetailContract.inputSchema.safeParse({ id }).success) notFound();
 
   const { detail, equipment, deliveryPreview } = await withTenant(ctx, async (tx) => {

@@ -8,6 +8,7 @@ import type { Ctx } from '@/shared/context';
 import { EmptyState } from '@/ui/base/empty-state';
 import { PageHeader } from '@/ui/base/page-header';
 import { Button } from '@/ui/components/button';
+import { canAccessRoute } from '@/ui/layout/route-access';
 import { messages } from '@/ui/messages/es-PE';
 
 import { readOnlyRequestsExtras } from '../../_lib/requests';
@@ -21,10 +22,9 @@ import { RequestsTable } from './_inbox/requests-table';
 
 const t = messages.inbox;
 
-const canReadRequests = (ctx: Ctx): boolean =>
-  hasPermission(ctx, 'requests.create') ||
-  hasPermission(ctx, 'requests.read_own') ||
-  hasPermission(ctx, 'requests.read_all');
+// Exenta de requirePageAccess: sin permisos muestra un estado vacío, no 404. La lista de
+// permisos sale del mismo mapa que usa el menú.
+const canReadRequests = (ctx: Ctx): boolean => canAccessRoute('/bandeja', ctx.permissions);
 
 /** «Hola, Ruby»: solo el primer nombre. */
 const firstName = (fullName: string | null): string | null => fullName?.split(/\s+/)[0] || null;

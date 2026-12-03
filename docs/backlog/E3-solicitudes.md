@@ -11,7 +11,7 @@ Referencia: `docs/dominio/flujo-sof-aprobaciones.md`, `docs/ui/mapa-pantallas.md
 - [x] Bloqueo optimista con `version`.
 - [x] `platform.createTenant` (E1-H4) crea la secuencia `SOF`; el alta y la edición de cliente (`/admin/clientes`) y `/configuracion/empresa` (E1-H5) permiten fijar el prefijo y el siguiente número. Cambiar el siguiente número no puede dejarlo por debajo del último usado.
 
-Estado: en revisión · Issue: [#16](https://github.com/Johguxo/modern-erp/issues/16)
+Estado: hecha · Issue: [#16](https://github.com/Johguxo/modern-erp/issues/16)
 
 ### E3-H2 · Nuevo SOF y borradores (pantalla 2)
 **Como** solicitante **quiero** armar un SOF eligiendo repuestos del catálogo **para** no escribir códigos ni precios a mano.
@@ -25,7 +25,7 @@ Estado: en revisión · Issue: [#16](https://github.com/Johguxo/modern-erp/issue
 - [x] Funciona en el celular (390 px).
 - [x] E2E: crear borrador, editarlo y enviarlo.
 
-Estado: en revisión · Issue: [#17](https://github.com/Johguxo/modern-erp/issues/17)
+Estado: hecha · Issue: [#17](https://github.com/Johguxo/modern-erp/issues/17)
 
 ### E3-H3 · Bandeja (pantalla 1)
 **Como** usuario **quiero** ver mis solicitudes y las que esperan mi aprobación **para** saber qué me toca hacer.
@@ -38,7 +38,7 @@ Estado: en revisión · Issue: [#17](https://github.com/Johguxo/modern-erp/issue
 - [x] Pastillas de estado con texto (design tokens).
 - [x] Rendimiento: < 1 s con 5,000 solicitudes en el seed de carga.
 
-Estado: en revisión · Issue: [#18](https://github.com/Johguxo/modern-erp/issues/18)
+Estado: hecha · Issue: [#18](https://github.com/Johguxo/modern-erp/issues/18)
 
 ### E3-H4 · Detalle del SOF (pantalla 3, lectura)
 **Criterios de aceptación**
@@ -46,7 +46,7 @@ Estado: en revisión · Issue: [#18](https://github.com/Johguxo/modern-erp/issue
 - [x] 404 si no existe o es de otro tenant o el usuario no tiene visibilidad.
 - [x] Los botones de acción se muestran según estado y permisos (la lógica de acciones llega en E4 y E6).
 
-Estado: en revisión · Issue: [#19](https://github.com/Johguxo/modern-erp/issues/19)
+Estado: hecha · Issue: [#19](https://github.com/Johguxo/modern-erp/issues/19)
 
 ### E3-H5 · Anular
 **Criterios de aceptación**
@@ -55,4 +55,4 @@ Estado: en revisión · Issue: [#19](https://github.com/Johguxo/modern-erp/issue
 
 > Nota (E3-H4): la acción `cancel` ya se muestra (deshabilitada) al dueño en `draft`, `in_approval` y `changes_requested` (`availableActions` en `requests/domain/request-actions.ts`). Aquí: conectarla (agregar a `IMPLEMENTED_ACTIONS` en `solicitudes/[id]/_detail/detail-actions.ts`) y decidir la rama admin (propuesta: permiso `requests.cancel_any`, nota en ADR-002).
 
-Estado: en revisión · Issue: [#20](https://github.com/Johguxo/modern-erp/issues/20)
+Estado: hecha · Issue: [#20](https://github.com/Johguxo/modern-erp/issues/20)

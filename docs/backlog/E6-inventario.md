@@ -8,7 +8,7 @@ Puede ir en paralelo con E5.
 - [x] Caso de uso `recordMovement` que inserta el movimiento y actualiza el saldo en la misma transacción (prueba de concurrencia).
 - [x] `searchProducts` (E2) muestra el stock del almacén por defecto.
 
-Estado: en revisión · Issue: [#28](https://github.com/Johguxo/modern-erp/issues/28)
+Estado: hecha · Issue: [#28](https://github.com/Johguxo/modern-erp/issues/28)
 
 ### E6-H2 · Stock inicial desde Excel
 **Criterios de aceptación**
@@ -20,7 +20,7 @@ Estado: en revisión · Issue: [#28](https://github.com/Johguxo/modern-erp/issue
 
 > Hecho (E6-H2): se rechazan los productos que ya tienen cualquier movimiento en el almacén por defecto (`already_has_stock`), los códigos repetidos (todas sus filas) y la coma decimal. Sin columnas de almacén ni de nota. **No hay forma de corregir un stock inicial equivocado en el MVP** (no hay ajustes); la plantilla y el diálogo lo advierten. Pendiente de confirmar con el PO.
 
-Estado: en revisión · Issue: [#29](https://github.com/Johguxo/modern-erp/issues/29)
+Estado: hecha · Issue: [#29](https://github.com/Johguxo/modern-erp/issues/29)
 
 ### E6-H3 · Registrar entrega
 **Como** almacén **quiero** registrar la entrega de un SOF aprobado **para** que el stock se descuente solo.
@@ -37,4 +37,4 @@ Estado: en revisión · Issue: [#29](https://github.com/Johguxo/modern-erp/issue
 
 > Hecho (E6-H3): en dos PRs (backend y pantalla). El evento `delivered` lo escribe el motor de aprobaciones por el puerto `ApprovalDeliveryLog` (acepta SOF sin instancia). La vista previa de negativos es informativa y se calcula al cargar el detalle; un producto sin saldo cuenta desde 0. La entrega no envía correo y **no se puede revertir en el MVP** (pendiente de confirmar con el PO). Limitación conocida: un SOF aprobado sin instancia de aprobación (solo datos sembrados) deriva su línea de tiempo y no muestra el evento `delivered` ni su advertencia, aunque el evento sí se guarda.
 
-Estado: en revisión · Issue: [#30](https://github.com/Johguxo/modern-erp/issues/30)
+Estado: hecha · Issue: [#30](https://github.com/Johguxo/modern-erp/issues/30)

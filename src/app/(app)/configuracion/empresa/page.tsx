@@ -1,16 +1,13 @@
-import { notFound } from 'next/navigation';
-
 import { withTenant } from '@/db';
 import { createSettingsDeps, getCompanySettings } from '@/modules/identity';
 import { createSequenceDeps, getDocumentSequence } from '@/modules/requests';
-import { hasPermission } from '@/shared/authorization';
 import { NotFoundError } from '@/shared/errors';
 import { UNKNOWN_CLIENT } from '@/shared/ports/client-info';
 import { PageHeader } from '@/ui/base/page-header';
 import { messages } from '@/ui/messages/es-PE';
 
 import { readOnlySettingsExtras } from '../../../_lib/company';
-import { requireCtx } from '../../../_lib/session';
+import { requirePageAccess } from '../../../_lib/session';
 
 import { CompanyForm } from './company-form';
 import { LogoField } from './logo-field';
@@ -18,8 +15,7 @@ import { SequenceCard } from './sequence-card';
 
 // Configuración de la empresa (E1-H5). Sin settings.manage → 404 (no revela que existe).
 export default async function CompanyPage() {
-  const { ctx } = await requireCtx();
-  if (!hasPermission(ctx, 'settings.manage')) notFound();
+  const { ctx } = await requirePageAccess('/configuracion/empresa');
 
   const { settings, sequence } = await withTenant(ctx, async (tx) => ({
     settings: await getCompanySettings(ctx, createSettingsDeps(tx, readOnlySettingsExtras())),

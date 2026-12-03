@@ -1,10 +1,9 @@
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 
-import { hasPermission } from '@/shared/authorization';
 import { isDomainError } from '@/shared/errors';
 
-import { requireCtx } from '../../../../_lib/session';
+import { requirePageAccess } from '../../../../_lib/session';
 import { EditorHeader } from '../../_editor/editor-header';
 import { loadEditorData, type EditorData } from '../../_editor/load-editor-data';
 import { RequestEditor } from '../../_editor/request-editor';
@@ -14,9 +13,8 @@ import { RequestEditor } from '../../_editor/request-editor';
 // id inválido, sin permiso) es 404 y no revela que existe.
 export default async function EditRequestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { ctx, email } = await requireCtx();
+  const { ctx, email } = await requirePageAccess('/solicitudes/[id]/editar');
   if (!z.uuid().safeParse(id).success) notFound();
-  if (!hasPermission(ctx, 'requests.create')) notFound();
 
   const data: EditorData = await loadEditorData(ctx, id).catch((error: unknown) => {
     if (isDomainError(error) && error.code === 'NOT_FOUND') notFound();

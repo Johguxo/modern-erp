@@ -9,6 +9,7 @@ import { createSessionServices, resolveEntry, resolveTenantSession } from '@/mod
 import { cryptoIdGenerator } from '@/shared/adapters/crypto-id-generator';
 import type { Ctx, PlatformCtx } from '@/shared/context';
 import { REQUEST_ID_HEADER, resolveRequestId } from '@/shared/request-id';
+import { canAccessRoute, type AccessRoute } from '@/ui/layout/route-access';
 
 import { ACTIVE_TENANT_COOKIE, verifyActiveTenant } from './active-tenant';
 import { getAuthProvider } from './auth';
@@ -53,6 +54,16 @@ export async function requireCtx(): Promise<{ ctx: Ctx; email: string }> {
   if (state.status === 'anonymous') redirect('/login');
   if (state.status === 'no_tenant') redirect('/auth/continuar');
   return { ctx: state.ctx, email: state.email };
+}
+
+/**
+ * Guard de las páginas de (app): sesión (como requireCtx) y al menos uno de los permisos que
+ * ROUTE_ACCESS declara para la ruta. Sin permiso → 404 (no revela que la página existe).
+ */
+export async function requirePageAccess(route: AccessRoute): Promise<{ ctx: Ctx; email: string }> {
+  const session = await requireCtx();
+  if (!canAccessRoute(route, session.ctx.permissions)) notFound();
+  return session;
 }
 
 /**

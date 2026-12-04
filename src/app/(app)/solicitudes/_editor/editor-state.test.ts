@@ -5,6 +5,7 @@ import type { ActionError } from '@/shared/result';
 
 import {
   computeTotals,
+  editorMode,
   emptyState,
   errorsFromAction,
   fromRequestView,
@@ -413,3 +414,18 @@ function view(overrides: Partial<RequestView> = {}): RequestView {
     ...overrides,
   };
 }
+
+describe('editorMode', () => {
+  it('es «nueva» hasta el primer guardado', () => {
+    expect(editorMode(null, null)).toBe('new');
+  });
+
+  it('pasa a «editar borrador» cuando ya hay id (también tras el primer guardado)', () => {
+    expect(editorMode(null, 'r-1')).toBe('edit');
+    expect(editorMode('draft', 'r-1')).toBe('edit');
+  });
+
+  it('es «editar solicitud» con cambios solicitados', () => {
+    expect(editorMode('changes_requested', 'r-1')).toBe('changes');
+  });
+});

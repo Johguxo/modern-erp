@@ -344,3 +344,15 @@ export function lineError(
 ): string | undefined {
   return errors.fields[`lines.${index}.${field}`];
 }
+
+/**
+ * Migas del editor: «Nueva solicitud» hasta el primer guardado; luego «Editar borrador» (la URL
+ * ya pasó a /editar), o «Editar solicitud» si volvió con «Cambios solicitados».
+ */
+export function editorMode(
+  initialStatus: RequestView['status'] | null,
+  savedId: string | null,
+): 'new' | 'edit' | 'changes' {
+  if (initialStatus === 'changes_requested') return 'changes';
+  return savedId === null ? 'new' : 'edit';
+}

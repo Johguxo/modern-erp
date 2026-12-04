@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { isDomainError } from '@/shared/errors';
 
 import { requirePageAccess } from '../../../../_lib/session';
-import { EditorHeader } from '../../_editor/editor-header';
 import { loadEditorData, type EditorData } from '../../_editor/load-editor-data';
 import { RequestEditor } from '../../_editor/request-editor';
 
@@ -24,17 +23,14 @@ export default async function EditRequestPage({ params }: { params: Promise<{ id
   if (!draft) notFound();
 
   return (
-    <>
-      <EditorHeader mode={draft.status === 'changes_requested' ? 'changes' : 'edit'} />
-      <RequestEditor
-        initial={draft}
-        costCenters={data.costCenters}
-        equipment={data.equipment}
-        route={data.route}
-        currency={data.currency}
-        requesterEmail={email}
-        readOnly={ctx.readOnly}
-      />
-    </>
+    <RequestEditor
+      initial={draft}
+      costCenters={data.costCenters}
+      equipment={data.equipment}
+      route={data.route}
+      currency={data.currency}
+      requesterEmail={email}
+      readOnly={ctx.readOnly}
+    />
   );
 }

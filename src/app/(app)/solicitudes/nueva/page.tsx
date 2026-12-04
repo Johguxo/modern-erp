@@ -1,5 +1,4 @@
 import { requirePageAccess } from '../../../_lib/session';
-import { EditorHeader } from '../_editor/editor-header';
 import { loadEditorData } from '../_editor/load-editor-data';
 import { RequestEditor } from '../_editor/request-editor';
 
@@ -9,17 +8,14 @@ export default async function NewRequestPage() {
 
   const data = await loadEditorData(ctx);
   return (
-    <>
-      <EditorHeader mode="new" />
-      <RequestEditor
-        initial={null}
-        costCenters={data.costCenters}
-        equipment={data.equipment}
-        route={data.route}
-        currency={data.currency}
-        requesterEmail={email}
-        readOnly={ctx.readOnly}
-      />
-    </>
+    <RequestEditor
+      initial={null}
+      costCenters={data.costCenters}
+      equipment={data.equipment}
+      route={data.route}
+      currency={data.currency}
+      requesterEmail={email}
+      readOnly={ctx.readOnly}
+    />
   );
 }

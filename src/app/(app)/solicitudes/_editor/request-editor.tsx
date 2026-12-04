@@ -24,8 +24,10 @@ import {
 
 import { ApprovalRoutePanel } from './approval-route-panel';
 import { CatalogSearch } from './catalog-search';
+import { EditorHeader } from './editor-header';
 import {
   computeTotals,
+  editorMode,
   emptyState,
   errorsFromAction,
   errorsFromFields,
@@ -186,66 +188,69 @@ export function RequestEditor({
   const disabled = readOnly || busy !== null;
 
   return (
-    <div className="flex flex-wrap items-start gap-5">
-      <fieldset
-        disabled={busy !== null || readOnly}
-        className="m-0 flex min-w-0 flex-[999_1_520px] flex-col gap-5 border-0 p-0"
-      >
-        <HeaderFields
-          state={state}
-          requesterEmail={requesterEmail}
-          costCenters={costCenters}
-          equipment={equipment}
-          dispatch={dispatch}
-        />
-        <CatalogSearch
-          currency={currency}
-          onAdd={(product) => dispatch({ type: 'addProduct', product })}
-        />
-        <LineItems
-          lines={state.lines}
-          errors={state.errors}
-          totals={totals}
-          currency={currency}
-          equipment={equipment}
-          dispatch={dispatch}
-        />
-      </fieldset>
-
-      <ApprovalRoutePanel
-        route={route}
-        requesterEmail={requesterEmail}
-        status={routeStatus === 'idle' ? undefined : routeStatus}
-      >
-        {state.notice ? (
-          <p role="status" className="rounded-md border border-border bg-surface px-3 py-2">
-            {state.notice}
-          </p>
-        ) : null}
-        <FormError message={state.errors.general} />
-        {state.errors.reload ? (
-          <Button type="button" variant="outline" onClick={() => window.location.reload()}>
-            {t.reload}
-          </Button>
-        ) : null}
-        <Button type="button" size="lg" disabled={disabled} onClick={() => void submit()}>
-          {busy === 'submit'
-            ? resubmitting
-              ? t.resubmitting
-              : t.submitting
-            : resubmitting
-              ? t.resubmit
-              : t.submit}
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={disabled}
-          onClick={() => void saveDraft()}
+    <>
+      <EditorHeader mode={editorMode(initial?.status ?? null, state.id)} />
+      <div className="flex flex-wrap items-start gap-5">
+        <fieldset
+          disabled={busy !== null || readOnly}
+          className="m-0 flex min-w-0 flex-[999_1_520px] flex-col gap-5 border-0 p-0"
         >
-          {busy === 'save' ? t.saving : resubmitting ? t.saveChanges : t.saveDraft}
-        </Button>
-      </ApprovalRoutePanel>
-    </div>
+          <HeaderFields
+            state={state}
+            requesterEmail={requesterEmail}
+            costCenters={costCenters}
+            equipment={equipment}
+            dispatch={dispatch}
+          />
+          <CatalogSearch
+            currency={currency}
+            onAdd={(product) => dispatch({ type: 'addProduct', product })}
+          />
+          <LineItems
+            lines={state.lines}
+            errors={state.errors}
+            totals={totals}
+            currency={currency}
+            equipment={equipment}
+            dispatch={dispatch}
+          />
+        </fieldset>
+
+        <ApprovalRoutePanel
+          route={route}
+          requesterEmail={requesterEmail}
+          status={routeStatus === 'idle' ? undefined : routeStatus}
+        >
+          {state.notice ? (
+            <p role="status" className="rounded-md border border-border bg-surface px-3 py-2">
+              {state.notice}
+            </p>
+          ) : null}
+          <FormError message={state.errors.general} />
+          {state.errors.reload ? (
+            <Button type="button" variant="outline" onClick={() => window.location.reload()}>
+              {t.reload}
+            </Button>
+          ) : null}
+          <Button type="button" size="lg" disabled={disabled} onClick={() => void submit()}>
+            {busy === 'submit'
+              ? resubmitting
+                ? t.resubmitting
+                : t.submitting
+              : resubmitting
+                ? t.resubmit
+                : t.submit}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => void saveDraft()}
+          >
+            {busy === 'save' ? t.saving : resubmitting ? t.saveChanges : t.saveDraft}
+          </Button>
+        </ApprovalRoutePanel>
+      </div>
+    </>
   );
 }
